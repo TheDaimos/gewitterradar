@@ -20,7 +20,7 @@ const LANG={
  pending:"SQLite noch nicht aktiviert – keine Freigabe und keine Übertragung möglich.",
  filter:"Standorte suchen",selectVisible:"Sichtbare auswählen",clear:"Auswahl aufheben",
  selected:"ausgewählt",none:"Keine passenden Standorte",active:"Aktiv",archived:"Archiviert",
- targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",
+ targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",
  myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",
  targetInfo:"Fremde Profilnamen bleiben privat. Für andere Benutzer sind die HA-Benutzer-ID und die 32-stellige Vault-Profil-ID erforderlich.",
  share:"Auswahl freigeben",transfer:"Auswahl übertragen",
@@ -45,7 +45,7 @@ const LANG={
  pending:"SQLite is not active – sharing and transfer are disabled.",
  filter:"Filter locations",selectVisible:"Select visible",clear:"Clear selection",
  selected:"selected",none:"No matching locations",active:"Active",archived:"Archived",
- targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",
+ targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",userPick:"Choose HA user",profilePick:"Choose Vault profile",directoryWait:"Loading users …",directoryFallback:"User directory unavailable – enter IDs manually.",noProfiles:"No active Vault profiles for this user",
  myAccount:"My HA account",ownProfiles:"Choose my Vault profile",
  targetInfo:"Other users' profiles remain private. Enter the HA user ID and 32-character Vault profile ID.",
  share:"Share selection",transfer:"Transfer selection",
@@ -71,13 +71,13 @@ const CSS=".gr-ma022-overlay{position:fixed;inset:0;z-index:2147483611;padding:1
 ".gr-ma022-scroll{overflow:auto;min-height:0;flex:1;padding:14px 17px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#917449 transparent}.gr-ma022-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.gr-ma022-card{min-width:0;overflow:hidden;border:1px solid #aa874b88;border-radius:12px;background:linear-gradient(140deg,#1d3242,#0e1e2c)}.gr-ma022-card h3{margin:0;padding:11px 12px;color:#edcb90;font:18px Georgia,serif;border-bottom:1px solid #a68a5677}"+
 ".gr-ma022-field{padding:9px 12px;display:grid;gap:5px}.gr-ma022-field label{font-size:12px;color:#ead19d}.gr-ma022-field input,.gr-ma022-field select{width:100%;min-width:0;min-height:40px;border-radius:9px;border:1px solid #9a7a4d;background:#0a1a26;color:#f4e8d7;padding:8px}.gr-ma022-place-list{max-height:320px;overflow:auto;scrollbar-width:thin;scrollbar-color:#90774b transparent}.gr-ma022-place{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid #9c794844;cursor:pointer}.gr-ma022-place input{width:18px;height:18px;flex:none;accent-color:#d4a75d}.gr-ma022-place small{display:block;color:#adbdc9}.gr-ma022-hint{margin:8px 12px;color:#b5c5ce;font-size:12px;overflow-wrap:anywhere}"+
 ".gr-ma022-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}.gr-ma022-button{border:1px solid #c9a263;border-radius:10px;min-height:41px;padding:8px 12px;background:linear-gradient(180deg,#d2b077,#59462d 8%,#273947 22%,#142633 78%,#795b33 95%,#e0be7d);color:#f5e1b5;font-weight:650;cursor:pointer;text-shadow:0 1px #000}.gr-ma022-button:disabled{opacity:.42;cursor:not-allowed}.gr-ma022-button:focus-visible{outline:2px solid #ffe6aa;outline-offset:3px}.gr-ma022-button[data-danger=true]{border-color:#e2a68a}"+
-".gr-ma022-status{flex:1;min-width:0;max-height:96px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.gr-ma022-status[data-error=true]{color:#ffbcb0}.gr-ma022-pref{padding:10px 12px}.gr-ma022-pref label{display:flex;gap:8px;margin:6px 0}.gr-ma022-pref input[type=checkbox]{accent-color:#d4a75d}.gr-ma022-pref select{width:100%;min-height:39px;padding:7px;background:#0a1a26;color:#f5e8d4;border:1px solid #aa8b56;border-radius:9px}.gr-ma022-pref p{font-size:12px;color:#b6c4cf}"+
+".gr-ma022-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.gr-ma022-foot>.gr-ma022-row{flex:1 1 270px;min-width:0;justify-content:flex-end;padding:4px 0}.gr-ma022-foot>.gr-ma022-row button{flex:1 1 135px;min-width:0;white-space:normal}.gr-ma022-status{flex:1 1 180px;min-width:0;max-height:96px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.gr-ma022-status[data-error=true]{color:#ffbcb0}.gr-ma022-pref{padding:10px 12px}.gr-ma022-pref label{display:flex;gap:8px;margin:6px 0}.gr-ma022-pref input[type=checkbox]{accent-color:#d4a75d}.gr-ma022-pref select{width:100%;min-height:39px;padding:7px;background:#0a1a26;color:#f5e8d4;border:1px solid #aa8b56;border-radius:9px}.gr-ma022-pref p{font-size:12px;color:#b6c4cf}"+
 "@media(max-width:700px){.gr-ma022-grid{grid-template-columns:minmax(0,1fr)}.gr-ma022-scroll{padding:10px}.gr-ma022-panel{height:calc(100dvh - 20px)}.gr-ma022-place-list{max-height:190px}.gr-ma022-head,.gr-ma022-foot{padding:9px 12px}.gr-ma022-head strong{font-size:20px}}";
 const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==null&&value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n};
 const button=(txt,fn)=>{const n=el("button",txt,"gr-ma022-button");n.type="button";n.addEventListener("click",fn);return n};
 const message=(err,t)=>{const code=String(err?.code||err?.message||err);return /profile_not_found|MA_INVALID_TARGET|target_is_source/.test(code)?t.profileError:/revision_conflict/.test(code)?t.conflict:t.failed+" ("+code.slice(0,90)+")"};
 export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getPreferences,
- shareLocation,updatePreferences,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
+ shareLocation,updatePreferences,listShareTargets,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
  if(!owner?.shadow||typeof verifyContext!=="function")return null;
  owner.shadow.getElementById("gr-ma022-overlay")?.__dispose?.();
  const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||"Deutsch")?LANG.de:LANG.en;
@@ -108,7 +108,19 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const right=el("div"),target=el("section",null,"gr-ma022-card");target.append(el("h3",t.title));
  const makeField=(label)=>{const wrapper=el("div",null,"gr-ma022-field"),input=el("input");input.type="text";input.autocomplete="off";wrapper.append(el("label",label),input);return [wrapper,input]};
  const [userWrap,user]=makeField(t.targetUser),[profileWrap,profile]=makeField(t.targetProfile);user.maxLength=128;profile.maxLength=32;
- const ownBtn=button(t.myAccount,()=>{user.value=String(owner._hass?.user?.id||"");syncOwnProfiles()});
+ const directoryUser=el("select"),directoryProfile=el("select");
+ const directoryUserBox=el("div",null,"gr-ma022-field"),directoryProfileBox=el("div",null,"gr-ma022-field");
+ directoryUserBox.append(el("label",t.userPick),directoryUser);
+ directoryProfileBox.append(el("label",t.profilePick),directoryProfile);
+ directoryUserBox.hidden=true;directoryProfileBox.hidden=true;
+ const directoryNote=el("p","", "gr-ma022-hint");
+ let directoryGeneration=0,directoryUsers=[];
+ const option=(value,label)=>{const entry=el("option",label);entry.value=value;return entry};
+ const ownBtn=button(t.myAccount,()=>{
+  const id=String(owner._hass?.user?.id||"");
+  if(directoryUsers.some(u=>u.id===id)){directoryUser.value=id;void chooseDirectoryUser(id)}
+  else{user.value=id;syncOwnProfiles()}
+ });
  const ownRow=el("div",null,"gr-ma022-row");ownRow.append(ownBtn);
  const ownSelect=el("select"),ownBox=el("div",null,"gr-ma022-field");ownBox.append(el("label",t.ownProfiles),ownSelect);
  const syncOwnProfiles=()=>{const own=user.value.trim()===String(owner._hass?.user?.id||"");
@@ -119,8 +131,45 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   }ownBox.hidden=!own||ownSelect.options.length<=1;
  };
  ownSelect.addEventListener("change",()=>{if(ownSelect.value)profile.value=ownSelect.value});
+ async function chooseDirectoryUser(id){
+  const n=++directoryGeneration;
+  user.value=id;profile.value="";
+  directoryProfile.replaceChildren(option("",t.profilePick));
+  directoryProfileBox.hidden=!id;
+  directoryProfile.disabled=true;
+  if(!id||typeof listShareTargets!=="function"||!permitted())return;
+  try{
+   const profiles=await listShareTargets(id);
+   if(n!==directoryGeneration||!overlay.isConnected||!permitted())return;
+   for(const p of profiles)directoryProfile.append(option(p.id,p.name));
+   directoryProfile.disabled=!profiles.length;
+   directoryNote.textContent=profiles.length?"":t.noProfiles;
+  }catch{
+   if(n!==directoryGeneration||!overlay.isConnected)return;
+   directoryNote.textContent=t.directoryFallback;
+   userWrap.hidden=false;profileWrap.hidden=false;
+  }
+ }
+ directoryUser.addEventListener("change",()=>void chooseDirectoryUser(directoryUser.value));
+ directoryProfile.addEventListener("change",()=>{profile.value=directoryProfile.value});
+ async function loadDirectory(){
+  if(typeof listShareTargets!=="function"||!permitted())return;
+  directoryNote.textContent=t.directoryWait;
+  try{
+   const users=await listShareTargets(null);
+   if(!overlay.isConnected||!permitted())return;
+   directoryUsers=users;
+   directoryUser.replaceChildren(option("",t.userPick));
+   for(const u of users)directoryUser.append(option(u.id,u.name));
+   directoryUserBox.hidden=false;
+   userWrap.hidden=true;profileWrap.hidden=true;ownRow.hidden=true;ownBox.hidden=true;
+   directoryNote.textContent="";
+  }catch{
+   if(overlay.isConnected)directoryNote.textContent=t.directoryFallback;
+  }
+ }
  user.addEventListener("input",syncOwnProfiles);
- target.append(userWrap,profileWrap,ownRow,ownBox,el("p",t.targetInfo,"gr-ma022-hint"));
+ target.append(directoryUserBox,directoryProfileBox,userWrap,profileWrap,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
  const prefsBox=el("section",null,"gr-ma022-card");prefsBox.append(el("h3",t.prefs));
  const prefsRow=el("div",null,"gr-ma022-row");
  const linksBtn=button(t.check,()=>void loadLinks()),prefBtn=button(t.load,()=>void loadPrefs());
@@ -137,7 +186,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
   const x=places.find(p=>p.uid===[...picked][0]);if(!x)throw Error(t.one);return x};
- const setBusy=value=>{busy=value;for(const x of [all,clear,linksBtn,prefBtn,ownBtn,user,profile,ownSelect])
+ const setBusy=value=>{busy=value;for(const x of [all,clear,linksBtn,prefBtn,ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
   x.disabled=value||mode!=="db_active";
   for(const x of list.querySelectorAll("input"))x.disabled=value||mode!=="db_active";
  };
@@ -241,5 +290,6 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  overlay.__dispose=closeOverlay;
  owner._settingsVault?.addEventListener?.("change",onVaultChange);
  syncOwnProfiles();render();if(mode!=="db_active")setStatus(t.pending,true);
+ else void loadDirectory();
  filter.focus({preventScroll:true});return overlay;
 }

@@ -101,6 +101,20 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_PLACE_INVALID_RESPONSE");
       return response.location;
     },
+    async listShareTargets(targetUserId=null){
+      if(mode!=="db_active")throw new Error("MA_PLACE_DB_NOT_ACTIVE");
+      if(targetUserId!==null&&(typeof targetUserId!=="string"||!targetUserId.trim()||targetUserId.length>128))
+        throw new TypeError("MA_INVALID_TARGET");
+      const result=await request("share_targets",
+        targetUserId===null?{}:{target_user_id:targetUserId});
+      const rows=targetUserId===null?result?.users:result?.profiles;
+      if(!Array.isArray(rows)||rows.length>100||rows.some(item=>
+        !item||typeof item.id!=="string"||!item.id||
+        typeof item.name!=="string"||item.name.length>120||
+        (targetUserId!==null&&!ownProfile(item.id))))
+        throw new Error("MA_SHARE_DIRECTORY_INVALID_RESPONSE");
+      return rows;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});
