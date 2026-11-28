@@ -24,7 +24,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
@@ -717,7 +717,33 @@ def register_websocket_api(hass):
                 api=ma.api if getattr(ma,"api",None) is not None else None
                 if api is None:
                     raise ApiError("not_ready")
-                if op=="tracker_name_check":
+                if op=="share_targets":
+                    # MA-022: explicit read-only administrator directory.
+                    # Target profiles remain individually validated on share.
+                    if not user.is_admin:
+                        raise ApiError("forbidden")
+                    req=msg["request"]
+                    if set(req)!={"profile_id","payload"} or not isinstance(req["payload"],dict):
+                        raise ApiError("invalid_request")
+                    if set(req["payload"]) not in (set(), {"target_user_id"}):
+                        raise ApiError("invalid_request")
+                    profile=req["profile_id"]
+                    await api._links.require_profile(user.id,profile)
+                    if api._finalizer is None or await api._finalizer.mode(user.id,profile)!="db_active":
+                        raise ApiError("migration_pending")
+                    target=req["payload"].get("target_user_id")
+                    if target is None:
+                        users=await hass.auth.async_get_users()
+                        result={"users":[{"id":entry.id,"name":str(entry.name or "HA-Benutzer")[:120]}
+                            for entry in users if entry.is_active and not entry.system_generated][:100]}
+                    elif isinstance(target,str) and 0<len(target)<=128:
+                        target_user=await hass.auth.async_get_user(target)
+                        if target_user is None or not target_user.is_active or target_user.system_generated:
+                            raise ApiError("not_found")
+                        result={"profiles":await vault.async_shareable_profiles(target)}
+                    else:
+                        raise ApiError("invalid_request")
+                elif op=="tracker_name_check":
                     # MA-023: read-only, scoped tracker name availability check.
                     # Never create entities or mutate someone else's HA registry.
                     from homeassistant.helpers import entity_registry as er
