@@ -460,6 +460,24 @@ class SettingsVault:
             invalid("Invalid selection of settings")
         return keys
 
+    async def async_shareable_profiles(self, user):
+        """Read-only names and IDs for an explicitly authorized HA-admin picker.
+
+        The caller must enforce HA admin privileges; no recovery-only profiles
+        and no personal settings are returned. This method grants no access.
+        """
+        if not isinstance(user, str) or not user:
+            return []
+        try:
+            async with self._locks[user]:
+                document, recovery = await self._load(user)
+                if recovery:
+                    return []
+                return [{"id": p["id"], "name": str(p.get("name") or "Profil")[:120]}
+                        for p in document["profiles"].values()][:100]
+        except (VaultError, ValueError, TypeError, KeyError):
+            return []
+
     async def async_profile_belongs_to(self, user, profile_id):
         """Read-only server-side ownership check for other native HA modules.
 
