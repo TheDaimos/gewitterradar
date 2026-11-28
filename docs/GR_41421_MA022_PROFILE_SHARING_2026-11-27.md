@@ -71,3 +71,15 @@ Ergänzt:
 ## V4.15
 
 Der vom Betreiber gewünschte spätere **Unified Settings & Profiles (SQLite)**-Umbau ist eigenständig für **V4.15** unter [GR_V415_TODO_UNIFIED_SETTINGS_PROFILES.md](GR_V415_TODO_UNIFIED_SETTINGS_PROFILES.md) vorgemerkt. Der bestehende SettingsVault wird in V4.14 nicht ersetzt.
+
+## Nachbesserung: Admin-Dropdowns und mobile Footer (29.11.2026)
+
+Betreiberbefund: Auf Android sind eine `HA-Benutzer-ID` und eine 32-stellige Vault-Profil-ID im Freigabedialog nicht praktikabel; der Footer-Status bricht auf wenige Zeichen pro Zeile um. Der Nutzer erwartet verständliche auswählbare Namen für Benutzer und ihre Vault-Profile.
+
+- Neue ausschließlich **lesende, adminbeschränkte** HA-WebSocket-Operation `gewitterradar/monitored_areas/share_targets`: erst nach geprüftem `db_active` und aktiver/zugeordneter Quell-Vault-Identität. Ohne Ziel-ID liefert sie aktive nicht-systemgenerierte Home-Assistant-Konten als `id/name`, mit Ziel-ID nur dessen aktive Vault-Profil-IDs und Namen. Keine Einstellungen, Geheimnisse oder gespeicherten Orte werden offengelegt. Nicht-Administratoren erhalten `forbidden`.
+- Die neue SettingsVault-Methode `async_shareable_profiles` liest fremde Profillisten nur über den vertrauenswürdigen Serverpfad und nicht aus einem Browser. Ein Recovery-Dokument gewährt keine Zielauswahl. Der eigentliche `links_share`-Pfad kontrolliert weiterhin Autorisierung, Zielprofil, Revision und ausdrückliche Bestätigung; die Auswahl selbst erstellt keinen Link.
+- MA-022 Oberfläche: zwei asynchron gefüllte Dropdowns für HA-Benutzer und Vault-Profil, intern werden gültige IDs verwendet. Raw-ID-Felder dienen nur als Fallback, wenn das geschützte Verzeichnis nicht zugänglich ist. Bei Benutzerwechsel wird die alte Profilwahl sofort geleert; ausstehende Antworten können keine falsche Auswahl nachträglich setzen.
+- Mobile Footer: Status und Aktionsschaltflächen können jeweils in eigenen horizontalen Zeilen umbrechen und bleiben lesbar.
+- Keine automatische Standortfreigabe, keine Änderung an SQLite-Daten oder bestehenden Referenztrackern.
+
+**T2 noch offen**: Admin-/Nicht-Admin-Sichtbarkeit, iPad-Fremdprofil, echte 39-Orte-Freigabe, Android/iPad Footer und DRA-Update auf DEV VM109. Der aktuelle Code ist ein Feature-Branch-Stand, kein abgenommener FINAL-Release.
