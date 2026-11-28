@@ -135,7 +135,6 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const header=document.createElement('header'),heading=document.createElement('div');
   heading.append(node('h2',t.title),node('small',t.subtitle));
   const x=button('',close);x.className='gr-ma-close';x.setAttribute('aria-label',t.close);const xImg=document.createElement('img');xImg.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src || maPremiumClose();xImg.alt='';xImg.draggable=false;x.append(xImg);header.append(heading,x);
-  const managerBack=backNavigation(t.back,close);
   const status=node('div','', 'gr-ma-status'),tools=node('div','', 'gr-ma-tools');
   const filter=document.createElement('input');filter.type='search';filter.placeholder=t.filter;filter.setAttribute('aria-label',t.filter);
   const reloadButton=button(t.refresh,()=>{void reload();});
@@ -172,7 +171,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   migrationButton.hidden=true;
   const list=document.createElement('div');list.className='gr-ma-list';list.setAttribute('role','region');list.setAttribute('aria-label',t.active);list.tabIndex=0;
   const feedback=node('p','', 'gr-ma-feedback');
-  feedback.setAttribute('role','status');panel.append(header,managerBack,status,tools,list,feedback);root.append(style,panel);
+  feedback.setAttribute('role','status');panel.append(header,status,tools,list,feedback);root.append(style,panel);
   const fullscreen=owner.shadow.getElementById('map-fullscreen-dialog');
   const host=fullscreen?.open ? fullscreen : owner.shadow;
   host.append(root);
