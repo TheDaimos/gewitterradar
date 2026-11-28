@@ -20,6 +20,18 @@ assert.deepEqual(module.ma022Target(' alice ','0123456789abcdef0123456789abcdef'
 assert.throws(()=>module.ma022Target('bob','wrong'),/MA_INVALID_TARGET/);
 assert.throws(()=>module.ma022Target(' ','0123456789abcdef0123456789abcdef'),/MA_INVALID_TARGET/);
 assert.match(source,/mode==="db_active"&&verifyContext\(\)===true/);
+assert.match(source,/listShareTargets/,'user and profile inventory must come from authenticated backend');
+assert.match(source,/directoryUser\.addEventListener\("change"/);
+assert.match(source,/directoryProfile\.addEventListener\("change"/);
+assert.match(source,/userWrap\.hidden=true;profileWrap\.hidden=true/,'raw identifiers hidden when directory loads');
+assert.match(source,/directoryNote\.textContent=t\.directoryFallback/,'safe fallback for non-admin viewers');
+assert.match(source,/\.gr-ma022-foot>\.gr-ma022-row button\{flex:1 1 135px/,'no narrow vertically wrapped footer');
+assert.match(api,/"share_targets"/);
+assert.match(api,/if op=="share_targets":/);
+assert.match(api,/if not user\.is_admin:/,'do not leak user or vault profile directory to nonadmins');
+assert.match(api,/async_shareable_profiles/);
+assert.match(controls,/listShareTargets:userId=>guarded\('listShareTargets',userId\)/);
+
 assert.match(source,/initialLocationIds=\[\]/);
 assert.match(source,/allowedIds\.has\(id\)/,'only existing owned place IDs may be preselected');
 assert.match(source,/owner\._settingsVault\?\.addEventListener\?\.\("change",onVaultChange\)/);
