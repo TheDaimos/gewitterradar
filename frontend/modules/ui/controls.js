@@ -1767,6 +1767,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 mode:profileMode,places,initialLocationIds,
                 verifyContext:()=>sameProfile()&&this._maSavedMode==='db_active',
                 makeRequestId:migrationRequestUUID,
+                listShareTargets:userId=>guarded('listShareTargets',userId),
                 listLinks:id=>guarded('listLinks',id),
                 getPreferences:id=>guarded('getPreferences',id),
                 updatePreferences:(id,patch,revision,requestId)=>
