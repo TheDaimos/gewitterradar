@@ -1,0 +1,54 @@
+// MA-035: real HA location tracker creation with confirmation and per-entry CounterSensor.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const ui=get('frontend/modules/weather/consumer-client.js');
+const native=get('custom_components/gewitterradar/__init__.py');
+const tracker=get('custom_components/gewitterradar/device_tracker.py');
+const sources=get('frontend/modules/sources/blitzortung.js');
+const constants=get('custom_components/gewitterradar/const.py');
+
+assert.match(native,/type": "gewitterradar\/blitzortung_tracker_create"/);
+assert.match(native,/@websocket_api\.require_admin\n@websocket_api\.websocket_command/);
+assert.match(native,/managed = old_options\.get\(CONF_BLITZORTUNG_MANAGED_TRACKERS/);
+assert.match(native,/async_reload\(own\.entry\.entry_id\)/);
+assert.match(native,/async_update_entry\(own\.entry, options=old_options\)/);
+assert.match(native,/registry\.async_get_entity_id\(/);
+assert.match(native,/CONF_BLITZORTUNG_COUNTER_BINDINGS/);
+assert.match(native,/str\(getattr\(entity, "unique_id", ""\)\)\.endswith\("-lightning_counter"\)/);
+assert.match(native,/"managedTrackerEntityId": managed_ids\.get\(item\.entry_id\)/);
+assert.match(native,/"counterBindings": configured\["bindings"\]/);
+assert.match(native,/"referenceCoordinates"/);
+assert.match(native,/"isLightningCounter": str\(getattr\(entity, "unique_id", ""\)\)\.endswith/);
+
+assert.match(tracker,/async_add_entities\(trackers\)/);
+assert.match(tracker,/class GewitterradarBlitzortungLocationTracker\(TrackerEntity\)/);
+assert.match(tracker,/self\._attr_unique_id = f"\{runtime\.entry\.entry_id\}_blitzortung_\{source_id\}_tracker"/);
+assert.match(tracker,/self\._attr_suggested_object_id = \(/);
+assert.match(tracker,/DOMAIN if values\.get\("use_primary_name"\) is True/);
+assert.match(tracker,/managed_tracker_items/);
+assert.match(tracker,/isfinite\(lat\) or not isfinite\(lon\)/);
+
+assert.match(ui,/create:'Eigenen Tracker anlegen'/);
+assert.match(ui,/createTitle:'Neuen GewitterRadar-Tracker anlegen'/);
+assert.match(ui,/const confirmPremium=\(title,message\)=>new Promise\(resolve=>/);
+assert.match(ui,/const create=node\('button',t\.create\)/);
+assert.match(ui,/type:'gewitterradar\/blitzortung_tracker_create'/);
+assert.match(ui,/use_primary_name:primary/);
+assert.match(ui,/const proposed=primary\?'device_tracker\.gewitterradar':'device_tracker\.gewitterradar_'\+slug/);
+assert.match(ui,/await confirmPremium\(t\.createTitle,message\)/);
+assert.match(ui,/type:'gewitterradar\/blitzortung_assign'/);
+assert.match(ui,/tracker_entity_id:creation\.entityId/);
+assert.match(ui,/auto_counter:true/);
+assert.match(ui,/const effectiveCounter=entry=>/);
+assert.match(ui,/candidates\.find\(s=>s\.isLightningCounter\)/);
+assert.match(ui,/snapshot\.counterBindings/);
+assert.match(ui,/sourcePicker\.addEventListener\('change',renderEntry\)/);
+assert.match(ui,/const isManaged=entry=>Object\.hasOwn\(snapshot\.managedTrackerEntityIds/);
+assert.match(ui,/if\(!creation\?\.ready\|\|!creation\.entityId\)/);
+assert.doesNotMatch(ui,/window\.confirm\(/);
+assert.match(ui,/gr-source-confirm-panel/);
+assert.match(sources,/managedTrackerEntityIds:cached\?\.managedTrackerEntityIds\|\|\{\}/);
+assert.match(sources,/counterBindings:cached\?\.counterBindings\|\|\{\}/);
+assert.match(constants,/CONF_BLITZORTUNG_MANAGED_TRACKERS/);
+console.log('PASS MA-035 actual native multi-tracker API, per-entry counter and premium consent UX');
