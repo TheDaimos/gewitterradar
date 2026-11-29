@@ -12,6 +12,7 @@ on:
       - 'tests/test_ma_location_manager.mjs'
       - 'tests/test_ma034_location_premium_ui.mjs'
       - 'tests/test_ma034_source_popup_layer.mjs'
+      - 'tests/test_ma035_blitzortung_multi_tracker.mjs'
       - 'docs/GR_4145_MA023_LOCATION_MANAGER_2026-11-26.md'
       - '.github/workflows/ma-frontend-registration.yml'
   workflow_dispatch:
@@ -43,6 +44,7 @@ jobs:
         run: |
           node tests/test_ma034_location_premium_ui.mjs
           node tests/test_ma034_source_popup_layer.mjs
+          node tests/test_ma035_blitzortung_multi_tracker.mjs
           node --check frontend/modules/monitored-areas/location-manager.js
           node --check frontend/modules/weather/consumer-client.js
       - name: Syntax check location management and controls
