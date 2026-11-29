@@ -60,7 +60,7 @@ CONF_BLITZORTUNG_SOURCE_ENTRY_ID: Final = "blitzortung_source_entry_id"
 # /gewitterradar static asset path.
 SIDEBAR_PANEL_URL_PATH: Final = "gewitterradar-panel"
 SIDEBAR_PANEL_WEB_COMPONENT: Final = "gewitterradar-panel"
-SIDEBAR_PANEL_MODULE_URL: Final = "/gewitterradar/panel.js?v=41432r1"
+SIDEBAR_PANEL_MODULE_URL: Final = "/gewitterradar/panel.js?v=41433r1"
 SIDEBAR_PANEL_ICON: Final = "mdi:weather-lightning"
 
 LANGUAGE_OPTIONS: Final = (
