@@ -22,6 +22,9 @@ assert.match(source,/selected\.dataset\.level=matched&&valid\?'ok':valid\?'warni
 assert.match(source,/\.gr-source-tracker-state\[data-level=ok\]\{color:#9fe2b6/);
 assert.match(source,/\[data-level=warning\]/);
 assert.match(source,/\[data-level=error\]/);
+assert.match(source,/button\[data-gr-pressed=true\]/);
+assert.match(source,/button\.dataset\.grPressed='true'/);
+assert.match(source,/prefers-reduced-motion:reduce/);
 assert.match(source,/type:'gewitterradar\/blitzortung_assign'/);
 assert.match(source,/this\._weatherRouterDiscovery\?\.\(\{refresh:true\}\)/);
 console.log('PASS MA-034 weather source portal above Settings, Chevron back, metallic frame and validated tracker colors');
