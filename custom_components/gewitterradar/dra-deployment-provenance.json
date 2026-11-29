@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "V4.14.32 DEV on VM109: MA-031 compact location management layout, SQLite/To-do source indicator and per-group selection counter; preserves opt-in SQLite migration controls; NOT FINAL; no production installation or live data migration authorized",
+    "purpose": "V4.14.32 DEV on VM109: Eye · Darstellung collapsible weather controls; clickable WeatherRouter and Blitzortung status dialogs; scoped read-only tracker/counter selection via existing authorized diagnostic inventory. Preserves MA-020 opt-in SQLite migration and the MA-031 compact location manager; NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
