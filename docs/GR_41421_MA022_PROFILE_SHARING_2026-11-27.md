@@ -83,3 +83,7 @@ Betreiberbefund: Auf Android sind eine `HA-Benutzer-ID` und eine 32-stellige Vau
 - Keine automatische Standortfreigabe, keine Änderung an SQLite-Daten oder bestehenden Referenztrackern.
 
 **T2 noch offen**: Admin-/Nicht-Admin-Sichtbarkeit, iPad-Fremdprofil, echte 39-Orte-Freigabe, Android/iPad Footer und DRA-Update auf DEV VM109. Der aktuelle Code ist ein Feature-Branch-Stand, kein abgenommener FINAL-Release.
+
+## V4.14.28 DEV – DRA-Abnahmekandidat
+
+Eigenständige DEV-Version zur Betreiberprüfung der HA-Benutzer-/Vault-Profil-Auswahl und des lesbaren Android-Footers: Version `4.14.28`, Runtime `41428r1`, ModuleSet `E414-28A1`, Integration `0.25.214`. Source-Branch `feature/v4.14-monitored-areas`. Keine Promotion nach `deploy/dev`, kein öffentliches Release, keine Anwendung auf PROD. Backend prüft unverändert alle Mutationen; Listenabfrage erfordert admin + aktives Quellprofil + SQLite `db_active`. Der SHA des DRA-Kandidaten ist erst nach abgeschlossenem Build und Paritätsprüfung gültig.
