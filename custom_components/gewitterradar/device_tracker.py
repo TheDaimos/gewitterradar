@@ -80,7 +80,10 @@ class GewitterradarBlitzortungLocationTracker(TrackerEntity):
         self._source_id = source_id
         self._attr_name = "GewitterRadar " + values["name"]
         self._attr_unique_id = f"{runtime.entry.entry_id}_blitzortung_{source_id}_tracker"
-        self._attr_suggested_object_id = "gewitterradar_" + values["slug"]
+        self._attr_suggested_object_id = (
+            DOMAIN if values.get("use_primary_name") is True
+            else "gewitterradar_" + values["slug"]
+        )
         self._latitude = float(values["latitude"])
         self._longitude = float(values["longitude"])
 
