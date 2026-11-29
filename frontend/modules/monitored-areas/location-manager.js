@@ -95,7 +95,17 @@ const COPY={
   focus:'Auf Karte zeigen',rename:'Umbenennen',archive:'Archivieren',restore:'Wiederherstellen',
   profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Neuer Standort',overviewHint:'Standorte geografisch ansehen',
   coordinates:'Koordinaten',revision:'Revision',detailHint:'Überwachungs- und Freigabeoptionen folgen in den nächsten MA-Modulen.',
-  detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
+  detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',
+  viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',
+  themeLocation:'Standort',themeLocationNote:'Koordinaten & Hauptkarte',
+  themeMonitoring:'Überwachung',themeMonitoringNote:'Radien & Aufzeichnung',
+  themeJournal:'Blitzjournal',themeJournalNote:'Ereignisse & Verlauf',
+  themeAdvanced:'Weitere Angaben',themeAdvancedNote:'Herkunft & Revision',
+  mapUnavailable:'Kartenkacheln nicht verfügbar',journalUnavailable:'Für diesen Standort liegen noch keine freigegebenen Journaldaten vor.',
+  journalHint:'Das Blitzjournal wird eingeblendet, sobald der profilgebundene Lesepfad verfügbar ist.',
+  modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
+  saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
+  savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
   renamePrompt:'Neuen Namen eingeben',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
   error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',
   setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',
@@ -109,7 +119,17 @@ const COPY={
   focus:'Show on map',rename:'Rename',archive:'Archive',restore:'Restore',
   profiles:'Profiles & sharing',overview:'Overview',createNew:'New location',overviewHint:'View locations geographically',
   coordinates:'Coordinates',revision:'Revision',detailHint:'Monitoring and sharing controls follow in the next MA modules.',
-  detailTitle:'Location details',detailOrigin:'Origin',detailState:'Status',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
+  detailTitle:'Location details',detailOrigin:'Origin',detailState:'Status',
+  viewClean:'Switch to clean view',viewDetailed:'Switch to detailed view',
+  themeLocation:'Location',themeLocationNote:'Coordinates & main map',
+  themeMonitoring:'Monitoring',themeMonitoringNote:'Radii & recording',
+  themeJournal:'Lightning journal',themeJournalNote:'Events & history',
+  themeAdvanced:'Further details',themeAdvancedNote:'Origin & revision',
+  mapUnavailable:'Map tiles unavailable',journalUnavailable:'No authorized journal data available for this location yet.',
+  journalHint:'The lightning journal will appear when the profile-scoped read API becomes available.',
+  modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
+  saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
+  savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
   renamePrompt:'Enter new name',archiveConfirm:'Archive location? It can be restored.',
   error:'Action not completed',busy:'Please wait …',migration:'Review SQLite migration',
   setupHint:'Enable Monitored Areas in Settings → Devices & services → GewitterRadar → Configure. Local To-do remains unchanged until separately confirmed.',
@@ -671,6 +691,40 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     applyDetailView(detailView);
     content.append(accordion,message);widget.append(stylesheet,heading,navigation,content);
     root.append(widget);detailWindow=widget;
+    let lastMapSize='';
+    const renderMapPreview=()=>{
+      if(!widget.isConnected)return;
+      const width=Math.round(heroTiles.clientWidth||widget.clientWidth||360);
+      const height=Math.round(heroTiles.clientHeight||150);
+      const dimensions=width+':'+height;
+      if(dimensions===lastMapSize)return;
+      lastMapSize=dimensions;heroTiles.replaceChildren();
+      heroUnavailable.hidden=true;
+      const plan=previewTilePlan({lat:data.latitude,lon:data.longitude,
+        width,height,zoom:width>=680?9:10});
+      let loaded=0,failed=0;
+      for(const tile of plan){
+        const img=document.createElement('img');img.alt='';img.draggable=false;
+        img.loading='lazy';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin';
+        img.width=256;img.height=256;
+        img.style.left=tile.left+'px';img.style.top=tile.top+'px';
+        img.addEventListener('load',()=>{loaded++;heroUnavailable.hidden=true;},{once:true});
+        img.addEventListener('error',()=>{
+          failed++;img.remove();
+          if(failed===plan.length&&loaded===0)heroUnavailable.hidden=false;
+        },{once:true});
+        img.src='https://tile.openstreetmap.org/'+tile.z+'/'+tile.x+'/'+tile.y+'.png';
+        heroTiles.append(img);
+      }
+    };
+    renderMapPreview();
+    const tileResizeObserver=typeof globalThis.ResizeObserver==='function'
+      ?new globalThis.ResizeObserver(renderMapPreview):null;
+    tileResizeObserver?.observe(heroTiles);
+    const onPresentationChanged=event=>{
+      if(widget.isConnected&&detailWindow===widget)applyDetailView(event?.detail?.value);
+    };
+    owner.shadow.addEventListener('gr-ma-detail-view-change',onPresentationChanged);
     const profileId=String(owner._settingsVault?.profile?.id||'legacy');
     const placeId=String(place.uid||data.name);
     const positionKey=profileId+'|'+placeId;
@@ -712,12 +766,20 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       placeWindow();
     });
     for(const ev of ['pointerup','pointercancel'])heading.addEventListener(ev,()=>{drag=null;});
-    const onResize=()=>{if(widget.isConnected)placeWindow();else disposeDetail();};
+    const onResize=()=>{if(widget.isConnected){placeWindow();renderMapPreview();}else disposeDetail();};
     globalThis.addEventListener?.('resize',onResize);
     globalThis.visualViewport?.addEventListener?.('resize',onResize);
-    disposeDetail=()=>{globalThis.removeEventListener?.('resize',onResize);
-      globalThis.visualViewport?.removeEventListener?.('resize',onResize);};
-    widget.addEventListener('keydown',event=>{if(event.key==='Escape'){event.stopPropagation();disposeDetail();widget.remove();detailWindow=null;}});
+    disposeDetail=()=>{
+      tileResizeObserver?.disconnect();
+      owner.shadow.removeEventListener('gr-ma-detail-view-change',onPresentationChanged);
+      globalThis.removeEventListener?.('resize',onResize);
+      globalThis.visualViewport?.removeEventListener?.('resize',onResize);
+    };
+    widget.addEventListener('keydown',event=>{if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();
+      if(topicWindow)topicWindow.querySelector('.gr-ma-nav-back')?.click();
+      else{disposeDetail();widget.remove();detailWindow=null;}
+    }});
     widget.focus({preventScroll:true});
   };
   const consume=next=>{if(!root.isConnected)return;
