@@ -39,7 +39,10 @@ assert.match(blitzortung,/gewitterradar\/data_sources/);
 assert.match(blitzortung,/not_checked/);
 assert.match(native,/@websocket_api\.require_admin/);
 assert.match(native,/async_register_command\(hass, _ws_data_sources\)/);
-const backend=native.split("def _ws_data_sources(")[1].split("async def async_setup(")[0];
+// Isolate only the read-only diagnostics command. New admin-confirmed
+// Blitzortung repair/create endpoints deliberately write other config entries
+// and must not be included in this historical read-only contract.
+const backend=native.split("def _ws_data_sources(")[1].split("def _available_reference_trackers(")[0];
 assert.match(backend,/async_entries\(BLITZORTUNG_DOMAIN\)/);
 assert.match(backend,/ConfigEntryState\.LOADED/);
 for(const field of ['"radius"','"time_window"','"max_tracked_lightnings"','"location_entity"']){
