@@ -19,7 +19,7 @@ const hass={callWS:async message=>{
  if(message.type.endsWith('/status'))return {capabilities:{saved_places_mode:'migration_pending'}};
  if(message.type.endsWith('/share_targets'))return message.request.payload.target_user_id?
    {profiles:[{id:profile,name:'Desktop'}]}:{users:[{id:user,name:'Administrator'}]};
- if(message.type.endsWith('/admin_places_list'))return {read_only:true,places:[{
+ if(message.type.endsWith('/admin_places_list'))return {read_only:true,cutover_verified:true,places:[{
    location_id:place,name:'Brindisi',lat:40.6333,lon:17.9333,
    revision:5,link_count:1,linked_to_current:false
  }],has_more:false,next_cursor:null};
