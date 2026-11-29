@@ -12,6 +12,7 @@ on:
       - 'scripts/test-ma-036-browser.cjs'
       - 'scripts/test-ma-036-isolation.mjs'
       - 'tests/test_ma036_behavior.mjs'
+      - 'tests/test_ma037_header_close.mjs'
       - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'
       - 'docs/GR_4148_MA_ANDROID_UUID_HOTFIX_2026-11-27.md'
       - 'frontend/version.js'
@@ -97,8 +98,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA036-Chromium-evidence-${{ github.sha }}
-          path: .task41436/browser/
+          name: MA037-Chromium-evidence-${{ github.sha }}
+          path: .task41437/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -198,6 +199,7 @@ jobs:
           node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma034_location_premium_ui.mjs
           node tests/test_ma036_behavior.mjs
+          node tests/test_ma037_header_close.mjs
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           python tests/test_ma035_blitzortung_multi_tracker.py
           python -m py_compile custom_components/gewitterradar/device_tracker.py
@@ -255,14 +257,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.36"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.37"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41436" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41436" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41437" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41437" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.36-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41436/
+          name: GR-V4.14.37-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41437/
           if-no-files-found: error
           retention-days: 30

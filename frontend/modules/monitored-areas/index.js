@@ -1,9 +1,9 @@
 // MA-020: optional, profile-owned cleanup reminder. Never acts on To-do data.
 import { registerModule } from "../core/registry.js?v=4141r1";
-import { openMigrationWizard } from "./migration-wizard.js?v=41435r1";
-export const MODULE_META=Object.freeze({"id":"monitored-areas.lifecycle","version":"0.2.1","group":"Monitored Areas","function":"Optional lifecycle","subfunctions":["Initialize","Teardown","Migration cleanup reminder"],"file":"modules/monitored-areas/index.js","optional":true});
+import { openMigrationWizard } from "./migration-wizard.js?v=41437r1";
+export const MODULE_META=Object.freeze({"id":"monitored-areas.lifecycle","version":"0.2.2","group":"Monitored Areas","function":"Optional lifecycle","subfunctions":["Initialize","Teardown","Migration cleanup reminder"],"file":"modules/monitored-areas/index.js","optional":true});
 registerModule(MODULE_META);
-const MA_PREMIUM_CLOSE = new URL("../../assets/gewitterradar-about-close-premium.webp", import.meta.url).href;
+const MA_PREMIUM_CLOSE = new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const CLEANUP_DISMISSED = "gewitterradar-ma020-cleanup-dismissed";
 export const LEGACY_LIST = "todo.gewitterradar_orte";
 const active = new WeakMap();
@@ -70,7 +70,7 @@ export function initializeMonitoredAreas(owner, enabled = false) {
   const show = () => {
     if (stopped || dialog?.open || !owner.shadow || !storageReady()) return;
     const t = COPY[/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.() || "Deutsch")?"de":"en"];
-    const MA_CLOSE_MATCH_SETTINGS = owner.shadow.getElementById("settings-close")?.querySelector("img")?.src || MA_PREMIUM_CLOSE;
+    const MA_CLOSE_MATCH_SETTINGS = MA_PREMIUM_CLOSE;
     shadow = document.createElement("div");
     shadow.className="gr-ma-cleanup-wrapper";
     shadow.innerHTML = `<style>

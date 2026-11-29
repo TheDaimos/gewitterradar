@@ -3,7 +3,20 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41436','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41437','browser');fs.mkdirSync(output,{recursive:true});
+const roundClose=async locator=>{
+ await locator.evaluate(img=>img.decode());
+ assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
+ assert.match(await locator.getAttribute('src'),/gewitterradar-close-round-gold-hires\.png$/);
+};
+const headerRows=async header=>{
+ const title=await header.locator('strong').boundingBox();
+ const back=await header.locator('.gr-ma-nav-back').boundingBox();
+ const close=await header.locator('.gr-ma-topic-close').boundingBox();
+ assert.ok(back.y>=title.y+title.height-1,'Back must be below title');
+ assert.ok(close.x>title.x&&Math.abs(close.y-title.y)<20,'Close stays top right');
+ await roundClose(header.locator('.gr-ma-topic-close img'));
+};
 const server=http.createServer((req,res)=>{
  const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
  if(pathname==='/'){res.setHeader('Content-Type','text/html');res.end('<!doctype html><html lang="de"><body style="margin:0;background:#101925"><button id="launcher">Standorte öffnen</button><div id="host"></div></body></html>');return;}
@@ -52,6 +65,7 @@ const server=http.createServer((req,res)=>{
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{f.clipboard=text;}}});
   });
   const manager=page.locator('#gr-ma-location-manager'),panel=manager.locator('.gr-ma-panel');
+  await roundClose(panel.locator('.gr-ma-close img'));
   const filter=panel.getByRole('searchbox');
   await filter.fill('erg');assert.equal(await panel.locator('.gr-ma-row').count(),1);
   await filter.fill('');await panel.locator('.gr-ma-alphabet').getByRole('button',{name:'B',exact:true}).click();
@@ -62,6 +76,7 @@ const server=http.createServer((req,res)=>{
   await panel.getByRole('button',{name:'Auswahl aufheben',exact:true}).click();
   const rows=panel.locator('.gr-ma-row');await rows.filter({hasText:'Berlin'}).getByRole('button',{name:'Details',exact:true}).click();
   const detail=manager.locator('.gr-ma-detail');await detail.waitFor();
+  await roundClose(detail.locator('.gr-ma-detail-x img'));
   await detail.getByRole('button',{name:'Koordinaten kopieren',exact:true}).click();
   assert.equal(await page.evaluate(()=>f.clipboard),'52.000000, 10.000000');
   assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
@@ -87,6 +102,7 @@ const server=http.createServer((req,res)=>{
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-clean.png')});
   await detail.getByRole('button',{name:'Überwachung · Radien & Aufzeichnung',exact:true}).click();
   const topic=manager.locator('.gr-ma-topic-overlay');await topic.locator('input[type=number]').first().waitFor();
+  await headerRows(topic.locator('header'));
   const radius=topic.locator('input[type=number]').first(),alarm=topic.locator('input[type=number]').last();
   await radius.fill('');await topic.getByRole('button',{name:'Einstellungen speichern'}).click();
   assert.match(await topic.locator('.gr-ma-topic-message').innerText(),/Ungültiger Radius/);
@@ -111,6 +127,7 @@ const server=http.createServer((req,res)=>{
   // GeoPoint stays above details, traps Tab, restores focus and preserves missing values.
   await detail.getByRole('button',{name:'GeoPoint',exact:true}).click();
   const geo=page.locator('#gr-ma-geopoint-window');await geo.waitFor();
+  await roundClose(geo.locator('.close-premium img'));
   assert.match(await geo.innerText(),/keine freigegebenen Daten/);
   await page.keyboard.press('Tab');assert.equal(await geo.locator('.close-premium').evaluate(el=>el.getRootNode().activeElement===el),true);
   await page.keyboard.press('Escape');assert.equal(await detail.getByRole('button',{name:'GeoPoint',exact:true}).evaluate(el=>el.getRootNode().activeElement===el),true);
@@ -118,6 +135,8 @@ const server=http.createServer((req,res)=>{
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
   await topic.getByRole('button',{name:'Umbenennen',exact:true}).click();
   const rename=manager.locator('.gr-ma-rename-panel');await rename.waitFor();
+  await headerRows(rename.locator('header'));
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-rename.png')});
   const name=rename.locator('input');assert.equal(await name.inputValue(),'Berlin');
   await name.fill('Berlin Zentrum');await page.evaluate(()=>{f.renameFails=true;});await name.press('Enter');
   await page.waitForFunction(()=>f.calls.some(c=>c[0]==='rename'));
@@ -130,6 +149,7 @@ const server=http.createServer((req,res)=>{
   // Real previous-view return preserves overview query.
   await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
   const overview=page.locator('#gr-ma-location-overview');await overview.getByRole('searchbox').fill('Bergen');
+  await roundClose(overview.locator('.close-premium img'));
   await overview.getByRole('button',{name:'Details',exact:true}).click();await detail.waitFor();
   assert.equal(await overview.isVisible(),false);
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
@@ -143,6 +163,7 @@ const server=http.createServer((req,res)=>{
   page.on('dialog',dialog=>dialog.accept());
   await panel.getByRole('button',{name:'Neuer Standort',exact:true}).click();
   const creator=page.locator('#gr-ma-location-create');await creator.waitFor();
+  await roundClose(creator.locator('.close-premium img'));
   await creator.getByLabel('Standortname',{exact:true}).fill('Nullinsel');
   await creator.getByLabel('Breitengrad, Längengrad',{exact:true}).fill('0, 0');
   await creator.getByRole('button',{name:'Vorschau prüfen',exact:true}).click();
@@ -158,6 +179,26 @@ const server=http.createServer((req,res)=>{
    f.open();
   });
   assert.equal(await panel.locator('.gr-ma-row').count(),180);
+  // Also exercise the real shared asset context and both source-window headers.
+  await page.evaluate(async()=>{
+   const base=await import('/frontend/modules/core/base-context.js');
+   f.sharedClose=base.createBaseContext(new URL('/frontend/gewitterradar.js',location.href).href).ABOUT_CLOSE_IMAGE;
+   const sharedImage=new Image();sharedImage.src=f.sharedClose;await sharedImage.decode();
+   f.sharedCloseWidth=sharedImage.naturalWidth;
+   const source=await import('/frontend/modules/weather/consumer-client.js');
+   class SourceFixture{}source.installWeatherRouter(SourceFixture,{});
+   f.openSource=type=>SourceFixture.prototype._weatherEngineOpenSourceDialog.call(f.owner,type);
+  });
+  assert.equal(await page.evaluate(()=>f.sharedCloseWidth),1254);
+  for(const type of ['blitzortung','weatherRouter']){
+   await page.evaluate(type=>f.openSource(type),type);
+   const source=page.locator('#gr-weather-source-popup');await source.waitFor();
+   await roundClose(source.locator('.close img'));
+   const title=await source.locator('.head strong').boundingBox(),back=await source.locator('.gr-source-back').boundingBox();
+   assert.ok(back.y>=title.y+title.height-1,'Source Back must be below title');
+   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-'+type+'.png')});
+   await page.keyboard.press('Escape');await source.waitFor({state:'detached'});
+  }
   await filter.fill('gibt es nicht');assert.equal(await panel.locator('.gr-ma-row').count(),0);
   assert.match(await panel.innerText(),/Keine passenden Standorte/);
   await filter.fill('179');assert.equal(await panel.locator('.gr-ma-row').count(),1);
@@ -168,6 +209,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036 Chromium: four viewports; search, selection, copy, modes, monitoring, async cancellation, profile guard, GeoPoint focus, rename failure/retry, overview Back, archive/restore; mocked HA/Vault');
+ console.log('PASS MA-036/037 Chromium: four viewports; title above Back, original 1254px round close, both source windows, shared context; location workflows and mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -3,7 +3,7 @@
     "file": "assets/gewitterradar-about-close-premium.webp",
     "sha256": "f78a0fe16dff96fccffb39606731e5d71b9f33c3facb51d92a5b7f1813b77e53",
     "protected": false,
-    "referenced": true,
+    "referenced": false,
     "retention": "legacy"
   },
   {
@@ -94,7 +94,7 @@
   },
   {
     "file": "assets/gewitterradar-runtime-manifest.json",
-    "sha256": "c5b767cd0d45530530642a0a51c21b6b2164fdce3d15a96ad133c3e36d980b9d",
+    "sha256": "8c028a753377019753a3ca69d5ac466c267b08c06f0b7945ed3444569999d91d",
     "protected": false,
     "sizeBytes": 3062
   },
@@ -608,5 +608,13 @@
     "file": "assets/weather-router-emblem-v004-256.png",
     "sha256": "c7b7d01ae9cfa4dad908d3ce1c2afdb332fc67ec9de71ed83bc4d1537738f96d",
     "protected": false
+  },
+  {
+    "file": "assets/gewitterradar-close-round-gold-hires.png",
+    "sha256": "d0648634987521a8bbe01a7d2e9cb851d58e74f07f52534a167e4e0831bda24f",
+    "sizeBytes": 1505813,
+    "protected": false,
+    "referenced": true,
+    "retention": "active"
   }
 ]

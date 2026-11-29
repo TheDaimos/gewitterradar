@@ -1,9 +1,9 @@
-import {settingsStorage} from './settings-vault.js?v=41436r1';
-import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41436r1';
+import {settingsStorage} from './settings-vault.js?v=41437r1';
+import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41437r1';
 import { defineModule } from "./runtime.js?v=41110r1";
 export const MODULE_META=Object.freeze({
   "id": "core.card-lifecycle",
-  "version": "1.0.78",
+  "version": "1.0.79",
   "group": "Kern",
   "function": "Karten-Lebenszyklus",
   "subfunctions": [

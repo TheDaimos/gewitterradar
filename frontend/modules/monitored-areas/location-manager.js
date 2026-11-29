@@ -1,5 +1,5 @@
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
-const maPremiumClose = () => new URL("../../assets/gewitterradar-about-close-premium.webp", import.meta.url).href;
+const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
   const authority=enabled&&mode==='db_active'?'db_active':enabled&&mode==='migration_pending'?'migration_pending':'legacy';
   const seen=new Set(),items=[];
@@ -256,6 +256,7 @@ const MANAGER_LAYOUT_STYLES="\n/* MA V4.14.31: compact manager controls and trut
 const MOBILE_USABILITY_STYLES="\n/* MA 4.14.25: mobile location controls, locally scoped. */\n.gr-ma-panel .gr-ma-row > input[type=\"checkbox\"]{appearance:auto!important;display:block!important;position:static!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:3px 0 0!important;transform:none!important;align-self:flex-start;border-radius:4px;box-shadow:none!important;accent-color:#c3a15e}\n@media(max-width:540px){\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px 9px}\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable > div:first-of-type{grid-column:2;min-width:0}\n.gr-ma-panel .gr-ma-row .gr-ma-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable > .gr-ma-actions{grid-column:1 / -1}\n.gr-ma-panel .gr-ma-row .gr-ma-actions button{width:100%;min-width:0;min-height:44px;padding:7px 6px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:normal}\n.gr-ma-panel .gr-ma-batch-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n.gr-ma-panel .gr-ma-batch-toolbar > span{grid-column:1 / -1}\n.gr-ma-panel .gr-ma-batch-toolbar > button{width:100%;min-width:0;min-height:44px;padding:7px 5px;font-size:12px;line-height:1.3;white-space:normal}\n.gr-ma-panel .gr-ma-tools{gap:7px}\n.gr-ma-panel .gr-ma-tools button{min-height:44px;padding:7px 9px;font-size:13px}\n.gr-ma-detail-grid.gr-ma-detail-grid-long{grid-template-columns:minmax(0,1fr);gap:3px}\n.gr-ma-detail-grid.gr-ma-detail-grid-long small{white-space:normal;overflow-wrap:normal}\n}\n";
 const RESPONSIVE_DETAIL_STYLES="\n/* MA-021 responsive Havanna extension: broad desktop and iPad landscape layouts. */\n.gr-ma-detail{width:min(920px,calc(100vw - 48px));min-width:0}\n.gr-ma-detail-head{padding:16px 16px 13px 22px;gap:14px}\n.gr-ma-detail-head strong{font-size:clamp(21px,2.4vw,27px);line-height:1.15}\n.gr-ma-detail-head-copy{min-width:0;display:flex;flex-direction:column;gap:4px}\n.gr-ma-detail-head-copy small{color:#d6b57d;font-size:12px;letter-spacing:.035em}\n.gr-ma-detail-state{align-self:flex-start;border:1px solid #a68a5780;border-radius:20px;padding:3px 10px;\n background:linear-gradient(180deg,#394a52,#14232c);color:#e9cf9b;font-size:12px;font-weight:650}\n.gr-ma-detail-details{padding:14px 22px 18px}\n.gr-ma-detail-intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;\n margin-bottom:12px}\n.gr-ma-detail-plate{border:1px solid #9777498c;border-radius:13px;\n background:linear-gradient(160deg,#2c3f4b,#122330 72%,#14232d);\n box-shadow:inset 0 1px #fff3,0 6px 12px #0005;padding:12px 14px;min-width:0}\n.gr-ma-detail-plate small{display:block;color:#abc2d1;letter-spacing:.035em;font-size:11px}\n.gr-ma-detail-plate strong{display:block;color:#f5dcad;margin-top:3px;\n font-size:clamp(14px,1.7vw,18px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.gr-ma-detail-details details{border:1px solid #896d4388;border-radius:12px;\n background:linear-gradient(180deg,#122533,#091924);overflow:hidden}\n.gr-ma-detail-details summary{padding:12px 16px;min-height:44px;box-sizing:border-box;\n background:linear-gradient(180deg,#293641,#12212d);border-bottom:1px solid transparent}\n.gr-ma-detail-details details[open]>summary{border-bottom-color:#96774a77}\n.gr-ma-detail-grid-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;padding:8px 14px}\n.gr-ma-detail-grid{grid-template-columns:110px minmax(0,1fr);align-content:start}\n.gr-ma-detail-actions{padding:4px 14px 14px;margin-top:4px}\n.gr-ma-detail-message{margin:0;padding:0 14px 12px}\n.gr-ma-detail-hint{margin:0;padding:0 14px 14px;color:#b8c8d2;font-size:12px}\n.gr-ma-detail-head:focus-visible,.gr-ma-detail-details summary:focus-visible{outline:2px solid #f5ce83;outline-offset:-3px}\n@media(min-width:680px) and (max-width:1179px){\n .gr-ma-detail{width:min(810px,calc(100vw - 32px))}\n .gr-ma-detail-head{padding-inline:19px}\n .gr-ma-detail-details{padding-inline:18px}\n .gr-ma-detail-grid-wrap{gap:0 10px}\n}\n@media(max-width:679px){\n .gr-ma-detail{width:calc(100vw - 20px)}\n .gr-ma-detail-head{padding:10px 10px 10px 14px}\n .gr-ma-detail-head strong{font-size:21px}\n .gr-ma-detail-details{padding:10px 12px 13px}\n .gr-ma-detail-intro{grid-template-columns:minmax(0,1fr);gap:8px}\n .gr-ma-detail-plate{padding:9px 11px}\n .gr-ma-detail-grid-wrap{grid-template-columns:minmax(0,1fr);padding:4px 10px}\n .gr-ma-detail-grid{grid-template-columns:95px minmax(0,1fr)}\n .gr-ma-detail-actions{padding-inline:10px}\n}\n@media(max-height:500px){\n .gr-ma-detail-head{padding-block:7px}\n .gr-ma-detail-details{padding-block:7px}\n .gr-ma-detail-intro{gap:6px;margin-bottom:6px}\n .gr-ma-detail-plate{padding-block:7px}\n}\n";
 const node=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=String(value??'');if(cls)x.className=cls;return x;};
+const MA_HEADER_STYLES="\n/* MA-037: title first, Back on its own row; keep both rows outside scrolling content. */\n.gr-ma-topic-head,.gr-ma-rename-head{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px 10px;padding:10px 15px}\n.gr-ma-topic-head>strong,.gr-ma-rename-head>strong{grid-column:1;grid-row:1;overflow-wrap:anywhere}\n.gr-ma-topic-head>.gr-ma-topic-close,.gr-ma-rename-head>.gr-ma-topic-close{grid-column:2;grid-row:1;align-self:start}\n.gr-ma-topic-head>.gr-ma-nav-back,.gr-ma-rename-head>.gr-ma-nav-back{grid-column:1/-1;grid-row:2;justify-self:start;margin:0!important;padding:4px 5px!important}\n.gr-ma-rename-panel{overflow:hidden;display:flex;flex-direction:column}\n.gr-ma-rename-head{flex:none}\n.gr-ma-rename-body{min-height:0;overflow-y:auto;overscroll-behavior:contain}\n";
 const MA_FILTER_STYLES='\n.gr-ma-alphabet{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-block:3px;scrollbar-width:thin}.gr-ma-alphabet button{flex-shrink:0}\n.gr-ma-panel .gr-ma-alphabet button{min-width:36px;min-height:44px;padding:5px 9px;border-color:#8c744e;background:linear-gradient(#263640,#10212c);color:#e6d3ad}\n.gr-ma-panel .gr-ma-alphabet button[aria-pressed=true]{border-color:#f0d497;background:linear-gradient(#655438,#342c22);color:#fff1cc;box-shadow:inset 0 1px #ffeac04d}\n.gr-ma-panel select{font:inherit;min-height:44px;box-sizing:border-box;border:1px solid #8c744e;border-radius:9px;padding:8px 11px;background:#132734;color:#f4dfb6;color-scheme:dark}.gr-ma-panel select:focus-visible{outline:2px solid #ffe6af;outline-offset:2px}.gr-ma-alphabet[hidden]{display:none}\n@media(max-height:540px){.gr-ma-panel{height:calc(100dvh - 24px);display:block;overflow-y:auto}.gr-ma-panel>header{position:sticky;top:0;z-index:4;background:#141e29}.gr-ma-panel>.gr-ma-list{overflow:visible;contain:none}}\n';
 const button=(text,handler)=>{const x=node('button',text);x.type='button';x.addEventListener('click',handler);return x;};
 const backNavigation=(caption,handler)=>{
@@ -286,7 +287,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   if(previous){previous.__dispose?.();previous.remove();}
   const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?COPY.de:COPY.en;
   const root=document.createElement('div');root.id='gr-ma-location-manager';root.className='gr-ma-manager';
-  const style=document.createElement('style');style.textContent=STYLES+MANAGER_LAYOUT_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_FILTER_STYLES;
+  const style=document.createElement('style');style.textContent=STYLES+MANAGER_LAYOUT_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_FILTER_STYLES+MA_HEADER_STYLES;
   const panel=document.createElement('section');panel.className='gr-ma-panel';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   let detailWindow=null,disposeDetail=()=>{},cancelRename=null;
@@ -308,7 +309,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   },true);
   const header=document.createElement('header'),heading=document.createElement('div');
   heading.append(node('h2',t.title),node('small',t.subtitle));
-  const x=button('',close);x.className='gr-ma-close';x.setAttribute('aria-label',t.close);const xImg=document.createElement('img');xImg.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src || maPremiumClose();xImg.alt='';xImg.draggable=false;x.append(xImg);header.append(heading,x);
+  const x=button('',close);x.className='gr-ma-close';x.setAttribute('aria-label',t.close);const xImg=document.createElement('img');xImg.src=maPremiumClose();xImg.alt='';xImg.draggable=false;x.append(xImg);header.append(heading,x);
   const status=node('small','', 'gr-ma-storage-mode'),tools=node('div','', 'gr-ma-tools');
   const filterRow=node('div','', 'gr-ma-tools-filter-row');
   const actionRow=node('div','', 'gr-ma-tools-action-row');
@@ -460,7 +461,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41436r1');
+    const module=await import('./location-overview.js?v=41437r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -479,7 +480,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const openCreator=async()=>{
     if(state.busy||state.mode!=='db_active'||typeof createPlace!=='function'||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
-    const module=await import('./location-create.js?v=41436r1');
+    const module=await import('./location-create.js?v=41437r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationCreate(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -505,7 +506,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     widget.setAttribute('role','dialog');widget.setAttribute('aria-modal','false');
     widget.setAttribute('aria-label',t.detailTitle+': '+data.name);
     widget.tabIndex=-1;
-    const stylesheet=document.createElement('style');stylesheet.textContent=DETAIL_STYLES+RESPONSIVE_DETAIL_STYLES+GEOPOINT_BUTTON_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_DETAIL_PRESENTATION_STYLES+MA_PREMIUM_LOCATION_STYLES;
+    const stylesheet=document.createElement('style');stylesheet.textContent=DETAIL_STYLES+RESPONSIVE_DETAIL_STYLES+GEOPOINT_BUTTON_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_DETAIL_PRESENTATION_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_HEADER_STYLES;
     const heading=document.createElement('div');heading.className='gr-ma-detail-head';
     heading.setAttribute('aria-label',t.detailMove);
     const headCopy=node('div','', 'gr-ma-detail-head-copy');
@@ -530,7 +531,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const exit=button('',closeDetails);
     exit.className='gr-ma-detail-x';exit.setAttribute('aria-label',t.close);
     const icon=document.createElement('img');
-    icon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||maPremiumClose();
+    icon.src=maPremiumClose();
     icon.alt='';icon.draggable=false;exit.append(icon);
     headActions.append(viewSwitch,exit);heading.append(headCopy,headActions);
     heading.tabIndex=0;heading.setAttribute('role','toolbar');

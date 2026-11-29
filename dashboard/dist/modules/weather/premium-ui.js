@@ -1,6 +1,6 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41436r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41437r1';
 // Presentation only. Shared Eye-menu controls; no weather requests or policy.
-export const PREMIUM_CLOSE=new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
+export const PREMIUM_CLOSE=new URL('../../assets/gewitterradar-close-round-gold-hires.png',import.meta.url).href;
 export const PREMIUM_INFO=new URL('../../assets/gewitterradar-help-info-premium-v1.webp',import.meta.url).href;
 export const premiumEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function premiumAction(action,label,icon='close'){

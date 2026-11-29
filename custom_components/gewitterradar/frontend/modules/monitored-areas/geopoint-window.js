@@ -32,7 +32,7 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
  const button=(label)=>{const b=node('button');b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',close);return b;};
  const header=node('header');header.append(node('strong',data.heading));
  const exit=button(closeText);exit.className='close-premium';const img=node('img');
- img.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;img.alt='';img.draggable=false;exit.append(img);header.append(exit);
+ img.src=new URL('../../assets/gewitterradar-close-round-gold-hires.png',import.meta.url).href;img.alt='';img.draggable=false;exit.append(img);header.append(exit);
  const back=button(backText);back.className='back';const arrow=node('span');arrow.className='chevron';arrow.setAttribute('aria-hidden','true');back.append(arrow,node('span',backText));
  const contents=node('div');contents.className='contents';for(const line of data.lines)contents.append(node('p',line));
  panel.append(header,back,contents);root.append(style,panel);

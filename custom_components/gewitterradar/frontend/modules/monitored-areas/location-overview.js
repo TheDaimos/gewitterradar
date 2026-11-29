@@ -79,7 +79,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
   const header=node('header'),heading=node('div'),exit=button('',close);
   exit.setAttribute('aria-label',t.close);exit.className='close-premium';
-  const closeIcon=node('img');closeIcon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
+  const closeIcon=node('img');closeIcon.src=new URL('../../assets/gewitterradar-close-round-gold-hires.png',import.meta.url).href;
   closeIcon.alt='';closeIcon.draggable=false;exit.append(closeIcon);
   heading.append(node('strong',t.title),node('small',t.subtitle));header.append(heading,exit);
   const back=button('',close);back.className='ma-back';back.setAttribute('aria-label',t.back);

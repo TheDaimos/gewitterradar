@@ -31,6 +31,7 @@ export function openTrackerSettings(owner,{locations=[],checkName,inventory,veri
 #gr-ma-tracker-settings .body{overflow-y:auto;min-height:0;display:grid;gap:12px;padding:12px 0;overscroll-behavior:contain}
 #gr-ma-tracker-settings label{display:grid;gap:5px;color:#f4dca8}
 #gr-ma-tracker-settings input,#gr-ma-tracker-settings select,#gr-ma-tracker-settings button{min-height:44px;background:#102b3b;border:1px solid #ac8d55;border-radius:9px;padding:9px;color:#f0e2c6;max-width:100%;box-sizing:border-box;font:inherit}
+#gr-ma-tracker-settings .ma-round-close{width:44px;min-width:44px;padding:0;border:0;background:transparent;display:grid;place-items:center}#gr-ma-tracker-settings .ma-round-close img{width:34px;height:34px;object-fit:contain;pointer-events:none}
 #gr-ma-tracker-settings button:disabled{opacity:.45}
 #gr-ma-tracker-settings .actions{display:flex;flex-wrap:wrap;gap:8px}
 #gr-ma-tracker-settings p{line-height:1.45;overflow-wrap:anywhere}
@@ -38,7 +39,8 @@ export function openTrackerSettings(owner,{locations=[],checkName,inventory,veri
 `;
   const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   const header=node('header'),title=node('strong',t.title);
-  const close=()=>root.remove();const exit=button(t.close,close);header.append(title,exit);
+  const close=()=>root.remove();const exit=button('',close);exit.className='ma-round-close';exit.setAttribute('aria-label',t.close);
+  const closeImage=node('img');closeImage.src=new URL('../../assets/gewitterradar-close-round-gold-hires.png',import.meta.url).href;closeImage.alt='';closeImage.draggable=false;exit.append(closeImage);header.append(title,exit);
   const body=node('div');body.className='body';
   const info=node('p',t.info),placeLabel=node('label',t.place),placePicker=node('select');
   const valid=locations.filter(p=>typeof p?.uid==='string'&&!p.archived);

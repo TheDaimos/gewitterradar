@@ -11,7 +11,7 @@ assert.ok(grSettings.includes(frame),'use native GR metallic chrome, not an appr
 for(const [name,source] of [['wizard',wizard],['manager',manager],['cleanup',cleanup]]){
   assert.ok(source.includes(frame),name+' missing full-depth metal frame');
   assert.match(source,/border:2px solid transparent/,name+' needs visible 2px metallic edge');
-  assert.match(source,/getElementById\(["']settings-close["']\)\?\.querySelector\(["']img["']\)\?\.src/,name+' must retain exact settings close artwork');
+assert.match(source,/gewitterradar-close-round-gold-hires\.png/,'canonical round close artwork');
 }
 assert.match(wizard,/scrollbar-gutter:auto/,'remove right-sided permanent reserved gutter');
 assert.match(wizard,/wizard-content\{padding-inline:18px/,'symmetric content margins');

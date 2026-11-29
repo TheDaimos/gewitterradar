@@ -1,7 +1,7 @@
 // MA-020 migration workflow: explicit decisions and separate destructive confirmation.
 // A request UUID is required for server-side idempotency. Browsers in a non-secure
 // HA context may expose getRandomValues but not randomUUID; never use Math.random.
-const maPremiumClose = () => new URL("../../assets/gewitterradar-about-close-premium.webp", import.meta.url).href;
+const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 
 export function migrationRequestUUID(cryptoSource=globalThis.crypto) {
   if (typeof cryptoSource?.randomUUID === "function") return cryptoSource.randomUUID();
@@ -46,7 +46,7 @@ export async function openMigrationWizard(owner) {
     return result;
   };
   // Reuse the exact gold close artwork rendered by GewitterRadar settings.
-  const MA_PREMIUM_CLOSE = owner.shadow.getElementById("settings-close")?.querySelector("img")?.src || maPremiumClose();
+  const MA_PREMIUM_CLOSE = maPremiumClose();
   const shell = document.createElement("div");
   shell.innerHTML = `<style>
     .gr-ma-wizard{box-sizing:border-box;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:2147483601;width:min(660px,calc(100vw - 20px));height:min(820px,calc(100dvh - 24px));max-height:calc(100dvh - 24px);overflow:hidden;padding:0;display:flex;flex-direction:column;border:1px solid rgba(201,160,80,.34);border-radius:22px;background:radial-gradient(circle at 15% 0%,rgba(230,184,85,.09),transparent 34%),linear-gradient(180deg,rgba(20,28,38,.99),rgba(7,12,18,.995));color:#e7ecf1;box-shadow:0 30px 90px rgba(0,0,0,.72),inset 0 0 0 1px rgba(255,235,184,.055),inset 0 1px rgba(255,244,213,.08),0 0 30px rgba(207,159,60,.065);font:14px/1.5 Segoe UI,Arial,sans-serif}

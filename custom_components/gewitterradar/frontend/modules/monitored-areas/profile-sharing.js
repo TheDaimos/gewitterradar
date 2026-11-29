@@ -90,7 +90,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  headCopy.append(el("strong",t.title),el("small",t.subtitle));
  const exit=button("",()=>closeOverlay());exit.className="gr-ma022-close";exit.setAttribute("aria-label",t.close);
  const img=el("img");img.alt="";img.draggable=false;
- img.src=owner.shadow.getElementById("settings-close")?.querySelector("img")?.src||new URL("../../assets/gewitterradar-about-close-premium.webp",import.meta.url).href;
+ img.src=new URL("../../assets/gewitterradar-close-round-gold-hires.png",import.meta.url).href;
  exit.append(img);head.append(headCopy,exit);
  const scroll=el("div",null,"gr-ma022-scroll");
  scroll.append(el("p",mode==="db_active"?t.note:t.pending,"gr-ma022-hint"));
