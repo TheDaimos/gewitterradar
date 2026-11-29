@@ -578,7 +578,10 @@ async def _ws_blitzortung_tracker_create(
         if slug in used:
             connection.send_error(msg["id"], "name_conflict", "Tracker slug already used")
             return
-        config = {"slug": slug, "name": label, "latitude": float(lat), "longitude": float(lon)}
+        use_primary = msg.get("use_primary_name", False) is True and not _available_reference_trackers(hass)
+        config = {"slug": slug, "name": label, "latitude": float(lat),
+                  "longitude": float(lon), "use_primary_name": use_primary}
+        suggested_id = "device_tracker.gewitterradar" if use_primary else "device_tracker.gewitterradar_" + slug
         new_options = {**old_options, CONF_BLITZORTUNG_MANAGED_TRACKERS: {**managed, source_id: config}}
         try:
             _validate_options(new_options)
@@ -599,13 +602,13 @@ async def _ws_blitzortung_tracker_create(
             # state is unavailable. Never report success as a live tracker.
             connection.send_result(msg["id"], {
                 "created": True, "ready": False, "entityId": entity_id,
-                "suggestedEntityId": "device_tracker.gewitterradar_" + slug,
+                "suggestedEntityId": suggested_id,
                 "message": "Tracker registered; verify entity enabled in Home Assistant",
             })
             return
         connection.send_result(msg["id"], {
             "created": True, "ready": True, "entityId": entity_id,
-            "suggestedEntityId": "device_tracker.gewitterradar_" + slug,
+            "suggestedEntityId": suggested_id,
         })
 
 
