@@ -1764,7 +1764,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             else throw new Error('MA_INVALID_OPERATION');
           };
           openLocationManager(this,{
-            enabled:enabled && loaded,mode,
+            enabled:enabled && (loaded||!!this._hass?.user?.is_admin),mode,
             getDetailView:()=>this._maDetailPresentation(),
             setDetailView:value=>this._setMaDetailPresentation(value),
             places:loaded ? [...(this._v407SavedPlaces || [])] : [],
@@ -1775,7 +1775,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             // even when THIS browser profile has no link and is migration_pending.
             // Every mutation still requires explicit confirmation and HA ACL.
             isAdmin:!!this._hass?.user?.is_admin,
-            openProfiles:loaded && enabled && (mode==='db_active'||this._hass?.user?.is_admin)
+            openProfiles:enabled && (mode==='db_active'||this._hass?.user?.is_admin)
               ? async ({places,mode:profileMode,refreshManager,initialLocationIds=[]})=>{
               const admin=!!this._hass?.user?.is_admin;
               if(!sameProfile()||(profileMode!=='db_active'&&!admin))throw new Error('MA_PROFILE_CHANGED');
