@@ -526,6 +526,149 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     }));
     accordion.append(actions,node('p',t.detailHint,'gr-ma-detail-hint'));
     const message=node('p','', 'gr-ma-detail-message');
+
+    function applyDetailView(next){
+      detailView=normalizeDetailView(next);
+      widget.dataset.maView=detailView;
+      const isDetailed=detailView==='detailed';
+      viewSwitch.setAttribute('aria-pressed',String(isDetailed));
+      viewSwitch.setAttribute('aria-label',isDetailed?
+        (t.viewClean||'Aufgeräumte Ansicht'):(t.viewDetailed||'Detaillierte Ansicht'));
+      viewSwitch.title=viewSwitch.getAttribute('aria-label');
+      if(isDetailed)accordion.open = true;
+      else accordion.open = false;
+    }
+    let topicWindow=null;
+    const topicTitles={
+      location:t.themeLocation||'Standort',monitoring:t.themeMonitoring||'Überwachung',
+      journal:t.themeJournal||'Blitzjournal',advanced:t.themeAdvanced||'Weitere Angaben'
+    };
+    async function openTheme(kind,trigger){
+      if(topicWindow||!Object.hasOwn(topicTitles,kind)||!widget.isConnected)return;
+      const profileAtRequest=String(owner._settingsVault?.profile?.id||'legacy');
+      if(kind==='monitoring'&&!latestLocation&&typeof readDetails==='function'&&state.mode==='db_active'){
+        try{
+          const received=await readDetails(place);
+          if(received?.location_id===place.uid&&received.name===data.name&&
+             received.lat===data.latitude&&received.lon===data.longitude)
+            latestLocation=received;
+        }catch{/* retained read-only fallback */}
+      }
+      if(!widget.isConnected||detailWindow!==widget||
+         String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
+      const topic=node('section','', 'gr-ma-topic-overlay');
+      topic.setAttribute('role','dialog');topic.setAttribute('aria-modal','true');
+      topic.setAttribute('aria-label',topicTitles[kind]);
+      topic.tabIndex=-1;
+      const closeTopic=()=>{topic.remove();topicWindow=null;trigger?.focus?.({preventScroll:true});};
+      const head=node('header','', 'gr-ma-topic-head');
+      const back=backNavigation(t.back,closeTopic);
+      const close=button('',closeTopic);close.className='gr-ma-topic-close';
+      close.setAttribute('aria-label',t.close);
+      const closeImg=document.createElement('img');closeImg.src=icon.src;closeImg.alt='';closeImg.draggable=false;
+      close.append(closeImg);head.append(back,node('strong',topicTitles[kind]),close);
+      const body=node('div','', 'gr-ma-topic-body');
+      const line=(label,value)=>{
+        const row=node('div','', 'gr-ma-detail-grid');
+        row.append(node('small',label),node('span',String(value??'–')));
+        body.append(row);
+      };
+      const action=(label,fn)=>{
+        const b=button(label,fn);b.className='gr-ma-topic-save';body.append(b);return b;
+      };
+      if(kind==='location'){
+        line(t.coordinates,data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
+        line(t.detailState,data.archived?t.detailArchived:t.detailActive);
+        action(t.detailCopy,()=>void copy.click());
+        if(typeof focus==='function')
+          action(t.focus,()=>{focus({latitude:data.latitude,longitude:data.longitude});closeTopic();});
+        if(state.mode==='db_active'&&!data.archived&&typeof rename==='function')
+          action(t.rename,()=>{closeTopic();void mutate('rename',place);});
+      }else if(kind==='advanced'){
+        line(t.detailOrigin,data.origin);
+        if(data.revision!==null)line(t.revision,latestLocation?.revision??data.revision);
+        line(t.coordinates,data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
+        if(latestLocation)line(t.detailState,data.archived?t.detailArchived:t.detailActive);
+      }else if(kind==='journal'){
+        body.append(node('p',t.journalUnavailable||
+          'Für diesen Standort liegen noch keine freigegebenen Blitzjournal-Daten vor.'));
+        body.append(node('p',t.journalHint||
+          'Das Blitzjournal wird über die profilgebundene Datenquelle bereitgestellt, sobald der Journal-Lesepfad verfügbar ist.'));
+      }else if(kind==='monitoring'){
+        const source=latestLocation;
+        if(!source){
+          body.append(node('p',t.detailNoData)); 
+        }else{
+          const controls={};
+          const field=(label,control)=>{
+            const row=node('label','', 'gr-ma-topic-field');
+            row.append(node('span',label),control);body.append(row);
+            return control;
+          };
+          const flag=(key,label)=>{
+            const input=document.createElement('input');input.type='checkbox';
+            input.checked=source[key]===true||source[key]===1;controls[key]=input;
+            field(label,input);return input;
+          };
+          flag('monitor_enabled',t.detailMonitoring);
+          flag('paused',t.detailPaused);
+          flag('record_enabled',t.detailRecording);
+          const mode=document.createElement('select');
+          for(const [key,label] of [['both',t.modeBoth||'Blitze & Gewitter'],
+            ['strikes',t.modeStrikes||'Blitze'],['storm',t.modeStorm||'Gewitter']]){
+            const opt=node('option',label);opt.value=key;mode.append(opt);
+          }
+          mode.value=source.mode||'both';field(t.detailMode,mode);
+          const radius=document.createElement('input');radius.type='number';radius.inputMode='decimal';
+          radius.min='0';radius.max='50';radius.step='0.5';radius.value=String((source.record_radius_m||0)/1000);
+          field(t.detailRadius+' (km)',radius);
+          const linked=flag('alarm_radius_linked',t.linkedRadius||'Alarmradius gekoppelt');
+          const alarm=document.createElement('input');alarm.type='number';alarm.inputMode='decimal';
+          alarm.min='0';alarm.max='50';alarm.step='0.5';alarm.value=String((source.alarm_radius_m||0)/1000);
+          alarm.disabled=linked.checked;linked.addEventListener('change',()=>{
+            alarm.disabled=linked.checked;if(linked.checked)alarm.value=radius.value;
+          });
+          field(t.detailAlarmRadius+' (km)',alarm);
+          const feedback=node('p','', 'gr-ma-topic-message');
+          const save=action(t.saveSettings||'Einstellungen speichern',async()=>{
+            if(save.disabled||!widget.isConnected||detailWindow!==widget)return;
+            if(typeof updateMonitoring!=='function'||state.mode!=='db_active'||data.archived)return;
+            const km=(input)=>{
+              const num=Number(input.value);
+              if(!Number.isFinite(num)||num<0||num>50)return NaN;
+              return Math.round(num*1000);
+            };
+            const recordMeters=km(radius);
+            const alarmMeters=linked.checked?recordMeters:km(alarm);
+            if(!Number.isInteger(recordMeters)||!Number.isInteger(alarmMeters)){
+              feedback.textContent=t.invalidRadius||'Ungültiger Radius (0–50 km)';return;
+            }
+            const patch={
+              monitor_enabled:+controls.monitor_enabled.checked,
+              paused:+controls.paused.checked,
+              record_enabled:+controls.record_enabled.checked,
+              mode:mode.value,record_radius_m:recordMeters,
+              alarm_radius_linked:+linked.checked,alarm_radius_m:alarmMeters
+            };
+            save.disabled=true;feedback.textContent=t.busy;
+            try{
+              const response=await updateMonitoring(place,patch,latestLocation.revision);
+              if(!widget.isConnected||detailWindow!==widget||!topic.isConnected||
+                 String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
+              latestLocation=response;place.revision=response.revision;
+              feedback.textContent=t.savedNotActive||
+                'Einstellungen von Home Assistant bestätigt. Überwachung und Benachrichtigungen sind noch nicht aktiv.';
+            }catch{if(topic.isConnected)feedback.textContent=t.error;}
+            finally{if(save.isConnected)save.disabled=false;}
+          });
+          save.disabled=typeof updateMonitoring!=='function'||state.mode!=='db_active'||data.archived;
+          if(save.disabled)feedback.textContent=t.detailNoData;
+          body.append(feedback);
+        }
+      }
+      topic.append(head,body);widget.append(topic);topicWindow=topic;topic.focus({preventScroll:true});
+    }
+    applyDetailView(detailView);
     content.append(accordion,message);widget.append(stylesheet,heading,navigation,content);
     root.append(widget);detailWindow=widget;
     const profileId=String(owner._settingsVault?.profile?.id||'legacy');
