@@ -96,6 +96,7 @@ NAMESPACE={
     "BLITZORTUNG_LOCATION_ENTITY_KEY":"location_entity",
     "CONF_BLITZORTUNG_SOURCE_ENTRY_ID":"blitzortung_source_entry_id",
     "CONF_BLITZORTUNG_COUNTER_REGISTRY_ID":"blitzortung_counter_registry_id",
+    "CONF_BLITZORTUNG_COUNTER_BINDINGS":"blitzortung_counter_bindings",
     "valid_entity_id":lambda value:bool(re.fullmatch(r"[a-z_]+\.[a-z0-9_]+",value)),
     "isfinite":math.isfinite,"er":Er,
     "ServiceValidationError":ValueError,
