@@ -50,7 +50,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const clean=places.filter(p=>p&&typeof p.uid==='string'&&projectLocation(p)!==null);
   const root=node('div');root.id='gr-ma-location-overview';
   const style=node('style');style.textContent=`#gr-ma-location-overview{position:fixed;inset:0;z-index:2147483608;background:#02070be6;display:grid;place-items:center;padding:12px;box-sizing:border-box;backdrop-filter:blur(8px)}
-#gr-ma-location-overview .panel{width:min(1060px,100%);height:min(820px,calc(100dvh - 24px));display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:15px;box-sizing:border-box;color:#f2e8d2;font:14px/1.5 system-ui;border:2px solid #cba35c;border-radius:22px;background:linear-gradient(155deg,#253645,#091722 72%);box-shadow:0 28px 80px #000b}
+#gr-ma-location-overview .panel{width:min(1060px,100%);height:min(740px,80dvh);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:15px;box-sizing:border-box;color:#f2e8d2;font:14px/1.5 system-ui;border:2px solid #cba35c;border-radius:22px;background:linear-gradient(155deg,#253645,#091722 72%);box-shadow:0 28px 80px #000b}
 #gr-ma-location-overview header{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #b08a4d80;padding-bottom:10px}
 #gr-ma-location-overview header strong{font:clamp(20px,3vw,27px) Georgia,serif;color:#f5dcad}
 #gr-ma-location-overview header small{display:block;color:#a8becb}
@@ -72,7 +72,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
 #gr-ma-location-overview .details strong{display:block;color:#ffe4a6;font:19px Georgia,serif}
 #gr-ma-location-overview .actions{display:flex;gap:7px;flex-wrap:wrap}
 #gr-ma-location-overview .foot{font-size:12px;color:#b9c9d4;flex:0 0 auto;margin:10px 0 0}
-@media(max-width:700px){#gr-ma-location-overview .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(175px,1fr)}#gr-ma-location-overview .sidebar{min-height:0}#gr-ma-location-overview .results{min-height:70px}#gr-ma-location-overview .details{padding:7px}}
+@media(max-width:700px){#gr-ma-location-overview .panel{height:min(740px,90dvh)}#gr-ma-location-overview .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(175px,1fr)}#gr-ma-location-overview .sidebar{min-height:0}#gr-ma-location-overview .results{min-height:70px}#gr-ma-location-overview .details{padding:7px}}
 `;
   const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   const header=node('header'),heading=node('div'),exit=button('',()=>root.remove());
