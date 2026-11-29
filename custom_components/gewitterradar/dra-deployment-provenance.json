@@ -1,9 +1,9 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.33",
-  "build": "V4.14.33-DEV-2026-11-29",
-  "runtimeRevision": "41433r1",
-  "moduleSetId": "E414-33A1",
+  "productVersion": "4.14.34",
+  "build": "V4.14.34-DEV-2026-11-29",
+  "runtimeRevision": "41434r1",
+  "moduleSetId": "E414-34A1",
   "baselineFeatureHead": "3f5f31964c92cee764a7c1e7e218fd4119654e21",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 verified opt-in SQL migration preserved; GewitterRadar V4.14.33 DEV VM109: administrator-confirmed Blitzortung ConfigEntry location_entity repair using the currently registered tracker ID with reload/rollback, plus a permanently selected counter resolved via stable HA entity-registry ID. Eye · Darstellung and source status popups retained. NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "MA-020 opt-in SQLite migration remains protected; GewitterRadar V4.14.34 DEV VM109: MA-034 premium Standortdetails with distinct pressed-action tiles, correct Chevron Back styles, smaller viewport-safe topic dialogs, Recorder scroll icon coordinate copy including local HTTP clipboard fallback, HA-confirmed premium rename modal, and foreground Blitzortung/WeatherRouter source popups with gold frames and truthful tracker colors. Preserves MA-033 confirmed repair; NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
