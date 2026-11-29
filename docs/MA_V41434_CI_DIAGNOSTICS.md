@@ -138,7 +138,7 @@ These are test results, not operator database data.
     '    tracker_entity_id: str | None = None\n' +
     '    monitored_areas: MonitoredAreasRuntime | None = None\n' +
     '\n' +
-    '    def get(self, key: '... 25281 more characters,
+    '    def get(self, key: '... 25779 more characters,
   expected: /candidate\.id == stable_id/,
   operator: 'match',
   diff: 'simple'
