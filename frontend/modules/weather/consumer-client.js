@@ -1133,6 +1133,11 @@ _weatherEngineDiagnosticPayload(){
       pending:'Nur HA-Administratoren können die Zuordnung ändern',
       noSources:'Keine trackerbasierte Blitzortung-Location gefunden',
       confirm:'Blitzortung-Tracker wirklich umstellen und die Integration neu laden? Die aktuelle Konfiguration wird bei Fehlern zurückgesetzt.',
+      create:'Eigenen Tracker anlegen',createTitle:'Neuen GewitterRadar-Tracker anlegen',
+      createName:'Standortname',createLat:'Breitengrad',createLon:'Längengrad',createSuccess:'Tracker angelegt und zugeordnet',
+      createPending:'Tracker registriert – in Home Assistant noch nicht aktiv',confirmCreate:'Darf GewitterRadar den Tracker {tracker} für diese Blitzortung-Location anlegen und zuordnen? HA kann den tatsächlichen Entity-Namen bei Kollisionen anpassen.',
+      confirmYes:'Bestätigen',cancel:'Abbrechen',requiredCoordinates:'Gültige Koordinaten erforderlich',
+      alreadyCreated:'Für diese Location ist bereits ein GR-Tracker angelegt. Prüfe seine Aktivierung in Home Assistant.',
       dataInfo:'Quellenstatus beschreibt den HA-/Consumer-Zugriff, nicht die tatsächliche Verfügbarkeit einzelner Blitze.',
       empty:'Noch keine verbindliche Statusprüfung verfügbar',error:'Statusprüfung fehlgeschlagen'
     }:{
@@ -1150,6 +1155,11 @@ _weatherEngineDiagnosticPayload(){
       pending:'Only Home Assistant administrators can change bindings',
       noSources:'No tracker-based Blitzortung location found',
       confirm:'Update the Blitzortung tracker and reload the integration? The previous settings will be restored if the reload fails.',
+      create:'Create native tracker',createTitle:'Create GewitterRadar tracker',
+      createName:'Location name',createLat:'Latitude',createLon:'Longitude',createSuccess:'Tracker created and assigned',
+      createPending:'Tracker registered but not yet active in Home Assistant',confirmCreate:'May GewitterRadar create and bind {tracker} for this Blitzortung location? HA may change the actual entity ID if there is a collision.',
+      confirmYes:'Confirm',cancel:'Cancel',requiredCoordinates:'Valid coordinates required',
+      alreadyCreated:'A GR-owned tracker already exists for this location. Check whether it is enabled in Home Assistant.',
       dataInfo:'Source status reflects HA/Consumer access, not actual availability of individual lightning events.',
       empty:'No verified check available yet',error:'Status check failed'
     };
@@ -1177,6 +1187,23 @@ _weatherEngineDiagnosticPayload(){
       #gr-weather-source-popup select{width:100%;max-width:100%;min-height:44px;background:#10293b;color:#f7d79d;border:1px solid #ac874d;border-radius:9px;padding:9px}
       #gr-weather-source-popup .actions{display:flex;flex-wrap:wrap;gap:9px}
       #gr-weather-source-popup .actions button{flex:1 1 190px}
+      #gr-weather-source-popup .gr-source-create{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+        padding:11px;border:1px solid #ad8b54a3;border-radius:12px;background:#0d2432b8}
+      #gr-weather-source-popup .gr-source-create label{display:grid;gap:4px;color:#c3d1db;font-size:12px}
+      #gr-weather-source-popup .gr-source-create label:first-child{grid-column:1/-1}
+      #gr-weather-source-popup .gr-source-create input{box-sizing:border-box;min-width:0;width:100%;min-height:44px;
+        padding:8px 10px;background:#10293b;color:#f4daac;border:1px solid #ab894d;border-radius:9px}
+      #gr-weather-source-popup .gr-source-create>button,#gr-weather-source-popup .gr-source-create>p{grid-column:1/-1}
+      #gr-weather-source-popup .gr-source-confirm-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;
+        padding:12px;box-sizing:border-box;background:#03070bdb;backdrop-filter:blur(5px)}
+      #gr-weather-source-popup .gr-source-confirm-panel{width:min(430px,100%);padding:16px;box-sizing:border-box;
+        border:2px solid transparent;border-radius:16px;
+        background:linear-gradient(145deg,#233b4a,#081823) padding-box,
+        linear-gradient(140deg,#ffe5a0,#805623 20%,#edbb68 52%,#715129 73%,#ffe6b1) border-box;
+        box-shadow:0 20px 60px #000d;display:grid;gap:13px}
+      #gr-weather-source-popup .gr-source-confirm-panel strong{font:22px Georgia,serif;color:#ffdea4}
+      #gr-weather-source-popup .gr-source-confirm-panel p{color:#d7e3eb}
+      #gr-weather-source-popup .gr-source-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
       #gr-weather-source-popup p{margin:0;color:#b9c9d4;overflow-wrap:anywhere}
       #gr-weather-source-popup .state{color:#e5c585;font-weight:700}
       #gr-weather-source-popup .gr-source-tracker-state[data-level=ok]{color:#9fe2b6;font-weight:700}
@@ -1210,6 +1237,29 @@ _weatherEngineDiagnosticPayload(){
     const actions=node('div');actions.className='actions';
     const act=(label,fn)=>{const b=node('button',label);b.type='button';b.addEventListener('click',fn);actions.append(b);return b;};
     const writeFacts=entries=>{facts.replaceChildren();for(const [label,value] of entries){facts.append(node('span',label),node('span',String(value??t.unknown)));}};
+    const confirmPremium=(title,message)=>new Promise(resolve=>{
+      const cover=node('div');cover.className='gr-source-confirm-overlay';
+      const sheet=node('section');sheet.className='gr-source-confirm-panel';
+      sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');
+      sheet.setAttribute('aria-label',title);
+      const buttons=node('div');buttons.className='gr-source-confirm-actions';
+      let finished=false;
+      const done=answer=>{if(finished)return;finished=true;cover.remove();resolve(answer);};
+      const abort=node('button',t.cancel),accept=node('button',t.confirmYes);
+      abort.type='button';accept.type='button';
+      abort.addEventListener('click',()=>done(false));
+      accept.addEventListener('click',()=>done(true));
+      buttons.append(abort,accept);sheet.append(node('strong',title),node('p',message),buttons);
+      cover.append(sheet);overlay.append(cover);
+      cover.addEventListener('click',event=>{if(event.target===cover)done(false);});
+      cover.addEventListener('keydown',event=>{
+        if(event.key==='Escape'){event.preventDefault();event.stopPropagation();done(false);}
+        if(event.key==='Tab'&&(event.target===abort&&event.shiftKey||event.target===accept&&!event.shiftKey)){
+          event.preventDefault();(event.shiftKey?accept:abort).focus();
+        }
+      });
+      abort.focus({preventScroll:true});
+    });
     const sourceState=()=>{
       const store=this.__weatherEngineTraceStore||{};
       return weatherEngineSourceCards({lightning:this._blitzortungSourceSnapshot?.(),
