@@ -253,7 +253,7 @@ function mountMenu(owner) {
   };
   let deleteOverlay=null;
   async function openDeleteDialog(selected){
-    if(content.dataset.busy||deleteOverlay||selected.id===client.profileId) return;
+    if(deleteOverlay||selected.id===client.profileId) return;
     if(!await client.flush())throw Object.assign(new Error(),{code:'settings_pending'});
     const preview=await client.call('delete_preview',{profileId:selected.id});
     if(preview?.profile?.id!==selected.id||preview.profile.revision!==selected.revision||
@@ -278,7 +278,8 @@ function mountMenu(owner) {
       const result=await client.call('export',{profileId:selected.id});
       fileDownload('gewitterradar-profil-'+selected.id+'.json',result.text);
     }));
-    const close=()=>{overlay.remove();deleteOverlay=null;};
+    const previousFocus=content.ownerDocument.activeElement;
+    const close=()=>{overlay.remove();deleteOverlay=null;previousFocus?.focus?.({preventScroll:true});};
     const cancel=button(deleteLabels.cancel,close);
     const confirmButton=button(deleteLabels.confirm,()=>void run(async()=>{
       if(!preview.can_delete||exact.value!==selected.name||!check.checked||
@@ -305,6 +306,17 @@ function mountMenu(owner) {
     overlay.append(dialog);
     overlay.addEventListener('keydown',event=>{
       if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}
+      if(event.key==='Tab'){
+        const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
+        if(!controls.length)return;
+        const first=controls[0],last=controls[controls.length-1];
+        const focused=dialog.ownerDocument.activeElement;
+        if(event.shiftKey&&(focused===first||focused===dialog)){
+          event.preventDefault();last.focus();
+        }else if(!event.shiftKey&&focused===last){
+          event.preventDefault();first.focus();
+        }
+      }
     });
     content.append(overlay);deleteOverlay=overlay;
     update();dialog.focus({preventScroll:true});
