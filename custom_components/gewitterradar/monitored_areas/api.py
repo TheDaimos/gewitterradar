@@ -572,7 +572,7 @@ class Api:
             if "name" in patch: patch["name"]=_name(patch["name"])
             for key,lo,hi in (("lat",-90,90),("lon",-180,180)):
                 if key in patch: patch[key]=_coord(patch[key],lo,hi)
-            if op=="location_update":
+            if op in {"location_update","monitoring_update"}:
                 patch["updated_at"]=time.time_ns()//1000
             def mutate(c):
                 _actor_link(c,location_id,actor_user_id,profile)
