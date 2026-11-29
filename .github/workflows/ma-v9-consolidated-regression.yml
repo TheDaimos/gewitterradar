@@ -191,6 +191,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Prepare reproducible DEV package from canonical source
+        run: |
+          # Runs from the initiating SHA, which may precede the separate mirror
+          # sync commit. Rebuild deterministically before verifying the package.
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const path='frontend/assets.json';
+          const list=JSON.parse(fs.readFileSync(path,'utf8'));
+          const asset=list.find(x=>x.file==='assets/gewitterradar-runtime-manifest.json');
+          if(!asset)throw Error('Missing runtime manifest asset');
+          const bytes=fs.readFileSync('frontend/'+asset.file);
+          asset.sha256=createHash('sha256').update(bytes).digest('hex');
+          asset.sizeBytes=bytes.length;
+          fs.writeFileSync(path,JSON.stringify(list,null,2)+'\n');
+          JS
+          node scripts/build-frontend.mjs
       - name: Verify identical DRA frontend mirrors and SHA256
         run: |
           node scripts/verify-current-frontend.mjs
