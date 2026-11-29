@@ -1,5 +1,5 @@
-import { APPLICATION_RELEASE } from "./version.js?v=41434r1";
-import { registerModule } from "./modules/core/registry.js?v=41434r1";
+import { APPLICATION_RELEASE } from "./version.js?v=41435r1";
+import { registerModule } from "./modules/core/registry.js?v=41435r1";
 export const APPLICATION_META=APPLICATION_RELEASE;
 export const EXPECTED_MODULES=Object.freeze([
   {
@@ -246,7 +246,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "sources.blitzortung",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "group": "Datenquellen & Verbindungen",
     "function": "Blitzortung.org â€“ Integration und Standorte",
     "subfunctions": [
@@ -385,7 +385,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "weather.consumer-client",
-    "version": "1.2.24",
+    "version": "1.2.25",
     "group": "Weather-Engine",
     "function": "WeatherRouter Consumer V1/V2",
     "subfunctions": [
