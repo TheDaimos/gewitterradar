@@ -16,7 +16,7 @@ assert.match(manager,/min-height:44px;padding:7px 6px/);
 assert.match(manager,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 assert.match(manager,/gr-ma-detail-grid-long/);
 assert.match(manager,/label===t\.detailRadius/);
-assert.match(manager,/style\.textContent=STYLES\+MOBILE_USABILITY_STYLES/);
+assert.match(manager,/style\.textContent=STYLES\+MANAGER_LAYOUT_STYLES\+MOBILE_USABILITY_STYLES/);
 assert.match(manager,/stylesheet\.textContent=DETAIL_STYLES\+RESPONSIVE_DETAIL_STYLES\+GEOPOINT_BUTTON_STYLES\+MOBILE_USABILITY_STYLES/);
 assert.equal(source.planLocations({enabled:true,mode:'db_active',places:[{uid:'a',name:'A',latitude:50,longitude:10}],removed:[]}).active.length,1);
 assert.doesNotMatch(manager,/innerHTML|callWS\(|callService\(/);
