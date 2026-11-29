@@ -87,6 +87,7 @@ export function detailLocation(place){
     origin:String(place?.location_origin||place?.provider||'unknown')});
 }
 export const storageModeCaption=(mode)=>mode==='db_active'?'SQLite':'Local To-do';
+export const countSelectedLocations=(places,selected)=>places.reduce((count,place)=>count+(selected.has(place.uid)?1:0),0);
 const COPY={
  de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',
   pending:'Migration ausstehend · Local To-do bleibt maßgeblich',
@@ -351,7 +352,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       const groupLabel=node('span',title+' · '+filtered.length,'gr-ma-group-label');
       summary.append(groupLabel);
       if(selectionActive){
-        const groupSelected=filtered.filter(place=>selected.has(place.uid)).length;
+        const groupSelected=countSelectedLocations(filtered,selected);
         summary.append(node('span',groupSelected+' '+t.selected,'gr-ma-group-selected'));
       }
       section.append(summary);
