@@ -531,6 +531,7 @@ def _managed_tracker_entity_id(hass: HomeAssistant, gr_entry_id: str, source_id:
     vol.Required("latitude"): vol.Coerce(float),
     vol.Required("longitude"): vol.Coerce(float),
     vol.Optional("label", default=""): cv.string,
+    vol.Optional("use_primary_name", default=False): cv.boolean,
 })
 @websocket_api.async_response
 async def _ws_blitzortung_tracker_create(
