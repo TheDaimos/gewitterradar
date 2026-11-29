@@ -1396,14 +1396,16 @@ _weatherEngineDiagnosticPayload(){
             }
             const slug=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
               .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,39)||'location';
-            const proposed='device_tracker.gewitterradar_'+slug;
+            const primary=ids.length===0;
+            const proposed=primary?'device_tracker.gewitterradar':'device_tracker.gewitterradar_'+slug;
             const message=t.confirmCreate.replace('{tracker}',proposed);
             if(!await confirmPremium(t.createTitle,message))return;
             create.disabled=true;createNotice.textContent=t.checking;
             try{
               const creation=await this._hass.callWS({
                 type:'gewitterradar/blitzortung_tracker_create',
-                entry_id:entry.entryId,label:name,latitude:lat,longitude:lon
+                entry_id:entry.entryId,label:name,latitude:lat,longitude:lon,
+                use_primary_name:primary
               });
               if(!creation?.created&&!creation?.alreadyExists)throw Error(t.error);
               if(!creation?.ready||!creation.entityId){
