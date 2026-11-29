@@ -1,0 +1,35 @@
+{
+  "schema": "gewitterradar.ma036.verification.v1",
+  "sourceCommit": "aa125618adaadc30bc5e4faece508e8682bb4c17",
+  "testHarnessFixCommit": "7f46ab9456656dee0688b37ce10c059722cafc10",
+  "integrationTree": "a9292a48e19aa1f764b453f52b3c325ee75e43f9",
+  "devBuild": {"run": 46284373377, "conclusion": "success"},
+  "consolidatedGate": {
+    "run": 46284373205,
+    "conclusion": "success",
+    "jobs": {"native-ma": "success", "browser-ma": "success", "sqlite-and-api": "success", "dev-package": "success"},
+    "nativeHATests": 15
+  },
+  "generalIntegration": {"run": 46284373162, "conclusion": "success", "tests": 125, "subtests": 21},
+  "sharedFrontend": {"run": 46284373306, "conclusion": "success"},
+  "correctedReminder": {"run": 46285187859, "conclusion": "success"},
+  "packageArtifact": {
+    "id": 15318999423,
+    "name": "GR-V4.14.36-DEV-verified-aa125618adaadc30bc5e4faece508e8682bb4c17",
+    "sizeBytes": 118072620,
+    "digest": "sha256:3ea8e9e16c5bb59adae8e0f66599499f1b9d66046910ef62c1cbf9ce1df1391a",
+    "downloadSucceeded": true
+  },
+  "remoteContents": {
+    "ref": "feature/v4.14-monitored-areas",
+    "buildInfoBlob": "e68c2de6e7f73b20f4cb6ef3e199aa53aa4d140f",
+    "integrationManifestBlob": "5172929c61b9273a18a365617aafd90fc3fe8774",
+    "installedFrontendVersionBlob": "dcfbdf10e5f72ff06a5bd220cc23edc3d74d0d31",
+    "deployRelayManifestBlob": "4be236519b14418c81d20bd873654b22e110615b",
+    "matchesLocalGitBlobs": true
+  },
+  "historicalSnapshotFailures": "Documented separately in the audit; not waived or reported as passing",
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed",
+  "productionChanged": false
+}

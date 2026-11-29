@@ -1,0 +1,28 @@
+{
+  "schema": "gewitterradar.dev-install-payload.v1",
+  "commit": "aa125618adaadc30bc5e4faece508e8682bb4c17",
+  "version": "4.14.36",
+  "integrationVersion": "0.25.222",
+  "runtimeRevision": "41436r1",
+  "moduleSetId": "E414-36A1",
+  "source": {
+    "repository": "TheDaimos/gewitterradar",
+    "type": "commit",
+    "ref": "aa125618adaadc30bc5e4faece508e8682bb4c17"
+  },
+  "packages": {
+    "gewitterradar-0.25.222-dev.zip": {
+      "sha256": "5724521cde429a2c51c6c2247291707b9a4b21e231af2fe8beb173c7b69a1008",
+      "files": 300,
+      "bytes": 59373450
+    },
+    "gewitterradar-dashboard-4.14.36-dev.zip": {
+      "sha256": "794d1afc6461c20961c56d5a8bbcdcff8a1f808bd10f6a4cb631ec50bdb3260b",
+      "files": 266,
+      "bytes": 58727829
+    }
+  },
+  "frontendParityFiles": 264,
+  "realInstallation": "not_performed",
+  "draConfigurationChanged": false
+}
