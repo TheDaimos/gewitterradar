@@ -2,7 +2,7 @@ import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
   id:"sources.blitzortung",version:"0.1.1",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
-  subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Einstellungen (Nur Lesen)","Sensorstatus","Diagnoseexport"],
+  subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Dauerhafte Zählerbindung","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"
 });
 export const installBlitzortungSource=defineModule(MODULE_META,()=>({
