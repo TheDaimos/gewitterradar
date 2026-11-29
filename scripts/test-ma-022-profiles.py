@@ -117,6 +117,69 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(mine["preferences"]["quiet_minutes"],15)
         self.assertEqual((await self.call("links_list",{"location_id":location}))["shared_link_count"],1)
 
+    async def verified_source(self):
+        def write(c):
+            c.execute(
+                "INSERT INTO migration_finalizations("
+                "finalization_id,actor_user_id,vault_profile_id,source_entity_id,"
+                "source_digest,item_count,state,created_at,updated_at"
+                ") VALUES(?,?,?,?,?,?,?,?,?)",
+                (uid(),"alice",self.alice_profile,"todo.gewitterradar_orte",
+                 "c"*64,1,"verified",1760000000000000,1760000000000000))
+        await self.api._repo._write(write)
+
+    async def test_admin_inventory_and_explicit_grant_without_source_link(self):
+        location,_=await self.create()
+        pending={"profile_id":self.bob_profile,"payload":{"limit":50}}
+        with self.assertRaisesRegex(api_mod.ApiError,"forbidden"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=False,
+                                    op="admin_places_list",request=pending)
+        with self.assertRaisesRegex(api_mod.ApiError,"migration_pending"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                                    op="admin_places_list",request=pending)
+        await self.verified_source()
+        from _ma022.monitored_areas.finalization import Finalizer
+        finalizer=Finalizer(self.api._repo,self.api._links,lambda: None,lambda x: None)
+        self.assertEqual(await finalizer.mode("bob",self.bob_profile),"migration_pending")
+        response=await self.api.dispatch(actor_user_id="bob",is_admin=True,
+            op="admin_places_list",request=pending)
+        self.assertEqual(len(response["places"]),1)
+        self.assertEqual(response["places"][0]["location_id"],location)
+        self.assertFalse(response["places"][0]["linked_to_current"])
+        self.assertEqual(response["places"][0]["link_count"],1)
+        payload={"location_id":location,"target_user_id":"bob",
+                 "target_profile_id":self.bob_profile,"explicit_final":True}
+        request_id=uid()
+        fields={"profile_id":self.bob_profile,"payload":payload,
+                "request_id":request_id,"expected_revision":1}
+        with self.assertRaisesRegex(api_mod.ApiError,"forbidden"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=False,
+                                    op="admin_grant",request=fields)
+        with self.assertRaisesRegex(api_mod.ApiError,"forbidden"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                                    op="admin_grant",request={**fields,
+                                    "payload":{**payload,"explicit_final":False}})
+        granted=await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                                        op="admin_grant",request=fields)
+        self.assertEqual(granted["location_revision"],2)
+        self.assertEqual((await self.api.dispatch(actor_user_id="bob",is_admin=True,
+            op="admin_grant",request=fields)),granted,
+            "receipt replay must not create another link")
+        self.assertEqual(await finalizer.mode("bob",self.bob_profile),"db_active")
+        rows=await self.api.dispatch(actor_user_id="bob",is_admin=True,
+            op="admin_places_list",request=pending)
+        self.assertTrue(rows["places"][0]["linked_to_current"])
+        self.assertEqual(rows["places"][0]["link_count"],2)
+        self.assertEqual((await self.call("links_list",{"location_id":location}))
+                         ["shared_link_count"],2)
+        with self.assertRaisesRegex(api_mod.sql.RevisionConflict,"revision_conflict"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                op="admin_grant",request={**fields,"request_id":uid()})
+        with self.assertRaisesRegex(api_mod.ApiError,"already_linked"):
+            await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                op="admin_grant",request={**fields,"request_id":uid(),
+                                          "expected_revision":2})
+
     async def test_receipt_replay_share_and_conflict(self):
         location,_=await self.create()
         request_id=uid()
