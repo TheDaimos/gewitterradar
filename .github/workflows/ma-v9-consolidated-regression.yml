@@ -12,6 +12,9 @@ on:
       - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'
       - 'docs/GR_4148_MA_ANDROID_UUID_HOTFIX_2026-11-27.md'
       - 'frontend/version.js'
+      - 'frontend/modules/weather/consumer-client.js'
+      - 'frontend/modules/weather/display-menu.js'
+      - 'tests/test_ma032_weather_source_controls.mjs'
       - '.github/workflows/ma-v41426-dev-build-sync.yml'
       - 'tests/test_ma_sticky_dialog_layout.mjs'
       - 'tests/test_ma021_presentation_views.mjs'
@@ -123,6 +126,9 @@ jobs:
           node tests/test_ma024_location_wiring.mjs
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
+          node tests/test_ma032_weather_source_controls.mjs
+          node --check frontend/modules/weather/consumer-client.js
+          node --check frontend/modules/weather/display-menu.js
           node tests/test_ma026_navigation_geopoint.mjs
           python -m unittest discover -s tests -p 'test_ma023_tracker_name.py' -v
           python -m unittest discover -s tests -p 'test_ma025_blitzortung_inventory.py' -v
