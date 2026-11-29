@@ -1,5 +1,5 @@
-import { APPLICATION_RELEASE } from "./version.js?v=41432r1";
-import { registerModule } from "./modules/core/registry.js?v=41432r1";
+import { APPLICATION_RELEASE } from "./version.js?v=41433r1";
+import { registerModule } from "./modules/core/registry.js?v=41433r1";
 export const APPLICATION_META=APPLICATION_RELEASE;
 export const EXPECTED_MODULES=Object.freeze([
   {
@@ -85,7 +85,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "ui.scroll-guard",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "group": "OberflÃ¤che",
     "function": "Scrollschutz",
     "subfunctions": [
@@ -151,7 +151,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "ui.i18n-settings",
-    "version": "1.3.87",
+    "version": "1.3.88",
     "group": "OberflÃ¤che",
     "function": "Sprache & Einstellungen",
     "subfunctions": [
@@ -246,7 +246,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "sources.blitzortung",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "group": "Datenquellen & Verbindungen",
     "function": "Blitzortung.org â€“ Integration und Standorte",
     "subfunctions": [
@@ -385,7 +385,7 @@ export const EXPECTED_MODULES=Object.freeze([
   },
   {
     "id": "weather.consumer-client",
-    "version": "1.2.22",
+    "version": "1.2.23",
     "group": "Weather-Engine",
     "function": "WeatherRouter Consumer V1/V2",
     "subfunctions": [

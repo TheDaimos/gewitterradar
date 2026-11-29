@@ -2,7 +2,7 @@ import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
   id:"sources.blitzortung",version:"0.1.1",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
-  subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Einstellungen (Nur Lesen)","Sensorstatus","Diagnoseexport"],
+  subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Dauerhafte Zählerbindung","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"
 });
 export const installBlitzortungSource=defineModule(MODULE_META,()=>({
@@ -42,7 +42,7 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
     this.__blitzortungBindingPromise=(async()=>{
       try{
         const reply=await hass.callWS({type:"gewitterradar/source_binding"});
-        if(reply?.schema!=="gewitterradar.source-binding.v1"||hass!==this._hass)return null;
+        if(reply?.schema!=="gewitterradar.source-binding.v1"||this._hass?.user?.id!==user||this._hass?.connection!==hass.connection)return null;
         this.__blitzortungBindingUser=user;
         this.__blitzortungBinding=reply;
         this.__blitzortungBindingCounterEntity=/^sensor\.[a-z0-9_]+$/.test(reply.counterEntityId||"")?reply.counterEntityId:null;
