@@ -24,7 +24,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
@@ -407,6 +407,27 @@ class Api:
                 _actor_link(c,location_id,actor_user_id,profile)
                 return {"location":_location(c,location_id)}
             return await self._repo._db.async_execute(read,kind="read")
+        if op=="journal_list":
+            # MA-021: bounded, read-only lightning journal for the current
+            # authenticated HA user + verified Vault profile, never cross-profile.
+            if set(payload)!={"location_id"}:
+                raise ApiError("invalid_request")
+            location_id=_uuid(payload["location_id"])
+            def read_journal(c):
+                _actor_link(c,location_id,actor_user_id,profile)
+                rows=c.execute(
+                    "SELECT report_id,source_key,observed_at,received_at,time_quality,"
+                    "distance_m,strike_lat,strike_lon "
+                    "FROM lightning_reports WHERE location_id=? "
+                    "ORDER BY received_at DESC, report_id DESC LIMIT 50",(location_id,)
+                ).fetchall()
+                return {"entries":[{
+                    "report_id":item[0],"source_key":item[1],
+                    "observed_at":item[2],"received_at":item[3],
+                    "time_quality":item[4],"distance_m":item[5],
+                    "strike_lat":item[6],"strike_lon":item[7]
+                } for item in rows],"limit":50,"read_only":True}
+            return await self._repo._db.async_execute(read_journal,kind="read")
         if op=="links_list":
             location_id=_uuid(payload.get("location_id"))
             def read(c):
