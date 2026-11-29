@@ -31,7 +31,8 @@ const server=http.createServer((req,res)=>{
       callWS:async req=>{calls.push(req);return {capabilities:{saved_places_mode:'db_active'}};}};
     window.fixture={module,settings,vault,hass,calls,owners:[]};
     window.start=()=>{
-      const shadow=document.createElement('div');document.body.append(shadow);
+      const host=document.createElement('div');document.body.append(host);
+      const shadow=host.attachShadow({mode:'open'});
       const owner={isConnected:true,shadow,hass,_settingsVault:vault,_languageValue:()=>'Deutsch'};
       window.fixture.owners.push(owner);
       module.initializeMonitoredAreas(owner,true);return owner;
@@ -39,7 +40,7 @@ const server=http.createServer((req,res)=>{
     window.stop=()=>{
       const owner=window.fixture.owners.at(-1);
       module.initializeMonitoredAreas(owner,true).teardown();
-      owner.shadow.remove();
+      owner.shadow.host.remove();
     };
     window.start();
   });
