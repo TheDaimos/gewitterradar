@@ -27,7 +27,12 @@ Die vorliegende Iteration ergänzt:
 
 ### Prüfnachweis
 
-Die endgültigen GitHub-Actions-Run-IDs, SHAs und das DEV-Paket werden **erst nach CI PASS und nachweislich byteidentischen Auslieferungsspiegeln** hier ergänzt.
+- **Kanonischer Build und DRA-Spiegel PASS:** [GitHub Actions Run 46259005387](https://github.com/TheDaimos/gewitterradar/actions/runs/46259005387), getesteter SHA `12e12d5b02825aaeb703c5a4c0ee5b37f90f4dec`, Datei `docs/MA_V41435_CI_PASS.md`. Alle gezielten MA-020–MA-035-Regressionen inklusive Python-Funktionsmocks und UI-Verträgen sind grün; neue Native-/Dashboard-Spiegel synchronisiert.
+- **Konsolidierte Regression und DEV-Paket PASS:** [GitHub Actions Run 46259156523](https://github.com/TheDaimos/gewitterradar/actions/runs/46259156523), getesteter SHA `db38c3a644829cc1a50ac58e4e597ff639de9c1c`. Beide Jobs `sqlite-and-api` und `dev-package` erfolgreich, SHA256-/Paketprüfung bestanden.
+- **Verifiziertes DEV-Installationspaket:** `GR-V4.14.35-DEV-verified-db38c3a644829cc1a50ac58e4e597ff639de9c1c`, Artifact-ID `15308453838`.
+- **Bytegleiche Spiegel verifiziert:** `version.js`, `modules/monitored-areas/location-manager.js`, `modules/weather/consumer-client.js`, `modules/sources/blitzortung.js`, `module-manifest.js` und `assets/gewitterradar-runtime-manifest.json` sind byteidentisch zwischen `frontend/`, `custom_components/gewitterradar/frontend/` und `dashboard/dist/`.
+- **Korrigierter Altvertrag:** `scripts/test-v41169-data-sources.mjs` beschränkt die frühere „read-only“-Prüfung auf `_ws_data_sources` statt neu hinzugekommene, separat admin-geschützte mutierende WS-Handler zu verbieten. Regressionsvertrag bleibt inhaltlich erhalten.
+- **T2-Realabnahme noch offen:** Installation und Bedienung auf DEV VM109, besonders reale Home-Assistant-Registry-Einträge und Zwei-Location-Blitzortung-Setup. Keine Live-Tests behauptet.
 
 ## Sicherheit / Rollback
 
