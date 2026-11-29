@@ -661,6 +661,7 @@ def _ws_source_binding(
     vol.Required("tracker_entity_id"): cv.string,
     vol.Required("expected_location_entity"): cv.string,
     vol.Optional("counter_entity_id", default=""): cv.string,
+    vol.Optional("auto_counter", default=False): cv.boolean,
 })
 @websocket_api.async_response
 async def _ws_blitzortung_assign(
@@ -669,6 +670,7 @@ async def _ws_blitzortung_assign(
     """Admin-confirmed repair; CAS, safe input, rollback on reload failure."""
     entry_id, tracker_id = msg["entry_id"], msg["tracker_entity_id"]
     expected, counter_id = msg["expected_location_entity"], msg["counter_entity_id"]
+    auto_counter = msg.get("auto_counter", False) is True
     remote = hass.config_entries.async_get_entry(entry_id)
     if remote is None or remote.domain != BLITZORTUNG_DOMAIN:
         connection.send_error(msg["id"], "invalid_source", "Blitzortung entry missing")
@@ -701,6 +703,12 @@ async def _ws_blitzortung_assign(
         if not stable_counter:
             connection.send_error(msg["id"], "invalid_counter", "Counter is not an active sensor of this Blitzortung entry")
             return
+    if auto_counter and not counter_id:
+        stable_counter = next((
+            entity.id for entity in er.async_entries_for_config_entry(registry, entry_id)
+            if entity.domain == "sensor" and entity.disabled_by is None
+            and str(getattr(entity, "unique_id", "")).endswith("-lightning_counter")
+        ), "")
     old_options = dict(own.entry.options)
     # First ensure foreign update works; never claim it persisted without a successful reload.
     changed = tracker_id != old_location
@@ -718,8 +726,20 @@ async def _ws_blitzortung_assign(
                 pass
             connection.send_error(msg["id"], "reload_failed", "Tracker assignment reverted; check integration")
             return
+    if auto_counter and not counter_id and not stable_counter:
+        # Blitzortung sometimes publishes its CounterSensor only after reload.
+        stable_counter = next((
+            entity.id for entity in er.async_entries_for_config_entry(registry, entry_id)
+            if entity.domain == "sensor" and entity.disabled_by is None
+            and str(getattr(entity, "unique_id", "")).endswith("-lightning_counter")
+        ), "")
+    current_bindings = old_options.get(CONF_BLITZORTUNG_COUNTER_BINDINGS, {})
+    current_bindings = dict(current_bindings) if isinstance(current_bindings, dict) else {}
     new_options = {**old_options, CONF_BLITZORTUNG_SOURCE_ENTRY_ID: entry_id,
-                   CONF_BLITZORTUNG_COUNTER_REGISTRY_ID: stable_counter}
+                   CONF_BLITZORTUNG_COUNTER_REGISTRY_ID: stable_counter,
+                   CONF_BLITZORTUNG_COUNTER_BINDINGS: {
+                       **current_bindings, entry_id: stable_counter
+                   }}
     try:
         _validate_options(new_options)
         hass.config_entries.async_update_entry(own.entry, options=new_options)
