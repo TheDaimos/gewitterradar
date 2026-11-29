@@ -95,6 +95,9 @@ jobs:
           node --check frontend/modules/monitored-areas/index.js
           node --check frontend/modules/monitored-areas/migration-wizard.js
           node --check frontend/modules/monitored-areas/location-manager.js
+          node --check frontend/modules/ui/controls.js
+          node --check frontend/modules/ui/skeleton.js
+          node --check frontend/modules/monitored-areas/location-port.js
           node tests/test_ma_location_manager.mjs
           node tests/test_ma021_presentation_views.mjs
           node tests/test_ma023_tracker_name.mjs
