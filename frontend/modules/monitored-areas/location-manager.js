@@ -247,6 +247,20 @@ const backNavigation=(caption,handler)=>{
   control.append(chevron,node('span',caption));
   return control;
 };
+const bindPremiumModalKeys=(container,close)=>{
+  container.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();close();return;
+    }
+    if(event.key!=='Tab')return;
+    const available=[...container.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
+      .filter(el=>el.getClientRects().length>0);
+    if(!available.length){event.preventDefault();return;}
+    const first=available[0],last=available.at(-1),active=container.ownerDocument.activeElement;
+    if(event.shiftKey&&(active===first||!container.contains(active))){event.preventDefault();last.focus();}
+    else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
+  });
+};
 export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
@@ -263,6 +277,13 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     disposeDetail();detailWindow?.remove();detailWindow=null;root.remove();
   };
   root.__dispose=close;
+  // A short tactile tail also makes fast touch taps visible after :active ends.
+  root.addEventListener('click',event=>{
+    const pressed=event.target?.closest?.('button');
+    if(!pressed||pressed.disabled)return;
+    pressed.dataset.maTapped='true';
+    setTimeout(()=>{if(pressed.isConnected)delete pressed.dataset.maTapped;},170);
+  },true);
   const header=document.createElement('header'),heading=document.createElement('div');
   heading.append(node('h2',t.title),node('small',t.subtitle));
   const x=button('',close);x.className='gr-ma-close';x.setAttribute('aria-label',t.close);const xImg=document.createElement('img');xImg.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src || maPremiumClose();xImg.alt='';xImg.draggable=false;x.append(xImg);header.append(heading,x);
@@ -631,11 +652,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       }
       if(!widget.isConnected||detailWindow!==widget||
          String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
-      const topic=node('section','', 'gr-ma-topic-overlay');
-      topic.setAttribute('role','dialog');topic.setAttribute('aria-modal','true');
-      topic.setAttribute('aria-label',topicTitles[kind]);
-      topic.tabIndex=-1;
+      const topic=node('div','', 'gr-ma-topic-overlay');
+      const topicPanel=node('section','', 'gr-ma-topic-panel');
+      topicPanel.setAttribute('role','dialog');topicPanel.setAttribute('aria-modal','true');
+      topicPanel.setAttribute('aria-label',topicTitles[kind]);
+      topicPanel.tabIndex=-1;
       const closeTopic=()=>{topic.remove();topicWindow=null;trigger?.focus?.({preventScroll:true});};
+      bindPremiumModalKeys(topic,closeTopic);
+      topic.addEventListener('click',event=>{if(event.target===topic)closeTopic();});
       const head=node('header','', 'gr-ma-topic-head');
       const back=backNavigation(t.back,closeTopic);
       const close=button('',closeTopic);close.className='gr-ma-topic-close';
@@ -747,7 +771,8 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           body.append(feedback);
         }
       }
-      topic.append(head,body);widget.append(topic);topicWindow=topic;topic.focus({preventScroll:true});
+      topicPanel.append(head,body);topic.append(topicPanel);
+      root.append(topic);topicWindow=topic;back.focus({preventScroll:true});
     }
     applyDetailView(detailView);
     content.append(accordion,message);widget.append(stylesheet,heading,navigation,content);
@@ -831,6 +856,8 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     globalThis.addEventListener?.('resize',onResize);
     globalThis.visualViewport?.addEventListener?.('resize',onResize);
     disposeDetail=()=>{
+      topicWindow?.remove();topicWindow=null;
+      if(copyNoticeTimer)clearTimeout(copyNoticeTimer);
       tileResizeObserver?.disconnect();
       owner.shadow.removeEventListener('gr-ma-detail-view-change',onPresentationChanged);
       globalThis.removeEventListener?.('resize',onResize);
