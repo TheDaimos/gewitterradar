@@ -1,9 +1,9 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.32",
-  "build": "V4.14.32-DEV-2026-11-29",
-  "runtimeRevision": "41432r1",
-  "moduleSetId": "E414-32A1",
+  "productVersion": "4.14.33",
+  "build": "V4.14.33-DEV-2026-11-29",
+  "runtimeRevision": "41433r1",
+  "moduleSetId": "E414-33A1",
   "baselineFeatureHead": "3f5f31964c92cee764a7c1e7e218fd4119654e21",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "V4.14.32 DEV on VM109: Eye · Darstellung collapsible weather controls; clickable WeatherRouter and Blitzortung status dialogs; scoped read-only tracker/counter selection via existing authorized diagnostic inventory. Preserves MA-020 opt-in SQLite migration and the MA-031 compact location manager; NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "V4.14.33 DEV on VM109: Eye · Darstellung collapsible weather controls; clickable WeatherRouter and Blitzortung status dialogs; scoped read-only tracker/counter selection via existing authorized diagnostic inventory. Preserves MA-020 opt-in SQLite migration and the MA-031 compact location manager; NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
