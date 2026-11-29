@@ -108,7 +108,7 @@ const COPY={
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
   saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
   savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
-  renamePrompt:'Neuen Namen eingeben',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
+  renamePrompt:'Neuen Namen eingeben',renameTitle:'Standort umbenennen',renameSave:'Speichern',renameCancel:'Abbrechen',renameHint:'Neuer Standortname (max. 120 Zeichen)',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
   error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',
   setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',
   legacyHint:'Die alte Local-To-do-Liste bleibt maßgeblich. Eine Migration wird nicht automatisch gestartet.',
@@ -132,7 +132,7 @@ const COPY={
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
   saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
   savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
-  renamePrompt:'Enter new name',archiveConfirm:'Archive location? It can be restored.',
+  renamePrompt:'Enter new name',renameTitle:'Rename location',renameSave:'Save',renameCancel:'Cancel',renameHint:'New location name (up to 120 characters)',archiveConfirm:'Archive location? It can be restored.',
   error:'Action not completed',busy:'Please wait …',migration:'Review SQLite migration',
   setupHint:'Enable Monitored Areas in Settings → Devices & services → GewitterRadar → Configure. Local To-do remains unchanged until separately confirmed.',
   legacyHint:'Local To-do remains authoritative. No migration starts automatically.',
@@ -256,7 +256,8 @@ const bindPremiumModalKeys=(container,close)=>{
     const available=[...container.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
       .filter(el=>el.getClientRects().length>0);
     if(!available.length){event.preventDefault();return;}
-    const first=available[0],last=available.at(-1),active=container.ownerDocument.activeElement;
+    const first=available[0],last=available.at(-1);
+    const active=container.getRootNode()?.activeElement||container.ownerDocument.activeElement;
     if(event.shiftKey&&(active===first||!container.contains(active))){event.preventDefault();last.focus();}
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
@@ -874,14 +875,60 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     // Never leave stale details visible after a profile/mode/list reload.
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     state.places=next.places;state.removed=next.removed;state.mode=next.mode;selected.clear();notice('');render();};
+  const premiumRename=place=>new Promise(resolve=>{
+    if(!root.isConnected){resolve(null);return;}
+    const current=String(place.name||place.summary||'');
+    const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
+    const overlay=node('div','', 'gr-ma-rename-overlay');
+    const form=document.createElement('form');form.className='gr-ma-rename-panel';
+    form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');
+    form.setAttribute('aria-label',t.renameTitle||t.rename);
+    const head=node('header','', 'gr-ma-rename-head');
+    let closed=false;
+    const finish=value=>{
+      if(closed)return;closed=true;overlay.remove();
+      detailWindow?.focus?.({preventScroll:true});resolve(value);
+    };
+    const back=backNavigation(t.back,()=>finish(null));
+    const title=node('strong',t.renameTitle||t.rename);
+    const exit=button('',()=>finish(null));exit.className='gr-ma-topic-close';
+    exit.setAttribute('aria-label',t.close);
+    const exitIcon=document.createElement('img');exitIcon.src=maPremiumClose();
+    exitIcon.alt='';exitIcon.draggable=false;exit.append(exitIcon);
+    head.append(back,title,exit);
+    const body=node('div','', 'gr-ma-rename-body');
+    const label=node('label',t.renameHint||t.renamePrompt);
+    const input=document.createElement('input');input.type='text';input.name='name';
+    input.autocomplete='off';input.maxLength=120;input.required=true;
+    input.value=current;label.append(input);
+    const message=node('p','', 'gr-ma-rename-feedback');message.setAttribute('role','alert');
+    const actions=node('div','', 'gr-ma-rename-actions');
+    const cancel=button(t.renameCancel||'Abbrechen',()=>finish(null));
+    const submit=node('button',t.renameSave||'Speichern');submit.type='submit';
+    actions.append(cancel,submit);
+    body.append(label,message,actions);form.append(head,body);overlay.append(form);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)finish(null);});
+    bindPremiumModalKeys(overlay,()=>finish(null));
+    form.addEventListener('submit',event=>{
+      event.preventDefault();
+      if(!root.isConnected||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen){
+        finish(null);return;
+      }
+      const next=input.value.trim();
+      if(!next||next.length>120){message.textContent=t.error;input.focus();return;}
+      if(next===current){finish(null);return;}
+      finish(next);
+    });
+    root.append(overlay);input.focus({preventScroll:true});input.select();
+  });
   const mutate=async(kind,place)=>{
     if(state.busy)return;
     if(kind==='rename'&&state.mode!=='db_active')return;
     let name=null;
     if(kind==='rename'){
-      name=window.prompt(t.renamePrompt,place.name||place.summary||'');
-      if(name===null)return;
-      name=name.trim();if(!name||name.length>120)return notice(t.error,true);
+      name=await premiumRename(place);
+      if(name===null||!root.isConnected||state.busy)return;
+      if(!name||name.length>120)return notice(t.error,true);
       if(name===place.name)return;
     }else if(kind==='archive'&&!window.confirm(t.archiveConfirm))return;
     state.busy=true;filter.disabled=true;reloadButton.disabled=true;notice(t.busy);render();
