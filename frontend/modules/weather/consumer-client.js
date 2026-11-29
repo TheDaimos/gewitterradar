@@ -1,7 +1,7 @@
 import {buildRasterMosaicV2Request} from './p7-010/raster-mosaic-consumer.js?v=411229r1';
 import {validateRasterMosaicV2} from './p7-010/raster-mosaic-contract.js?v=411229r1';
 import { defineModule } from '../core/runtime.js?v=41109r1';
-export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.23',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
+export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.24',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
 /* WeatherRouter Consumer V1 – independent, read-only adapter.
  * No provider binding, no internal WeatherRouter import, no implicit HA/home location.
  * WeatherRouter is optional; this client never touches the existing Blitzortung pipeline.
@@ -1120,7 +1120,7 @@ _weatherEngineDiagnosticPayload(){
     const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(this._languageValue?.()||'Deutsch');
     const t=german?{
       titleBlitz:'Blitzortung.org · Status',titleRouter:'WeatherRouter · Status',
-      close:'Schließen',refresh:'Status aktualisieren',checking:'Prüfung läuft …',
+      close:'Schließen',back:'Zurück',refresh:'Status aktualisieren',checking:'Prüfung läuft …',
       ha:'Home Assistant',integration:'Integration',api:'Consumer API',checked:'Letzte Prüfung',
       counter:'Blitzzähler',entries:'Gefundene Integrationen',capabilities:'Wetterfähigkeiten',
       present:'Vorhanden',missing:'Nicht vorhanden',unknown:'Nicht bestätigt',yes:'Betriebsbereit',
@@ -1137,7 +1137,7 @@ _weatherEngineDiagnosticPayload(){
       empty:'Noch keine verbindliche Statusprüfung verfügbar',error:'Statusprüfung fehlgeschlagen'
     }:{
       titleBlitz:'Blitzortung.org · Status',titleRouter:'WeatherRouter · Status',
-      close:'Close',refresh:'Refresh status',checking:'Checking …',
+      close:'Close',back:'Back',refresh:'Refresh status',checking:'Checking …',
       ha:'Home Assistant',integration:'Integration',api:'Consumer API',checked:'Last check',
       counter:'Lightning counter',entries:'Installed integrations',capabilities:'Weather capabilities',
       present:'Installed',missing:'Not installed',unknown:'Unverified',yes:'Ready',
@@ -1157,9 +1157,15 @@ _weatherEngineDiagnosticPayload(){
     const overlay=node('div');overlay.id='gr-weather-source-popup';
     const style=node('style');style.textContent=`
       #gr-weather-source-popup{position:fixed;inset:0;z-index:2147483640;padding:14px;box-sizing:border-box;display:grid;place-items:center;background:#020811dd;backdrop-filter:blur(8px)}
-      #gr-weather-source-popup .gr-source-dialog{width:min(590px,100%);max-height:min(690px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;padding:0;border:2px solid #c49a51;border-radius:20px;background:linear-gradient(150deg,#233544,#09141f 70%,#060b12);box-shadow:0 24px 70px #000c,inset 0 1px #ffecad33;color:#eadfc9;font:13px/1.5 system-ui}
+      #gr-weather-source-popup .gr-source-dialog{width:min(590px,100%);max-height:min(690px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;padding:0;border:2px solid transparent;border-radius:20px;background:linear-gradient(150deg,#233544,#09141f 70%,#060b12) padding-box,linear-gradient(142deg,#ffe4a3,#84602f 17%,#ddaf60 30%,#715023 47%,#ffe4a7 73%,#7d5929 91%,#f3d9a0) border-box;box-shadow:0 24px 70px #000d,inset 0 1px #ffecad55,0 0 18px #cb9a4633;color:#eadfc9;font:13px/1.5 system-ui}
       #gr-weather-source-popup .head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid #99754a;flex:none}
-      #gr-weather-source-popup .head strong{font:23px Georgia,serif;color:#f5dca0;flex:1}
+      #gr-weather-source-popup .head strong{font:clamp(20px,3vw,23px) Georgia,serif;color:#f5dca0;flex:1;min-width:0}
+      #gr-weather-source-popup .gr-source-back{display:flex;align-items:center;gap:8px;min-height:44px;
+        padding:4px 8px;flex-shrink:0;border:0!important;border-radius:0!important;
+        background:transparent!important;box-shadow:none!important;color:#eed08a!important;font:700 13px system-ui!important}
+      #gr-weather-source-popup .gr-source-back-chevron{display:block;width:10px;height:10px;
+        border-left:3px solid #e6b961;border-bottom:3px solid #e6b961;transform:rotate(45deg);
+        filter:drop-shadow(0 1px 3px #d8a74a44)}
       #gr-weather-source-popup button{min-height:44px;cursor:pointer;border:1px solid #ac874d;border-radius:10px;background:linear-gradient(#2c4050,#122435);color:#f4dfb2;font:inherit;padding:9px 13px}
       #gr-weather-source-popup button:disabled{opacity:.5;cursor:default}
       #gr-weather-source-popup .close{min-width:44px;padding:0;border:0;background:transparent;display:grid;place-items:center}
@@ -1183,11 +1189,17 @@ _weatherEngineDiagnosticPayload(){
     const head=node('header');head.className='head';
     const heading=node('strong',title);
     const close=()=>{overlay.remove();launcher?.focus?.({preventScroll:true});};
+    const backButton=node('button');backButton.type='button';backButton.className='gr-source-back';
+    backButton.setAttribute('aria-label',t.back);
+    const backChevron=node('span');backChevron.className='gr-source-back-chevron';
+    backChevron.setAttribute('aria-hidden','true');
+    backButton.append(backChevron,node('span',t.back));
+    backButton.addEventListener('click',close);
     const closeButton=node('button');closeButton.type='button';closeButton.className='close';
     closeButton.setAttribute('aria-label',t.close);
     const closeIcon=node('img');closeIcon.src=new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
     closeIcon.alt='';closeButton.append(closeIcon);closeButton.addEventListener('click',close);
-    head.append(heading,closeButton);
+    head.append(backButton,heading,closeButton);
     const body=node('div');body.className='body';
     const state=node('p',t.empty);state.className='state';state.setAttribute('role','status');
     const facts=node('div');facts.className='facts';
@@ -1315,8 +1327,24 @@ _weatherEngineDiagnosticPayload(){
     });
     body.append(state,facts,extra,actions);panel.append(head,body);overlay.append(style,panel);
     overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
-    overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
-    (root.getElementById('map-fullscreen-dialog')?.open?root.getElementById('map-fullscreen-dialog'):root).append(overlay);
+    overlay.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();return;}
+      if(event.key==='Tab'){
+        const controls=[...overlay.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not(:disabled)')]
+          .filter(el=>el.getClientRects().length>0);
+        const first=controls[0],last=controls.at(-1),active=overlay.getRootNode()?.activeElement;
+        if(!first)return;
+        if(event.shiftKey&&(active===first||!overlay.contains(active))){event.preventDefault();last.focus();}
+        else if(!event.shiftKey&&(active===last||!overlay.contains(active))){event.preventDefault();first.focus();}
+      }
+    });
+    // The Settings backdrop forms a stacking context above the map.
+    // Portal into that open backdrop, not behind it in the ShadowRoot.
+    const settingsLayer=root.getElementById('settings-backdrop');
+    const fullscreenLayer=root.getElementById('map-fullscreen-dialog');
+    const portal=settingsLayer?.classList.contains('open')?settingsLayer:
+      fullscreenLayer?.open?fullscreenLayer:root;
+    portal.append(overlay);
     render();closeButton.focus({preventScroll:true});
     void refresh();
     return overlay;
