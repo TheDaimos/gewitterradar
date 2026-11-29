@@ -7,14 +7,14 @@ const words={
   blocked:'Zugriff nur für HA-Administratoren mit aktivem SQLite-Profil',
   available:'Name verfügbar (Tracker nicht angelegt)',unavailable:'Gewählter Name nicht verfügbar',
   error:'Prüfung fehlgeschlagen',close:'Schließen',trackers:'Tracker',counters:'Zähler',
-  distances:'Entfernung',others:'Weitere Sensoren',readOnly:'Nur Vorschau; keine Zuordnung gespeichert'},
+  distances:'Entfernung',others:'Weitere Sensoren',trackerPicker:'Tracker auswählen',counterPicker:'Blitzzähler auswählen',trackerState:'Aktueller HA-Zustand',readOnly:'Nur Diagnoseauswahl; eine dauerhafte Blitzortung-Zuordnung wird nicht verändert'},
  en:{title:'Trackers & Blitzortung',info:'Review setup – read-only preview',place:'GewitterRadar location',
   name:'Tracker name',check:'Check tracker name',copy:'Copy entity ID',source:'Inspect Blitzortung location',
   noPlaces:'No active SQLite locations available',noSources:'No Blitzortung locations found',
   blocked:'Home Assistant administrator and active SQLite profile required',
   available:'Name available (no tracker created)',unavailable:'Selected name unavailable',
   error:'Check failed',close:'Close',trackers:'Trackers',counters:'Counters',
-  distances:'Distance',others:'Other sensors',readOnly:'Read-only preview; no binding saved'}
+  distances:'Distance',others:'Other sensors',trackerPicker:'Choose tracker',counterPicker:'Choose counter',trackerState:'Current HA state',readOnly:'Diagnostic selection only; no permanent Blitzortung binding is changed'}
 };
 const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
 const button=(name,action)=>{const el=node('button',name);el.type='button';el.addEventListener('click',action);return el;};
@@ -84,6 +84,18 @@ export function openTrackerSettings(owner,{locations=[],checkName,inventory,veri
         for(const [key,label] of [['trackers',t.trackers],['counters',t.counters],
           ['distances',t.distances],['other_sensors',t.others]]){
           details.append(node('p',label+': '+(selected[key].join(', ')||'—')));
+        }
+        for(const [key,label] of [['trackers',t.trackerPicker],['counters',t.counterPicker]]){
+          const options=selected[key].filter(id=>/^(device_tracker|sensor|binary_sensor|geo_location)\.[a-z0-9_]+$/.test(id));
+          if(!options.length)continue;
+          const holder=node('label',label),choice=node('select');
+          choice.setAttribute('aria-label',label);
+          for(const id of options){const opt=node('option',id);opt.value=id;choice.append(opt);}
+          const current=node('p','');current.setAttribute('role','status');
+          const show=()=>{const record=owner._hass?.states?.[choice.value];
+            current.textContent=t.trackerState+': '+choice.value+' · '+String(record?.state||'unavailable');};
+          choice.addEventListener('change',show);holder.append(choice);
+          details.append(holder,current);show();
         }
         details.append(node('p',t.readOnly));
       };
