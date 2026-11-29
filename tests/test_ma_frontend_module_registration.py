@@ -1,7 +1,7 @@
-"""V4.14.32 DEV: optional MA module must be discoverable without activation.
+"""V4.14.33 DEV: optional MA module must be discoverable without activation.
 
 Pure standard-library regression gate; no Home Assistant installation required.
-Verifies the synchronized DEV delivery mirrors after the V4.14.32 build.
+Verifies the synchronized DEV delivery mirrors after the V4.14.33 build.
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ class MonitoredAreasFrontendRegistrationTests(unittest.TestCase):
         self.assertIn("v407MonitoredAreasPort()", controls)
         self.assertIn("MA_PROFILE_CHANGED", controls)
         self.assertIn("migrationButton.hidden", manager)
-        self.assertIn("migration-wizard.js?v=41432r1", controls)
+        self.assertIn("migration-wizard.js?v=41433r1", controls)
         self.assertIn("this._map.flyTo([position.latitude,position.longitude]", controls)
         self.assertNotIn("callWS(", manager)
         self.assertNotIn("migration_commit", manager)
@@ -75,10 +75,10 @@ class MonitoredAreasFrontendRegistrationTests(unittest.TestCase):
         self.assertTrue(ma[0]["optional"])
         self.assertEqual(len(runtime["modules"]), 38)
         self.assertEqual(len({item["id"] for item in runtime["modules"]}), 38)
-        self.assertEqual(runtime["productVersion"], "4.14.32")
-        self.assertEqual(runtime["runtimeRevision"], "41432r1")
-        self.assertIn('version:"4.14.32"', version)
-        self.assertEqual(integration["version"], "0.25.218")
+        self.assertEqual(runtime["productVersion"], "4.14.33")
+        self.assertEqual(runtime["runtimeRevision"], "41433r1")
+        self.assertIn('version:"4.14.33"', version)
+        self.assertEqual(integration["version"], "0.25.219")
         # DRA checks this stronger BUILD_VERSION marker before integration/frontend labels.
         build = (ROOT / "custom_components/gewitterradar/build_info.py").read_text(encoding="utf-8")
         import re
@@ -88,10 +88,10 @@ class MonitoredAreasFrontendRegistrationTests(unittest.TestCase):
         self.assertIn(f'version:"{version_match.group(1)}"', version)
         panel = (FRONTEND / "panel.js").read_text(encoding="utf-8")
         const = (ROOT / "custom_components/gewitterradar/const.py").read_text(encoding="utf-8")
-        self.assertIn("version.js?v=41432r1", panel)
-        self.assertIn("/gewitterradar/panel.js?v=41432r1", const)
+        self.assertIn("version.js?v=41433r1", panel)
+        self.assertIn("/gewitterradar/panel.js?v=41433r1", const)
         vault = (FRONTEND / "modules/ui/settings-vault-view.js").read_text(encoding="utf-8")
-        self.assertIn("from '../../version.js?v=41432r1'", vault)
+        self.assertIn("from '../../version.js?v=41433r1'", vault)
         self.assertNotIn("version.js?v=4141r1", vault)
 
 
