@@ -33,6 +33,19 @@ export const MODULE_META=Object.freeze({
   "file": "modules/ui/controls.js"
 });
 export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERSION, CARD_DISPLAY_VERSION, GEWITTERRADAR_BUILD, GEWITTERRADAR_INFINITY_GFX, HELP_PREMIUM_ICON_VARIANT, HELP_REFINED_ICONS, HELP_REFINED_ICONS_V3, HELP_REFINED_ICONS_V4, HELP_REFINED_ICONS_V5, HELP_REFINED_ICONS_V6, HELP_PREMIUM_ICONS, BUILD_YYYY_MM, LEAFLET_JS, LEAFLET_CSS_URL, getClusterResolutionProfileLabel, loadLeafletJs, TREND_MEDALLION_IMAGE, TREND_ARROW_IMAGE, MAP_COMPASS_TOGGLE_IMAGE, COMPASS_METAL_FRAME_V1_IMAGE, COMPASS_METAL_FRAME_V2_IMAGE, COMPASS_METAL_FRAME_V3_IMAGE, COMPASS_METAL_FRAME_V4_IMAGE, COMPASS_METAL_FRAME_V5_IMAGE, COMPASS_SELECTOR_FRAME_IMAGES, COMPASS_DESIGNS, COMPASS_DESIGN_STORAGE_KEY, MAP_DISPLAY_MODE_STORAGE_KEY, MAP_LAST_DISPLAY_MODE_STORAGE_KEY, MAP_STARTUP_MODE_STORAGE_KEY, MAP_LAYER_SYMBOL_STYLE_STORAGE_KEY, MAP_LAYER_SYMBOL_STACK3D_IMAGE, MAP_COMPASS_POSITION_STORAGE_KEY, MAP_COMPASS_VISIBLE_STORAGE_KEY, MAP_MEDALLION_POSITION_STORAGE_KEY, MAP_MEDALLION_VISIBLE_STORAGE_KEY, MAP_LOCATION_POSITION_STORAGE_KEY, MAP_WINDOW_QUERY_KEY, MAP_WINDOW_VERSION_QUERY_KEY, LANGUAGE_INITIALIZATION_ENTITIES, ABOUT_ONBOARDING_VERSION, ABOUT_STORAGE_KEY, ABOUT_LOGO, ABOUT_HERO_IMAGE, ABOUT_DEDICATION_IMAGE, ABOUT_CLOSE_IMAGE, ABOUT_COPY_IMAGE, V407_LOCATION_SAFETY_ICON, V407_LOCATION_ADVICE_ICON, V407_COORDINATE_TARGET_TAB_ICON, V407_LOCATION_SEARCH_GLOBE_ICON, V407_LOCATION_SEARCH_LOUPE_ICON, V407_COORDINATE_TARGET_LIST_ICON, V407_COORDINATE_TEXTS, ABOUT_RECORDER_YAML, ABOUT_STRINGS, ABOUT_SETTING_ACCESSORS, ABOUT_SETTING_LABELS, ABOUT_SETTING_PURPOSES, ABOUT_SOURCE_PURPOSES, MEDALLION_DESIGNS, MEDALLION_UI, DIAGNOSTIC_UI, DIAGNOSTIC_VIRTUAL_STORM_UI, DIAGNOSTIC_MODE_LABEL, DIAGNOSTIC_SELECT_ACTIVE, DIAGNOSTIC_TERMS, DIAGNOSTIC_AUX, DIAGNOSTIC_OVERLAY_TERMS, DIAGNOSTIC_PERFORMANCE_UI, COMPASS_FRAME_OPENING_CACHE, _uiAsset7Base64, _uiAsset7ExpectedSha256, _uiAsset7VerifiedUri, C, HISTORY_MINUTES, ACTIVE_MINUTES, HISTORY_BUCKET_MINUTES, FLASH_COOLDOWN_MS, FLASH_PULSE_COUNT, FLASH_GAP_MIN_MS, FLASH_GAP_MAX_MS, FLASH_CENTER_X_MIN, FLASH_CENTER_X_MAX, FLASH_CENTER_Y_MIN, FLASH_CENTER_Y_MAX, FLASH_MOBILE_VIEWPORT_MAX_WIDTH, LANGUAGE_HELPER_DEFAULT, DISTANCE_UNIT_HELPER_DEFAULT, KM_TO_MI, KM_TO_FT, METRIC_NEAR_THRESHOLD_KM, IMPERIAL_FEET_THRESHOLD_MI, AURA_ENABLED_HELPER_DEFAULT, AURA_WIDTH_HELPER_DEFAULT, AURA_INTENSITY_HELPER_DEFAULT, AURA_WIDTH_MIN, AURA_WIDTH_MAX, AURA_WIDTH_DEFAULT, AURA_INTENSITY_MIN, AURA_INTENSITY_MAX, AURA_INTENSITY_DEFAULT, LANGUAGE_DEFAULT, SETTING_ENTITIES, HELP_STRINGS, LANGUAGE_DEFINITIONS, ABOUT_LOCALES, ABOUT_EXTERNAL_LANGUAGE_NAMES, ABOUT_LOCALE_MODULE_URL, validateAboutLocales, isAboutLocaleComplete, normalizeExternalHelpLocale, installAboutExternalLocales, loadAboutExternalLocales, requestAboutLocale, resolveAboutLocale, AGE_SHORT_UNITS, DISTANCE_UNIT_LABELS, I18N, I18N_STATIC_TEXT_KEYS, I18N_STATIC_ATTR_KEYS, CARDINALS, CARDINAL_NAMES, toCardinal, toCardinalName, clamp, finiteNumber, fmtNumber, bearingBetween, distanceBetweenKm, projectedRadiusPixels, installLeafletStrikeCanvas, installLeafletRadiusAuraSvg }=deps;return {
+    _maDetailPresentation(){
+      const value=this._settingsVault?.getItem?.('gewitterradar:ma:detail-presentation:v1');
+      return value==='detailed'?'detailed':'clean';
+    },
+    _setMaDetailPresentation(value){
+      if(value!=='clean'&&value!=='detailed')throw new TypeError('MA_INVALID_VIEW');
+      const vault=this._settingsVault;
+      if(!vault?.profile||typeof vault.setItem!=='function')throw new Error('MA_VAULT_NOT_READY');
+      vault.setItem('gewitterradar:ma:detail-presentation:v1',value);
+      const select=this.shadow?.getElementById('gr-ma-detail-view-select');
+      if(select)select.value=value;
+      this.shadow?.dispatchEvent?.(new CustomEvent('gr-ma-detail-view-change',{detail:{value}}));
+    },
     _clusterResolutionOptions() {
       const language=this._languageValue?.()||'Deutsch';
       return ['early','balanced','late','classic'].map(profile=>[profile,getClusterResolutionProfileLabel(profile,language)]);
@@ -62,6 +75,18 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
       const settingsBackdrop = this.shadow.getElementById('settings-backdrop');
       const settingsDialog = this.shadow.getElementById('settings-dialog');
       const settingsClose = this.shadow.getElementById('settings-close');
+      const maDetailSelect=this.shadow.getElementById('gr-ma-detail-view-select');
+      if(maDetailSelect){
+        const refreshMaDetailView=()=>{maDetailSelect.value=this._maDetailPresentation();};
+        refreshMaDetailView();
+        maDetailSelect.addEventListener('change',()=>{
+          try{this._setMaDetailPresentation(maDetailSelect.value);}
+          catch{refreshMaDetailView();}
+        });
+        this.shadow.getElementById('settings-location-section')?.addEventListener('toggle',refreshMaDetailView);
+        settingsOpen?.addEventListener('click',refreshMaDetailView);
+        this._settingsVault?.addEventListener?.('change',refreshMaDetailView);
+      }
       const releaseHistoryBadge = this.shadow.getElementById('app-version-badge');
       const releaseHistoryBackdrop = this.shadow.getElementById('release-history-backdrop');
       const releaseHistoryDialog = this.shadow.getElementById('release-history-dialog');
@@ -1740,6 +1765,8 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
           };
           openLocationManager(this,{
             enabled:enabled && loaded,mode,
+            getDetailView:()=>this._maDetailPresentation(),
+            setDetailView:value=>this._setMaDetailPresentation(value),
             places:loaded ? [...(this._v407SavedPlaces || [])] : [],
             removed:loaded ? [...(this._v407RemovedPlaces || [])] : [],
             refresh:reload,
