@@ -47,6 +47,7 @@ on:
       - 'tests/test_ma021_port_readonly.mjs'
       - 'tests/test_ma021_havanna_detail.mjs'
       - 'tests/test_ma021_presentation_views.mjs'
+      - 'docs/GR_41429_MA021_PREMIUM_DETAIL_VIEWS.md'
       - 'scripts/test-ma-021-view-journal.py'
       - 'custom_components/gewitterradar/vault_schema.py'
       - 'frontend/modules/monitored-areas/index.js'
