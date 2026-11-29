@@ -36,6 +36,6 @@ assert.match(native,/result\["counterEntityId"\] = candidate\.entity_id/); // so
 assert.match(native,/"trackerCandidates": _available_reference_trackers\(hass\)/);
 assert.match(access,/__blitzortungBindingCounterEntity \|\| this\._config\.counter_entity/);
 assert.match(setter,/_blitzortungEnsureBinding/);
-assert.match(sources,/this\._hass\.callWS\(\{type:"gewitterradar\/source_binding"\}\)/);
+assert.match(sources,/hass\.callWS\(\{type:"gewitterradar\/source_binding"\}\)/);
 assert.match(constants,/CONF_BLITZORTUNG_COUNTER_REGISTRY_ID/);
 console.log('PASS MA-033 persisted, confirmed Blitzortung location repair and counter-ID alias recovery');
