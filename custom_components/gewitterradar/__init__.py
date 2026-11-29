@@ -414,6 +414,14 @@ def _ws_data_sources(
     })
     registry = er.async_get(hass)
     configured = _counter_source_binding(hass)
+    own = _loaded_runtime(hass)
+    managed = own.entry.options.get(CONF_BLITZORTUNG_MANAGED_TRACKERS, {})
+    managed = managed if isinstance(managed, dict) else {}
+    managed_ids = {
+        source_id: _managed_tracker_entity_id(hass, own.entry.entry_id, source_id)
+        for source_id in managed
+    }
+    trackers = sorted(set(trackers + [value for value in managed_ids.values() if value]))
     remote = []
     for item in hass.config_entries.async_entries(BLITZORTUNG_DOMAIN):
         location = item.data.get("location_entity")
@@ -430,6 +438,7 @@ def _ws_data_sources(
                 "state": state.state if state is not None else None,
                 "available": state is not None and state.state not in ("unknown", "unavailable"),
                 "disabled": entity.disabled_by is not None,
+                "isLightningCounter": str(getattr(entity, "unique_id", "")).endswith("-lightning_counter"),
             })
         options = item.options
         remote.append({
@@ -440,6 +449,9 @@ def _ws_data_sources(
             "configType": config_type,
             "locationEntity": location if isinstance(location, str) else None,
             "referenceTrackerLinked": is_linked,
+            "managedTrackerEntityId": managed_ids.get(item.entry_id),
+            "counterEntityId": configured["bindings"].get(
+                item.entry_id, {}).get("counterEntityId"),
             "locationEntityAvailable": (
                 hass.states.get(location) is not None
                 and hass.states.get(location).state not in ("unknown", "unavailable")
@@ -469,6 +481,12 @@ def _ws_data_sources(
         "trackerCandidates": _available_reference_trackers(hass),
         "selectedCounterEntity": configured["counterEntityId"],
         "selectedSourceEntryId": configured["entryId"],
+        "counterBindings": configured["bindings"],
+        "managedTrackerEntityIds": managed_ids,
+        "referenceCoordinates": {
+            "latitude": own.tracker_value(CONF_TRACKER_LATITUDE),
+            "longitude": own.tracker_value(CONF_TRACKER_LONGITUDE),
+        },
         "linkedEntries": sum(1 for item in remote if item["referenceTrackerLinked"]),
         "geoLocationEntities": sum(
             1 for state in hass.states.async_all("geo_location")
@@ -591,26 +609,36 @@ async def _ws_blitzortung_tracker_create(
 
 
 def _counter_source_binding(hass: HomeAssistant) -> dict[str, Any]:
-    """Resolve stable HA registry ID to today's entity ID even after area renames."""
+    """Resolve every entry's stable counter UUID to today's HA entity ID."""
     try:
         runtime = _loaded_runtime(hass)
     except ServiceValidationError:
         return {"schema": "gewitterradar.source-binding.v1", "entryId": None,
-                "counterEntityId": None, "trackerEntityId": None}
+                "counterEntityId": None, "trackerEntityId": None, "bindings": {}}
     entry_id = runtime.entry.options.get(CONF_BLITZORTUNG_SOURCE_ENTRY_ID, "")
     stable_id = runtime.entry.options.get(CONF_BLITZORTUNG_COUNTER_REGISTRY_ID, "")
+    saved = runtime.entry.options.get(CONF_BLITZORTUNG_COUNTER_BINDINGS, {})
+    bindings = dict(saved) if isinstance(saved, dict) else {}
+    if entry_id and stable_id and entry_id not in bindings:
+        bindings[entry_id] = stable_id  # Compatible with the V4.14.33 binding.
     result = {"schema": "gewitterradar.source-binding.v1",
               "entryId": entry_id or None, "counterEntityId": None,
-              "trackerEntityId": runtime.tracker_entity_id}
-    if not entry_id or not stable_id:
-        return result
-    remote = hass.config_entries.async_get_entry(entry_id)
-    if remote is None or remote.domain != BLITZORTUNG_DOMAIN:
-        return result
-    for candidate in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
-        if candidate.id == stable_id and candidate.domain == "sensor" and candidate.disabled_by is None:
-            result["counterEntityId"] = candidate.entity_id
-            break
+              "trackerEntityId": runtime.tracker_entity_id, "bindings": {}}
+    registry = er.async_get(hass)
+    for source_id, registry_id in bindings.items():
+        remote = hass.config_entries.async_get_entry(source_id)
+        if remote is None or remote.domain != BLITZORTUNG_DOMAIN or not registry_id:
+            continue
+        counter = next((
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(registry, source_id)
+            if entity.id == registry_id and entity.domain == "sensor"
+            and entity.disabled_by is None
+        ), None)
+        result["bindings"][source_id] = {"counterEntityId": counter,
+                                         "registryIdValid": counter is not None}
+    result["counterEntityId"] = result["bindings"].get(
+        entry_id, {}).get("counterEntityId")
     return result
 
 
