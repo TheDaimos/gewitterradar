@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.37",
-  "build": "V4.14.37-DEV-2026-11-29",
-  "runtimeRevision": "41437r1",
-  "moduleSetId": "E414-37A1",
-  "baselineFeatureHead": "42d3d707de1e6ff39a35c905a39335bc79e70cb2",
+  "productVersion": "4.14.38",
+  "build": "V4.14.38-DEV-2026-11-29",
+  "runtimeRevision": "41438r1",
+  "moduleSetId": "E414-38A1",
+  "baselineFeatureHead": "a99e2075416b1e9ebd4043daf8fe4a95bb9f2390",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 V4.14.37: title above Chevron Back and original round gold hi-res close asset across MA and shared dialogs. NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 V4.14.38: no extra border, outline, background or box shadow around close controls in any state; glyph-only keyboard focus. NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

@@ -11,6 +11,10 @@ const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=
  .replace(/gewitterradar-(?:about-close-premium\.webp|close-round-gold-hires\.png)/g,'APPROVED_CLOSE_ASSET')
  .replace(/^  const ABOUT_CLOSE_IMAGE = [^\n]+;$/gm,'  const ABOUT_CLOSE_IMAGE = APPROVED_ROUND_CLOSE;')
  .replace(/      \/\* MA-037 HEADER START \*\/[\s\S]*?      \/\* MA-037 HEADER END \*\/\n/,'')
+ // Only the operator-requested close-control CSS is exempted here.
+ .replace(/\n\/\* GR-038 CLOSE START \*\/[\s\S]*?\/\* GR-038 CLOSE END \*\/\n/g,'')
+ .replace(/^export const FRAMELESS_CLOSE_STYLES=.*;\n/gm,'')
+ .replace(/style\.textContent\+=FRAMELESS_CLOSE_STYLES;/g,'')
  .replace(/((?:export\s+)?const\s+MODULE_META\s*=\s*Object\.freeze\(\{[\s\S]*?\b["']?version["']?\s*:\s*["'])[^"']+(["'])/, '$1DELIVERY$2');
 const files=git('ls-tree','-r','--name-only',base,'frontend/modules').trim().split('\n');
 let checked=0;

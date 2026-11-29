@@ -3,11 +3,34 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41437','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41438','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
  assert.match(await locator.getAttribute('src'),/gewitterradar-close-round-gold-hires\.png$/);
+ const button=locator.locator('..'),page=locator.page();
+ const previous=await button.evaluateHandle(b=>b.getRootNode().activeElement);
+ const check=async state=>{
+  const style=await button.evaluate(b=>{
+   const s=getComputedStyle(b);return {border:s.borderTopWidth,outline:s.outlineStyle,
+    shadow:s.boxShadow,background:s.backgroundColor,image:s.backgroundImage};
+  });
+  assert.deepEqual(style,{border:'0px',outline:'none',shadow:'none',background:'rgba(0, 0, 0, 0)',image:'none'},'frameless close: '+state);
+ };
+ try{
+  await check('initial');
+  await page.keyboard.press('Tab');await button.focus();
+  assert.equal(await button.evaluate(b=>b.matches(':focus-visible')),true);
+  await check('keyboard focus');
+  assert.match(await button.evaluate(b=>getComputedStyle(b).filter),/brightness\(1\.4\)/);
+  await button.hover();await check('hover');
+  // Exercise :active without triggering the real close action.
+  await button.evaluate(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();},{capture:true,once:true}));
+  await page.mouse.down();await check('pointer down');await page.mouse.up();
+  await button.evaluate(b=>{b.dataset.maTapped='true';b.dataset.grPressed='true';});
+  await check('pressed feedback');
+  await button.evaluate(b=>{delete b.dataset.maTapped;delete b.dataset.grPressed;});
+ }finally{await previous.evaluate(el=>el?.focus?.({preventScroll:true}));await previous.dispose();}
 };
 const headerRows=async header=>{
  const title=await header.locator('strong').boundingBox();
@@ -196,6 +219,7 @@ const server=http.createServer((req,res)=>{
    await roundClose(source.locator('.close img'));
    const title=await source.locator('.head strong').boundingBox(),back=await source.locator('.gr-source-back').boundingBox();
    assert.ok(back.y>=title.y+title.height-1,'Source Back must be below title');
+   await page.keyboard.press('Tab');await source.locator('.close').focus();
    await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-'+type+'.png')});
    await page.keyboard.press('Escape');await source.waitFor({state:'detached'});
   }
@@ -209,6 +233,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036/037 Chromium: four viewports; title above Back, original 1254px round close, both source windows, shared context; location workflows and mocked HA/Vault');
+ console.log('PASS MA-036/037/038 Chromium: four viewports; frameless initial/focus/hover/pointer-down/pressed close controls; stacked headers, both sources and location workflows; mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
