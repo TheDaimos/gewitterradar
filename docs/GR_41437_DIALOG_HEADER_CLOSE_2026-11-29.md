@@ -18,4 +18,25 @@ Geteilte Risiken: Cache-Identitäten, Runtime-/Assetinventar, Header-Clipping, F
 
 Visuell geprüft: [Überwachung auf Tablet](evidence/gr-ma037/tablet-monitoring.png), [Umbenennen auf Mobilgröße](evidence/gr-ma037/mobile-rename.png), [WeatherRouter-Status](evidence/gr-ma037/weather-router-dialog.png). [Chromiumergebnisse](evidence/gr-ma037/chromium-results.json). Keine Hardware- oder VM109-Sichtabnahme behauptet.
 
-Versionsziel: **V4.14.37 DEV**, HA **0.25.223**, Runtime `41437r1`, Modulset `E414-37A1`. Remote-CI, Commit und Bereitstellungsnachweis werden nach dem Push ergänzt.
+## Verifizierte DEV-Auslieferung
+
+**V4.14.37 DEV**, HA **0.25.223**, Runtime `41437r1`, Modulset `E414-37A1`.
+
+- UI-Implementierung: `0815ff3f8a648a5e374ed9d3d05bfa57e719b84c`.
+- Korrigierter Prüf-/Paketquellstand: `0cccac14614065e55aba745086adc8b3dbd4c167`. Zwei zusätzliche CI-Verträge verlangten noch die alte optionale Modulversion `0.2.1` bzw. das fehlende Wort „SQLite“ in der Provenienz. Der Versionstest prüft nun die tatsächliche Quell-Modulversion gegen das Runtime-Manifest; die Provenienz nennt die erhaltenen SQLite-Schutzregeln ausdrücklich. Keine Umgehung der Schutzprüfer und keine weitere UI-/Backendänderung.
+- Automatischer Buildnachweis: `451d1b2ff1db427cc3d12c0b8f66ff6f2fccfcae`, ausschließlich aktualisierter CI-Bericht. Die installierbare Integration hat unverändert Git-Tree-ID `65e4e8d3515ff78306038919b4b275e80b72afad`.
+
+| Prüfung | Verifizierter Run | Ergebnis |
+|---|---|---|
+| DEV-Build und strikte MA-Regression | [46287434697](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434697) | success |
+| SQLite/API, vier Chromium-Viewports, native HA-Prüfung und DEV-Paketierung | [46287434732](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434732) | alle vier Jobs success |
+| Allgemeine Integration, HACS, hassfest und Paketvertrag | [46287434724](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434724) | success |
+| Gemeinsames Frontend einschließlich beider Browser-Auslieferungsvarianten | [46287434760](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434760) | success |
+| MA-020 inklusive Erinnerung im Browser | [46287434765](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434765) | success |
+| Modulregistrierung nach Vertragskorrektur | [46287522162](https://github.com/TheDaimos/gewitterradar/actions/runs/46287522162) | success auf dokumentationsgleichem Buildnachweis-Commit `451d1b2f…` |
+
+Das [verifizierte DEV-Artefakt](https://github.com/TheDaimos/gewitterradar/actions/runs/46287434732/artifacts/15320866635) (ID `15320866635`, 121.055.547 Byte) wurde über den GitHub-Connector tatsächlich erfolgreich heruntergeladen. Separates Chromium-Evidenzartefakt: `15320381779`, 4.789.987 Byte.
+
+DRA-Repository-Contents auf `feature/v4.14-monitored-areas` liefert die tatsächlich geprüfte Version **4.14.37 / 0.25.223** und das neue PNG mit 1.505.813 Byte und Git-Blob `c73ec10425b9f412b3d910469bbb09fd2e5b305b`; beides stimmt mit dem lokalen Git-Bestand überein. Der neue Dateiname und die Runtime-Revision verhindern den Rückgriff auf die alte eckige Grafik. Keine Änderung der DRA-Update-Logik, keine Installation auf VM109 und kein Eingriff in PROD/FINAL.
+
+Auch lokal wurden beide Pakete aus dem endgültigen Commit gebaut und die vollständigen ZIP-Inhalte gegen den Git-Bestand geprüft: [Paketmetadaten](evidence/gr-ma037/deployment.json), [SHA256](evidence/gr-ma037/SHA256SUMS-packages.txt), [CI-Verifikation](evidence/gr-ma037/ci-verification.json). Eine reale Geräte-/Betreiberabnahme bleibt getrennt.

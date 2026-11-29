@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "0cccac14614065e55aba745086adc8b3dbd4c167",
+  "uiCommit": "0815ff3f8a648a5e374ed9d3d05bfa57e719b84c",
+  "buildEvidenceCommit": "451d1b2ff1db427cc3d12c0b8f66ff6f2fccfcae",
+  "integrationTree": "65e4e8d3515ff78306038919b4b275e80b72afad",
+  "version": "4.14.37",
+  "integrationVersion": "0.25.223",
+  "runtimeRevision": "41437r1",
+  "ci": {
+    "build": {"run": 46287434697, "conclusion": "success"},
+    "consolidated": {"run": 46287434732, "conclusion": "success"},
+    "generalIntegration": {"run": 46287434724, "conclusion": "success"},
+    "sharedFrontend": {"run": 46287434760, "conclusion": "success"},
+    "journalAndReminder": {"run": 46287434765, "conclusion": "success"},
+    "registration": {"run": 46287522162, "conclusion": "success", "source": "451d1b2ff1db427cc3d12c0b8f66ff6f2fccfcae"}
+  },
+  "packageArtifact": {
+    "id": 15320866635,
+    "sizeBytes": 121055547,
+    "digest": "sha256:a7dc823afca7405c34d3f6655682e318ebc1ccb55808559e0c0db02d829c675d",
+    "downloadSucceeded": true
+  },
+  "remoteRoundClose": {
+    "ref": "feature/v4.14-monitored-areas",
+    "gitBlob": "c73ec10425b9f412b3d910469bbb09fd2e5b305b",
+    "sizeBytes": 1505813,
+    "dimensions": [1254, 1254],
+    "matchesOriginalArtworkBytes": true
+  },
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed"
+}
