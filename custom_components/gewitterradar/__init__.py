@@ -23,6 +23,8 @@ from homeassistant.helpers.typing import ConfigType
 from .const import (
     BLITZORTUNG_DOMAIN,
     BLITZORTUNG_LOCATION_ENTITY_KEY,
+    CONF_BLITZORTUNG_COUNTER_REGISTRY_ID,
+    CONF_BLITZORTUNG_SOURCE_ENTRY_ID,
     BOOLEAN_OPTION_KEYS,
     COMPASS_DESIGN_OPTIONS,
     CONF_COMPASS_DESIGN,
@@ -406,6 +408,7 @@ def _ws_data_sources(
         if item.runtime_data.tracker_entity_id
     })
     registry = er.async_get(hass)
+    configured = _counter_source_binding(hass)
     remote = []
     for item in hass.config_entries.async_entries(BLITZORTUNG_DOMAIN):
         location = item.data.get("location_entity")
@@ -458,12 +461,151 @@ def _ws_data_sources(
         "integrationInstalled": bool(remote),
         "entries": remote,
         "referenceTrackers": trackers,
+        "trackerCandidates": _available_reference_trackers(hass),
+        "selectedCounterEntity": configured["counterEntityId"],
+        "selectedSourceEntryId": configured["entryId"],
         "linkedEntries": sum(1 for item in remote if item["referenceTrackerLinked"]),
         "geoLocationEntities": sum(
             1 for state in hass.states.async_all("geo_location")
             if state.entity_id.startswith("geo_location.lightning_strike_")
         ),
         "note": "Geo-location count is global, not proof of connection health per entry.",
+    })
+
+
+def _available_reference_trackers(hass: HomeAssistant) -> list[str]:
+    """Current registered device trackers with valid coordinates, not guessed names."""
+    result = []
+    for state in hass.states.async_all("device_tracker"):
+        lat = state.attributes.get("latitude")
+        lon = state.attributes.get("longitude")
+        if (
+            valid_entity_id(state.entity_id)
+            and type(lat) in (float, int) and type(lon) in (float, int)
+            and isfinite(lat) and isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180
+        ):
+            result.append(state.entity_id)
+    return sorted(set(result))[:300]
+
+
+def _counter_source_binding(hass: HomeAssistant) -> dict[str, Any]:
+    """Resolve stable HA registry ID to today's entity ID even after area renames."""
+    try:
+        runtime = _loaded_runtime(hass)
+    except ServiceValidationError:
+        return {"schema": "gewitterradar.source-binding.v1", "entryId": None,
+                "counterEntityId": None, "trackerEntityId": None}
+    entry_id = runtime.entry.options.get(CONF_BLITZORTUNG_SOURCE_ENTRY_ID, "")
+    stable_id = runtime.entry.options.get(CONF_BLITZORTUNG_COUNTER_REGISTRY_ID, "")
+    result = {"schema": "gewitterradar.source-binding.v1",
+              "entryId": entry_id or None, "counterEntityId": None,
+              "trackerEntityId": runtime.tracker_entity_id}
+    if not entry_id or not stable_id:
+        return result
+    remote = hass.config_entries.async_get_entry(entry_id)
+    if remote is None or remote.domain != BLITZORTUNG_DOMAIN:
+        return result
+    for candidate in er.async_entries_for_config_entry(er.async_get(hass), entry_id):
+        if candidate.id == stable_id and candidate.domain == "sensor" and candidate.disabled_by is None:
+            result["counterEntityId"] = candidate.entity_id
+            break
+    return result
+
+
+@websocket_api.websocket_command({"type": "gewitterradar/source_binding"})
+@callback
+def _ws_source_binding(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Return only the effective entity IDs (no foreign ConfigEntry secrets)."""
+    if connection.user is None or not connection.user.is_active:
+        connection.send_error(msg["id"], "unauthorized", "unauthorized")
+        return
+    connection.send_result(msg["id"], _counter_source_binding(hass))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    "type": "gewitterradar/blitzortung_assign",
+    vol.Required("entry_id"): cv.string,
+    vol.Required("tracker_entity_id"): cv.string,
+    vol.Required("expected_location_entity"): cv.string,
+    vol.Optional("counter_entity_id", default=""): cv.string,
+})
+@websocket_api.async_response
+async def _ws_blitzortung_assign(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Admin-confirmed repair; CAS, safe input, rollback on reload failure."""
+    entry_id, tracker_id = msg["entry_id"], msg["tracker_entity_id"]
+    expected, counter_id = msg["expected_location_entity"], msg["counter_entity_id"]
+    remote = hass.config_entries.async_get_entry(entry_id)
+    if remote is None or remote.domain != BLITZORTUNG_DOMAIN:
+        connection.send_error(msg["id"], "invalid_source", "Blitzortung entry missing")
+        return
+    old_data = dict(remote.data)
+    old_location = old_data.get(BLITZORTUNG_LOCATION_ENTITY_KEY, "")
+    # Never silently convert a coordinates-mode location into entity mode.
+    if old_data.get("config_type", "entity") != "entity" or not isinstance(old_location, str):
+        connection.send_error(msg["id"], "not_entity_mode", "This Blitzortung location is not tracker-based")
+        return
+    if old_location != expected:
+        connection.send_error(msg["id"], "stale_binding", "Blitzortung location changed; refresh first")
+        return
+    tracker_state = hass.states.get(tracker_id)
+    if (
+        not isinstance(tracker_id, str)
+        or not valid_entity_id(tracker_id) or not tracker_id.startswith("device_tracker.")
+        or tracker_state is None or tracker_id not in _available_reference_trackers(hass)
+    ):
+        connection.send_error(msg["id"], "invalid_tracker", "Tracker not available with coordinates")
+        return
+    own = _loaded_runtime(hass)
+    registry = er.async_get(hass)
+    stable_counter = ""
+    if counter_id:
+        for sensor in er.async_entries_for_config_entry(registry, entry_id):
+            if sensor.entity_id == counter_id and sensor.domain == "sensor" and sensor.disabled_by is None:
+                stable_counter = sensor.id
+                break
+        if not stable_counter:
+            connection.send_error(msg["id"], "invalid_counter", "Counter is not an active sensor of this Blitzortung entry")
+            return
+    old_options = dict(own.entry.options)
+    # First ensure foreign update works; never claim it persisted without a successful reload.
+    changed = tracker_id != old_location
+    if changed:
+        try:
+            hass.config_entries.async_update_entry(
+                remote, data={**old_data, BLITZORTUNG_LOCATION_ENTITY_KEY: tracker_id})
+            if await hass.config_entries.async_reload(entry_id) is False:
+                raise RuntimeError("Blitzortung reload refused")
+        except Exception:
+            hass.config_entries.async_update_entry(remote, data=old_data)
+            try:
+                await hass.config_entries.async_reload(entry_id)
+            except Exception:
+                pass
+            connection.send_error(msg["id"], "reload_failed", "Tracker assignment reverted; check integration")
+            return
+    new_options = {**old_options, CONF_BLITZORTUNG_SOURCE_ENTRY_ID: entry_id,
+                   CONF_BLITZORTUNG_COUNTER_REGISTRY_ID: stable_counter}
+    try:
+        _validate_options(new_options)
+        hass.config_entries.async_update_entry(own.entry, options=new_options)
+    except Exception:
+        if changed:
+            hass.config_entries.async_update_entry(remote, data=old_data)
+            try:
+                await hass.config_entries.async_reload(entry_id)
+            except Exception:
+                pass
+        connection.send_error(msg["id"], "binding_failed", "Could not persist binding; tracker restored")
+        return
+    result = _counter_source_binding(hass)
+    connection.send_result(msg["id"], {
+        "saved": True, "changed": changed, "trackerEntityId": tracker_id,
+        **result,
     })
 
 
@@ -489,6 +631,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .setup_status import ws_setup_status
 
     websocket_api.async_register_command(hass, _ws_data_sources)
+    websocket_api.async_register_command(hass, _ws_source_binding)
+    websocket_api.async_register_command(hass, _ws_blitzortung_assign)
     websocket_api.async_register_command(hass, ws_setup_status)
     register_settings_vault(hass)
 
