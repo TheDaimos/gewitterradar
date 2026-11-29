@@ -87,6 +87,10 @@ export function detailLocation(place){
     origin:String(place?.location_origin||place?.provider||'unknown')});
 }
 export const storageModeCaption=(mode)=>mode==='db_active'?'SQLite':'Local To-do';
+export const validateLocationRename=(input,current)=>{
+  const name=String(input??'').trim();
+  return {name,valid:name.length>0&&name.length<=120,unchanged:name===String(current??'')};
+};
 export const countSelectedLocations=(places,selected)=>places.reduce((count,place)=>count+(selected.has(place.uid)?1:0),0);
 const COPY={
  de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',
@@ -930,10 +934,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(!root.isConnected||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen){
         finish(null);return;
       }
-      const next=input.value.trim();
-      if(!next||next.length>120){message.textContent=t.error;input.focus();return;}
-      if(next===current){finish(null);return;}
-      finish(next);
+      const check=validateLocationRename(input.value,current);
+      if(!check.valid){message.textContent=t.error;input.focus();return;}
+      if(check.unchanged){finish(null);return;}
+      finish(check.name);
     });
     root.append(overlay);input.focus({preventScroll:true});input.select();
   });
@@ -943,7 +947,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     let name=null;
     if(kind==='rename'){
       name=await premiumRename(place);
-      if(name===null||!root.isConnected||state.busy)return;
+      if(name===null||!root.isConnected||state.busy||state.mode!=='db_active')return;
       if(!name||name.length>120)return notice(t.error,true);
       if(name===place.name)return;
     }else if(kind==='archive'&&!window.confirm(t.archiveConfirm))return;
