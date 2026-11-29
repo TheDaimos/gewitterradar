@@ -10,6 +10,8 @@ on:
       - 'custom_components/gewitterradar/build_info.py'
       - 'tests/test_ma_frontend_module_registration.py'
       - 'tests/test_ma_location_manager.mjs'
+      - 'tests/test_ma034_location_premium_ui.mjs'
+      - 'tests/test_ma034_source_popup_layer.mjs'
       - 'docs/GR_4145_MA023_LOCATION_MANAGER_2026-11-26.md'
       - '.github/workflows/ma-frontend-registration.yml'
   workflow_dispatch:
@@ -37,6 +39,12 @@ jobs:
           done
       - name: Test MA-023 location manager model and controls wiring
         run: node tests/test_ma_location_manager.mjs
+      - name: Test MA-034 premium location dialogs and foreground source windows
+        run: |
+          node tests/test_ma034_location_premium_ui.mjs
+          node tests/test_ma034_source_popup_layer.mjs
+          node --check frontend/modules/monitored-areas/location-manager.js
+          node --check frontend/modules/weather/consumer-client.js
       - name: Syntax check location management and controls
         run: |
           for file in frontend/modules/monitored-areas/location-manager.js frontend/modules/ui/controls.js; do
