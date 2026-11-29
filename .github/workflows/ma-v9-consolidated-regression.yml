@@ -15,6 +15,10 @@ on:
       - 'frontend/modules/weather/consumer-client.js'
       - 'frontend/modules/weather/display-menu.js'
       - 'tests/test_ma032_weather_source_controls.mjs'
+      - 'tests/test_ma033_blitzortung_binding.mjs'
+      - 'tests/test_ma033_blitzortung_binding.py'
+      - 'frontend/modules/sources/blitzortung.js'
+      - 'custom_components/gewitterradar/__init__.py'
       - '.github/workflows/ma-v41426-dev-build-sync.yml'
       - 'tests/test_ma_sticky_dialog_layout.mjs'
       - 'tests/test_ma021_presentation_views.mjs'
@@ -127,6 +131,8 @@ jobs:
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma032_weather_source_controls.mjs
+          node tests/test_ma033_blitzortung_binding.mjs
+          python tests/test_ma033_blitzortung_binding.py
           node --check frontend/modules/weather/consumer-client.js
           node --check frontend/modules/weather/display-menu.js
           node tests/test_ma026_navigation_geopoint.mjs
