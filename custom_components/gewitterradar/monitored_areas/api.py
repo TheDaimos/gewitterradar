@@ -459,10 +459,11 @@ class Api:
             if cursor is not None:
                 cursor=_uuid(cursor)
             def admin_read(c):
-                if c.execute(
+                verified=c.execute(
                     "SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1"
-                ).fetchone() is None:
-                    raise ApiError("migration_pending")
+                ).fetchone() is not None
+                # SQL inspection is read-only even before cutover. A pending
+                # import is NOT authority to grant access or replace To-do.
                 escaped=query.replace("!","!!").replace("%","!%").replace("_","!_")
                 rows=c.execute(
                     "SELECT l.location_id,l.name,l.lat,l.lon,l.revision,"
@@ -479,7 +480,7 @@ class Api:
                 } for row in rows[:limit]]
                 return {"places":entries,"has_more":len(rows)>limit,
                         "next_cursor":entries[-1]["location_id"] if len(rows)>limit else None,
-                        "read_only":True}
+                        "read_only":True,"cutover_verified":verified}
             return await self._repo._db.async_execute(admin_read,kind="read")
         if op=="links_list":
             location_id=_uuid(payload.get("location_id"))
