@@ -144,10 +144,23 @@ class Finalizer:
     async def mode(self, actor, profile):
         await self._ownership.require_profile(actor, profile)
         def read(c):
-            return c.execute(
+            verified=c.execute(
                 "SELECT 1 FROM migration_finalizations WHERE actor_user_id=? "
                 "AND vault_profile_id=? AND state='verified' LIMIT 1",
                 (actor, profile)).fetchone() is not None
+            if verified:
+                return True
+            # A different profile may receive a linked SQLite place AFTER
+            # another profile completed the verified cutover. This is access
+            # to an already-authoritative store, not a second migration.
+            linked=c.execute(
+                "SELECT 1 FROM profile_links WHERE ha_user_id=? "
+                "AND vault_profile_id=? LIMIT 1",(actor,profile)).fetchone()
+            if not linked:
+                return False
+            return c.execute(
+                "SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1"
+            ).fetchone() is not None
         return "db_active" if await self._repo._db.async_execute(read, kind="read") else "migration_pending"
 
     async def preview(self, *, actor, profile, is_admin):
