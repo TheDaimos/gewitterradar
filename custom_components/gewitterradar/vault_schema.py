@@ -311,6 +311,7 @@ SCALAR_SETTINGS = {
     "gewitterradar:v40801:cluster-policy": choice("zoned", "classic", "legacy", "normal"),
     "gr-reference-arrival-zoom": choice("auto", *(str(i) for i in range(5, 19))),
     "gr-settings-menu-style": choice("classic", "modern"),
+    "gewitterradar:ma:detail-presentation:v1": choice("clean", "detailed"),
     "gr-horizontal-navigation-speed": choice("Schnell", "Mittel", "Langsam", "Ohne Animation"),
     "gewitterradar-last-compass-design": choice("1", "2", "3", "4", "5", "6"),
     "gewitterradar-about-onboarding-version": numeric_string(0, 1000000),
