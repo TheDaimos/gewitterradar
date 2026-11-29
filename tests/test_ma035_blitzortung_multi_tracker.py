@@ -242,6 +242,40 @@ class MultiTrackerTests(unittest.IsolatedAsyncioTestCase):
         hass.registry.items[0].entity_id="sensor.home_lightning_count"
         self.assertEqual(resolve(hass)["counterEntityId"],"sensor.home_lightning_count")
 
+    async def test_coordinates_mode_conversion_requires_admin_opt_in(self):
+        hass=HA();conn=Connection()
+        remote=hass.config_entries.remotes["remote"]
+        remote.data={"config_type":"coordinates","latitude":53.55,"longitude":10.01}
+        hass.states.items["device_tracker.new"]=State("device_tracker.new")
+        msg={"id":1,"entry_id":"remote","tracker_entity_id":"device_tracker.new",
+             "expected_location_entity":"","counter_entity_id":"","auto_counter":True}
+        await assign(hass,conn,msg)
+        self.assertEqual(conn.out["error"],"conversion_required")
+        self.assertEqual(remote.data["config_type"],"coordinates")
+        self.assertEqual(hass.config_entries.reloads,[])
+        msg["allow_coordinates_conversion"]=True
+        await assign(hass,conn,msg)
+        self.assertTrue(conn.out["saved"])
+        self.assertEqual(remote.data["config_type"],"entity")
+        self.assertEqual(remote.data["location_entity"],"device_tracker.new")
+        self.assertEqual(remote.data["latitude"],53.55)
+        self.assertEqual(remote.data["longitude"],10.01)
+
+    async def test_coordinate_conversion_reload_rollback(self):
+        hass=HA();conn=Connection()
+        remote=hass.config_entries.remotes["remote"]
+        remote.data={"config_type":"coordinates","latitude":53.55,"longitude":10.01}
+        hass.states.items["device_tracker.new"]=State("device_tracker.new")
+        hass.config_entries.fail_next_reload=True
+        await assign(hass,conn,{"id":1,"entry_id":"remote",
+            "tracker_entity_id":"device_tracker.new",
+            "expected_location_entity":"","counter_entity_id":"",
+            "allow_coordinates_conversion":True})
+        self.assertEqual(conn.out["error"],"reload_failed")
+        self.assertEqual(remote.data,{"config_type":"coordinates",
+                                     "latitude":53.55,"longitude":10.01})
+        self.assertEqual(len(hass.config_entries.reloads),2)
+
     def test_native_platform_accepts_only_valid_persisted_options(self):
         one={"remote":{"slug":"hamburg","name":"Hamburg","latitude":53.55,"longitude":10.01}}
         self.assertEqual(len(valid_items(one)),1)
