@@ -24,12 +24,12 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
-             "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update"}
+             "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 
 
@@ -102,6 +102,19 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
          (op == "links_remove" and payload.get("explicit_final") is True))
          and is_admin is not True):
         raise ApiError("forbidden")
+    if op == "admin_grant":
+        # A replay cannot re-expose a grant after admin rights or the link went away.
+        if is_admin is not True:
+            raise ApiError("forbidden")
+        target_user=payload.get("target_user_id")
+        target_profile=payload.get("target_profile_id")
+        location=payload.get("location_id")
+        if c.execute(
+            "SELECT 1 FROM profile_links WHERE location_id=? AND ha_user_id=? "
+            "AND vault_profile_id=?",(location,target_user,target_profile)
+        ).fetchone() is None:
+            raise ApiError("not_found")
+        return
     if op == "migration_commit":
         for imported in result.get("imported",[]):
             location_id = imported.get("location_id")
@@ -430,6 +443,44 @@ class Api:
                     "strike_lat":item[6],"strike_lon":item[7]
                 } for item in rows],"limit":50,"read_only":True}
             return await self._repo._db.async_execute(read_journal,kind="read")
+        if op=="admin_places_list":
+            # Never grant visibility based on a client-supplied "admin" flag.
+            # Only authenticated HA administrators may inspect the central
+            # store once some source profile completed verified MA-020 cutover.
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            if not set(payload)<={"query","cursor","limit"}:
+                raise ApiError("invalid_request")
+            query=payload.get("query","")
+            cursor=payload.get("cursor")
+            limit=payload.get("limit",50)
+            if not isinstance(query,str) or len(query)>120 or type(limit) is not int or not 1<=limit<=100:
+                raise ApiError("invalid_request")
+            if cursor is not None:
+                cursor=_uuid(cursor)
+            def admin_read(c):
+                if c.execute(
+                    "SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1"
+                ).fetchone() is None:
+                    raise ApiError("migration_pending")
+                escaped=query.replace("!","!!").replace("%","!%").replace("_","!_")
+                rows=c.execute(
+                    "SELECT l.location_id,l.name,l.lat,l.lon,l.revision,"
+                    "(SELECT count(*) FROM profile_links p WHERE p.location_id=l.location_id),"
+                    "(SELECT count(*) FROM profile_links own WHERE own.location_id=l.location_id "
+                    "AND own.ha_user_id=? AND own.vault_profile_id=?) "
+                    "FROM locations l WHERE (?='' OR l.name LIKE ? ESCAPE '!' COLLATE NOCASE) "
+                    "AND (? IS NULL OR l.location_id>?) ORDER BY l.location_id LIMIT ?",
+                    (actor_user_id,profile,query,"%"+escaped+"%",cursor,cursor,limit+1)
+                ).fetchall()
+                entries=[{
+                    "location_id":row[0],"name":row[1],"lat":row[2],"lon":row[3],
+                    "revision":row[4],"link_count":row[5],"linked_to_current":bool(row[6])
+                } for row in rows[:limit]]
+                return {"places":entries,"has_more":len(rows)>limit,
+                        "next_cursor":entries[-1]["location_id"] if len(rows)>limit else None,
+                        "read_only":True}
+            return await self._repo._db.async_execute(admin_read,kind="read")
         if op=="links_list":
             location_id=_uuid(payload.get("location_id"))
             def read(c):
@@ -581,6 +632,47 @@ class Api:
 
         # MA-022: profile-link writes must not race the MA-020 cutover.
         # The public UI also gates on db_active, but backend authority is final.
+        if op=="admin_grant":
+            if is_admin is not True or set(payload)!={
+                "location_id","target_user_id","target_profile_id","explicit_final"
+            } or payload.get("explicit_final") is not True:
+                raise ApiError("forbidden")
+            target_user=payload["target_user_id"]
+            target_profile=payload["target_profile_id"]
+            if not isinstance(target_user,str) or not target_user or len(target_user)>128:
+                raise ApiError("invalid_request")
+            if self._target_active is None or await self._target_active(target_user) is not True:
+                raise ApiError("profile_not_found")
+            await self._links.require_profile(target_user,target_profile)
+            expected=_revision(request)
+            def grant(c):
+                if c.execute(
+                    "SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1"
+                ).fetchone() is None:
+                    raise ApiError("migration_pending")
+                current=_location(c,location_id)
+                if current["revision"]!=expected:
+                    raise sql.RevisionConflict("revision_conflict")
+                exists=c.execute(
+                    "SELECT 1 FROM profile_links WHERE location_id=? AND ha_user_id=? "
+                    "AND vault_profile_id=?",(location_id,target_user,target_profile)
+                ).fetchone()
+                if exists:
+                    raise ApiError("already_linked")
+                link_id=str(uuid4())
+                sql._insert(c,"profile_links",dict(
+                    link_id=link_id,location_id=location_id,
+                    ha_user_id=target_user,vault_profile_id=target_profile
+                ))
+                sql._insert(c,"profile_preferences",dict(link_id=link_id))
+                c.execute(
+                    "UPDATE locations SET revision=revision+1,updated_at=? WHERE location_id=?",
+                    (max(time.time_ns()//1000,current["updated_at"]),location_id)
+                )
+                return {"location_id":location_id,"link_id":link_id,
+                        "location_revision":expected+1}
+            return await self._write(actor_user_id,op,request,grant,is_admin=True)
+
         if op in {"links_share","links_transfer","preferences_update"} and self._finalizer is not None:
             if await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")
