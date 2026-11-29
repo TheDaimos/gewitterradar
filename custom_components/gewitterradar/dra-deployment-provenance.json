@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "V4.14.33 DEV on VM109: Eye · Darstellung collapsible weather controls; clickable WeatherRouter and Blitzortung status dialogs; scoped read-only tracker/counter selection via existing authorized diagnostic inventory. Preserves MA-020 opt-in SQLite migration and the MA-031 compact location manager; NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "MA-020 verified opt-in SQL migration preserved; GewitterRadar V4.14.33 DEV VM109: administrator-confirmed Blitzortung ConfigEntry location_entity repair using the currently registered tracker ID with reload/rollback, plus a permanently selected counter resolved via stable HA entity-registry ID. Eye · Darstellung and source status popups retained. NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
