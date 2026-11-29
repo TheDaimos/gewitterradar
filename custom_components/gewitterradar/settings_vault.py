@@ -6,6 +6,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import logging
 import re
+from pathlib import Path
 from uuid import uuid4
 
 import voluptuous as vol
@@ -45,7 +46,7 @@ ID = re.compile(r"[0-9a-f]{32}")
 MISSING = object()
 OPERATIONS = (
     "get", "create", "migration_preview", "rename", "patch", "copy", "export", "import_preview",
-    "import_commit", "snapshots", "restore",
+    "import_commit", "snapshots", "restore", "delete_preview", "delete",
 )
 
 
@@ -222,8 +223,9 @@ def check_import(text):
 class SettingsVault:
     """Use private HA stores. Only connection.user.id determines ownership."""
 
-    def __init__(self, store_factory):
+    def __init__(self, store_factory, *, profile_link_count=None):
         self._store_factory = store_factory
+        self._profile_link_count = profile_link_count
         self._locks = defaultdict(asyncio.Lock)
         self._loaded = {}
 
@@ -368,6 +370,18 @@ class SettingsVault:
         except VaultError as error:
             raise VaultError("settings_conflict", "Changes cannot safely be combined") from error
 
+    async def _checked_profile_link_count(self, user, profile_id):
+        """Guard the Vault profile's SQLite links against accidental orphaning."""
+        if self._profile_link_count is None:
+            raise VaultError("settings_guard_unavailable", "SQLite profile-link verification unavailable")
+        try:
+            count = await self._profile_link_count(user, profile_id)
+        except Exception as exc:
+            raise VaultError("settings_guard_unavailable", "SQLite profile-link verification unavailable") from exc
+        if type(count) is not int or count < 0:
+            raise VaultError("settings_guard_unavailable", "Invalid SQLite profile-link inventory")
+        return count
+
     def _action(self, data, op, request):
         request_id = uid(request.get("requestId"))
         request_digest = digest([op, request])
@@ -378,6 +392,17 @@ class SettingsVault:
                 if existing["create"]["digest"] != request_digest:
                     invalid("Request ID already used")
                 return {"profile": public_profile(existing)}, False
+
+        if op == "delete":
+            profile = self._find(data, request.get("profileId"))
+            if len(profiles) <= 1:
+                raise VaultError("settings_last_profile", "Keep at least one active profile")
+            if revision(request.get("revision")) != profile["revision"]:
+                raise VaultError("settings_conflict", "This profile revision changed")
+            if request.get("explicit") is not True or request.get("name") != profile["name"]:
+                raise VaultError("invalid_settings", "Profile name confirmation is required")
+            del profiles[profile["id"]]
+            return {"deleted_profile_id": profile["id"]}, True
 
         if op == "create":
             settings, originals, issues = self._migrate(request.get("legacy", {}))
@@ -526,6 +551,16 @@ class SettingsVault:
                         for profile in package["payload"]["profiles"]
                     ],
                 }
+            if op == "delete_preview":
+                if recovery:
+                    raise VaultError("settings_storage", "Recovery copy is read-only")
+                if set(request)!={"profileId"}:
+                    invalid("Invalid profile delete preview")
+                profile=self._find(data,request["profileId"])
+                links=await self._checked_profile_link_count(user,profile["id"])
+                return {"profile":public_profile(profile,contents=False),
+                        "linked_locations":links,"snapshots":len(profile["snapshots"]),
+                        "can_delete":links==0 and len(data["profiles"])>1}
             if op == "snapshots":
                 profile = self._find(data, request.get("profileId"))
                 return {
@@ -537,12 +572,21 @@ class SettingsVault:
                 }
             if recovery:
                 raise VaultError("settings_storage", "Recovery copy is read-only; export it first")
+            if op == "delete":
+                profile_id=uid(request.get("profileId"))
+                if await self._checked_profile_link_count(user,profile_id):
+                    raise VaultError("settings_profile_linked",
+                                     "Profile is still linked to SQLite locations")
             next_document = deepcopy(data)
             result, changed = self._action(next_document, op, request)
             if changed:
                 # Do not acknowledge or replace the in-memory document before the disk readback.
                 if data["profiles"]:
-                    await self._write_verified(user, data, recovery=True)
+                    # A confirmed deletion must not leave the deleted profile
+                    # in .previous where a later recovery could resurrect it.
+                    await self._write_verified(
+                        user, next_document if op=="delete" else data, recovery=True
+                    )
                 try:
                     await self._write_verified(user, next_document)
                     if not data["profiles"]:
@@ -555,7 +599,30 @@ class SettingsVault:
 
 
 def register_settings_vault(hass):
-    vault = SettingsVault(lambda key: Store(hass, 1, key, private=True, atomic_writes=True))
+    async def count_profile_links(user, profile):
+        # The optional MA database is authoritative for linked profiles.
+        # Fail closed when an old DB exists but the reader is offline.
+        runtime = None
+        for entry in hass.config_entries.async_entries(DOMAIN):
+            data = getattr(entry, "runtime_data", None)
+            candidate = getattr(data, "monitored_areas", None)
+            if getattr(candidate, "database", None) is not None:
+                runtime = candidate
+                break
+        if runtime is not None:
+            def read(c):
+                return c.execute(
+                    "SELECT count(*) FROM profile_links WHERE ha_user_id=? "
+                    "AND vault_profile_id=?",(user,profile)
+                ).fetchone()[0]
+            return await runtime.database.async_execute(read,kind="read")
+        path = Path(hass.config.path("gewitterradar","monitored_areas","monitored_areas.sqlite3"))
+        if await hass.async_add_executor_job(path.exists):
+            raise VaultError("settings_guard_unavailable", "Activate Monitored Areas before deleting a profile")
+        return 0
+
+    vault = SettingsVault(lambda key: Store(hass, 1, key, private=True, atomic_writes=True),
+                          profile_link_count=count_profile_links)
     hass.data[DATA_KEY] = vault
 
     def register(op):
