@@ -61,6 +61,62 @@ def patch(profile, key, value):
                    changes={key: {"before": before, "after": json.dumps(value)}})
 
 
+async def test_profile_delete_requires_empty_sqlite_links_and_explicit_confirmation():
+    links = set()
+
+    async def guard(user, profile):
+        return 1 if (user, profile) in links else 0
+
+    disk=FakeDisk()
+    vault=SettingsVault(disk,profile_link_count=guard)
+    main=await create(vault,user="admin")
+    old=await create(vault,user="admin")
+    links.add(("admin",old["id"]))
+    preview=await vault.dispatch("admin","delete_preview",{"profileId":old["id"]})
+    assert preview["linked_locations"]==1
+    assert preview["can_delete"] is False
+    with pytest.raises(VaultError,match="linked to SQLite locations"):
+        await vault.dispatch("admin","delete",request(
+            profileId=old["id"],revision=old["revision"],name=old["name"],explicit=True))
+    links.clear()
+    preview=await vault.dispatch("admin","delete_preview",{"profileId":old["id"]})
+    assert preview["can_delete"] is True
+    with pytest.raises(VaultError,match="name confirmation"):
+        await vault.dispatch("admin","delete",request(
+            profileId=old["id"],revision=old["revision"],name="wrong",explicit=True))
+    with pytest.raises(VaultError,match="revision changed"):
+        await vault.dispatch("admin","delete",request(
+            profileId=old["id"],revision=old["revision"]+1,name=old["name"],explicit=True))
+    deleted=await vault.dispatch("admin","delete",request(
+        profileId=old["id"],revision=old["revision"],name=old["name"],explicit=True))
+    assert deleted["deleted_profile_id"]==old["id"]
+    restarted=SettingsVault(disk,profile_link_count=guard)
+    result=await restarted.dispatch("admin","get",{})
+    assert [profile["id"] for profile in result["profiles"]]==[main["id"]]
+    with pytest.raises(VaultError,match="Profile not found"):
+        await restarted.dispatch("admin","get",{"profileId":old["id"]})
+    with pytest.raises(VaultError,match="Keep at least one active profile"):
+        await restarted.dispatch("admin","delete",request(
+            profileId=main["id"],revision=main["revision"],name=main["name"],explicit=True))
+    # Neither the primary nor the verified recovery copy may resurrect the deletion.
+    primary=next(key for key in disk.files if not key.endswith(".previous"))
+    disk.files.pop(primary)
+    recovered=SettingsVault(disk,profile_link_count=guard)
+    fallback=await recovered.dispatch("admin","get",{})
+    assert [profile["id"] for profile in fallback["profiles"]]==[main["id"]]
+
+
+async def test_profile_delete_fails_closed_when_db_guard_is_unavailable():
+    vault=SettingsVault(FakeDisk())
+    first=await create(vault)
+    await create(vault)
+    with pytest.raises(VaultError,match="verification unavailable"):
+        await vault.dispatch("user-1","delete_preview",{"profileId":first["id"]})
+    with pytest.raises(VaultError,match="verification unavailable"):
+        await vault.dispatch("user-1","delete",request(
+            profileId=first["id"],revision=1,name=first["name"],explicit=True))
+
+
 async def test_real_store_restart_and_independent_profiles(hass):
     make_store = lambda key: Store(hass, 1, key, private=True, atomic_writes=True)
     vault = SettingsVault(make_store)
