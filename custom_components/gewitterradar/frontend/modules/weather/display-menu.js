@@ -11,7 +11,7 @@ import { WEATHER_ROUTER_CAPABILITIES } from "./consumer-client.js?v=411229r1";
 
 export const MODULE_META=Object.freeze({
   id:"weather.display-menu",
-  version:"0.4.112",
+  version:"0.4.113",
   group:"Weather-Engine",
   function:"WeatherRouter-Darstellung",
   subfunctions:["gemeinsamer Darstellungszustand","Offline-Teaser","Augen-Bedienelement","schwebendes Kartenmenü","Pointer-Drag","Positionsspeicherung","Niederschlagsstile","zoomabhängiger Auto-Modus","Legendenmodus","finale Augenassets","Leaflet-sichere Rasterstile","flächige Glättung","Hotspot-Erhalt","Deckkraft im Kartenmenü","Deckkraft je Darstellungsfamilie","entkoppelter UI-Zustand","Layer-Schnellzugriff"],
@@ -584,6 +584,7 @@ export const installWeatherDisplayMenu=defineModule(MODULE_META,(deps={})=>({
       ".weather-display-settings{margin:2px 0 8px;padding:9px 10px;border:1px solid rgba(218,173,82,.20);border-radius:12px;background:linear-gradient(135deg,rgba(211,157,49,.055),rgba(92,22,73,.035));}",
       ".weather-display-settings.offline{opacity:.68;filter:saturate(.72)}",
       ".weather-display-settings-head{display:flex;align-items:center;gap:9px;margin-bottom:7px}.weather-display-settings-head .weather-display-eye-glyph{width:36px;height:36px;flex:0 0 36px}.weather-display-settings-title{font-weight:850;font-size:12px;color:#f0d18b}.weather-display-settings-status{margin-top:2px;font-size:9px;line-height:1.35;opacity:.72}",
+      ".weather-display-settings .weather-display-settings-toggle{appearance:none;display:flex;width:100%;min-height:46px;padding:4px 6px;margin:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;border-radius:8px;touch-action:manipulation}.weather-display-settings-toggle>div{min-width:0}.weather-display-settings-toggle:focus-visible{outline:2px solid #e8c47e;outline-offset:2px}.gr-weather-eye-chevron{display:block;width:12px;height:12px;flex:0 0 12px;border-right:2px solid #e7bd69;border-bottom:2px solid #e7bd69;transform:rotate(45deg);margin:0 10px 6px auto;transition:transform .28s cubic-bezier(.2,.8,.2,1),margin .28s}.gr-weather-eye-expanded .gr-weather-eye-chevron{transform:rotate(225deg);margin:7px 10px 0 auto}.gr-weather-eye-collapse{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .32s ease,visibility 0s linear .32s}.gr-weather-eye-expanded .gr-weather-eye-collapse{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .32s ease,visibility 0s}.gr-weather-eye-collapse-inner{min-height:0;overflow:hidden}.gr-weather-eye-expanded .gr-weather-eye-collapse-inner{padding-top:7px}@media(prefers-reduced-motion:reduce){.gr-weather-eye-collapse,.gr-weather-eye-chevron{transition:none!important}}",
       ".weather-display-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;min-height:42px;padding:5px 0;border-top:1px solid rgba(255,255,255,.055)}.weather-display-row:first-of-type{border-top:0}.weather-display-row-label{font-size:10px;font-weight:760;color:#e4e8ee}.weather-display-row-note{display:block;margin-top:2px;font-size:8px;font-weight:560;opacity:.62}",
       ".weather-display-switch{appearance:none;width:42px;height:24px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:#151b23;position:relative;cursor:pointer;touch-action:manipulation}.weather-display-switch::after{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#86909b;transition:transform .16s ease,background .16s ease}.weather-display-switch.on{border-color:rgba(226,183,86,.56);background:rgba(151,108,30,.22)}.weather-display-switch.on::after{transform:translateX(18px);background:#f0ca70}.weather-display-switch:disabled{opacity:.38;cursor:default}",
       ".weather-display-action{appearance:none;min-height:32px;padding:6px 9px;border:1px solid rgba(225,181,83,.28);border-radius:8px;background:rgba(255,255,255,.025);color:#e8d39d;font:760 9px/1.1 inherit;cursor:pointer;touch-action:manipulation}.weather-display-action:disabled{opacity:.4;cursor:default}",
@@ -672,6 +673,32 @@ export const installWeatherDisplayMenu=defineModule(MODULE_META,(deps={})=>({
         '<div class="weather-display-row"><div class="weather-display-row-label"><span data-weather-copy="weather.menu.resetPosition"></span></div><button class="weather-display-action" type="button" data-weather-display-reset-position><span data-weather-copy="weather.weatherDisplay.reset"></span></button></div>'+
         '<div class="weather-display-row"><div class="weather-display-row-label"><span data-weather-copy="weather.weatherDisplay.resetAll"></span></div><button class="weather-display-action" type="button" data-weather-display-reset-all><span data-weather-copy="eye.quick.reset"></span></button></div>'+
         '<div class="weather-display-row"><div class="weather-display-row-label"><span data-weather-copy="weather.weatherDisplay.connectionStatus"></span></div><button class="weather-display-action" type="button" data-weather-display-refresh><span data-weather-copy="weather.weatherDisplay.recheck"></span></button></div>';
+      // P04: accessible premium Eye accordion; keep every established control and listener intact.
+      const legacyHead=block.querySelector(".weather-display-settings-head");
+      const toggle=document.createElement("button");
+      toggle.type="button";toggle.className="weather-display-settings-head weather-display-settings-toggle";
+      toggle.setAttribute("aria-controls","gr-weather-eye-settings-body");
+      toggle.innerHTML=legacyHead.innerHTML;
+      toggle.querySelector(".weather-display-settings-title")?.prepend(document.createTextNode("Eye · "));
+      const chevron=document.createElement("span");
+      chevron.className="gr-weather-eye-chevron";chevron.setAttribute("aria-hidden","true");toggle.append(chevron);
+      const wrap=document.createElement("div");wrap.id="gr-weather-eye-settings-body";
+      wrap.className="gr-weather-eye-collapse";
+      const inside=document.createElement("div");inside.className="gr-weather-eye-collapse-inner";
+      while(legacyHead.nextSibling)inside.append(legacyHead.nextSibling);
+      wrap.append(inside);legacyHead.replaceWith(toggle);block.append(wrap);
+      let expanded=this.__weatherEyeAccordionExpanded===true;
+      const syncAccordion=()=>{
+        toggle.setAttribute("aria-expanded",String(expanded));
+        block.classList.toggle("gr-weather-eye-expanded",expanded);
+        wrap.setAttribute("aria-hidden",String(!expanded));
+        wrap.inert=!expanded;
+      };
+      toggle.addEventListener("click",()=>{
+        if(expanded&&wrap.contains(this.shadow.activeElement))toggle.focus({preventScroll:true});
+        expanded=!expanded;this.__weatherEyeAccordionExpanded=expanded;syncAccordion();
+      });
+      syncAccordion();
       const results=this.shadow.getElementById("weather-engine-results")?.closest(".settings-row");
       if(results?.parentNode===content)content.insertBefore(block,results);else content.append(block);
       block.querySelectorAll("[data-weather-display-setting]").forEach(button=>button.addEventListener("click",()=>{

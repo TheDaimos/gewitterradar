@@ -1113,18 +1113,163 @@ _weatherEngineDiagnosticPayload(){
     toggle?.setAttribute('aria-checked','false');
   },
 
+  _weatherEngineOpenSourceDialog(type){
+    if(type!=='blitzortung'&&type!=='weatherRouter'||!this.shadow)return null;
+    const root=this.shadow,launcher=root.querySelector('[data-weather-source-card="'+type+'"]');
+    root.getElementById('gr-weather-source-popup')?.remove();
+    const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(this._languageValue?.()||'Deutsch');
+    const t=german?{
+      titleBlitz:'Blitzortung.org · Status',titleRouter:'WeatherRouter · Status',
+      close:'Schließen',refresh:'Status aktualisieren',checking:'Prüfung läuft …',
+      ha:'Home Assistant',integration:'Integration',api:'Consumer API',checked:'Letzte Prüfung',
+      counter:'Blitzzähler',entries:'Gefundene Integrationen',capabilities:'Wetterfähigkeiten',
+      present:'Vorhanden',missing:'Nicht vorhanden',unknown:'Nicht bestätigt',yes:'Betriebsbereit',
+      no:'Derzeit nicht betriebsbereit',select:'Tracker zur Prüfung auswählen',
+      noTrackers:'Kein bestätigter Referenztracker im Quelleninventar',
+      trackerState:'Tracker-Zustand',inspect:'Tracker & Blitzortung prüfen',
+      preview:'Die Trackerauswahl ist eine Diagnosevorschau. Es wird keine Home-Assistant-Zuordnung oder Blitzortung-Konfiguration geändert.',
+      dataInfo:'Quellenstatus beschreibt den HA-/Consumer-Zugriff, nicht die tatsächliche Verfügbarkeit einzelner Blitze.',
+      empty:'Noch keine verbindliche Statusprüfung verfügbar',error:'Statusprüfung fehlgeschlagen'
+    }:{
+      titleBlitz:'Blitzortung.org · Status',titleRouter:'WeatherRouter · Status',
+      close:'Close',refresh:'Refresh status',checking:'Checking …',
+      ha:'Home Assistant',integration:'Integration',api:'Consumer API',checked:'Last check',
+      counter:'Lightning counter',entries:'Installed integrations',capabilities:'Weather capabilities',
+      present:'Installed',missing:'Not installed',unknown:'Unverified',yes:'Ready',
+      no:'Not ready',select:'Select tracker to inspect',
+      noTrackers:'No confirmed reference tracker in source inventory',
+      trackerState:'Tracker state',inspect:'Inspect trackers and Blitzortung',
+      preview:'Tracker selection is diagnostic only. It does not change Home Assistant bindings or Blitzortung configuration.',
+      dataInfo:'Source status reflects HA/Consumer access, not actual availability of individual lightning events.',
+      empty:'No verified check available yet',error:'Status check failed'
+    };
+    const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
+    const overlay=node('div');overlay.id='gr-weather-source-popup';
+    const style=node('style');style.textContent=`
+      #gr-weather-source-popup{position:fixed;inset:0;z-index:2147483640;padding:14px;box-sizing:border-box;display:grid;place-items:center;background:#020811dd;backdrop-filter:blur(8px)}
+      #gr-weather-source-popup .gr-source-dialog{width:min(590px,100%);max-height:min(690px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;padding:0;border:2px solid #c49a51;border-radius:20px;background:linear-gradient(150deg,#233544,#09141f 70%,#060b12);box-shadow:0 24px 70px #000c,inset 0 1px #ffecad33;color:#eadfc9;font:13px/1.5 system-ui}
+      #gr-weather-source-popup .head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid #99754a;flex:none}
+      #gr-weather-source-popup .head strong{font:23px Georgia,serif;color:#f5dca0;flex:1}
+      #gr-weather-source-popup button{min-height:44px;cursor:pointer;border:1px solid #ac874d;border-radius:10px;background:linear-gradient(#2c4050,#122435);color:#f4dfb2;font:inherit;padding:9px 13px}
+      #gr-weather-source-popup button:disabled{opacity:.5;cursor:default}
+      #gr-weather-source-popup .close{min-width:44px;padding:0;border:0;background:transparent;display:grid;place-items:center}
+      #gr-weather-source-popup .close img{width:34px;height:34px;object-fit:contain;pointer-events:none}
+      #gr-weather-source-popup .body{overflow-y:auto;min-height:0;padding:15px;display:grid;gap:12px;overscroll-behavior:contain}
+      #gr-weather-source-popup .facts{display:grid;grid-template-columns:125px minmax(0,1fr);gap:8px 12px}
+      #gr-weather-source-popup .facts>span{border-top:1px solid #7d693f55;padding-top:7px;overflow-wrap:anywhere}
+      #gr-weather-source-popup .facts>span:nth-child(odd){color:#adc1cc}
+      #gr-weather-source-popup select{width:100%;max-width:100%;min-height:44px;background:#10293b;color:#f7d79d;border:1px solid #ac874d;border-radius:9px;padding:9px}
+      #gr-weather-source-popup .actions{display:flex;flex-wrap:wrap;gap:9px}
+      #gr-weather-source-popup .actions button{flex:1 1 190px}
+      #gr-weather-source-popup p{margin:0;color:#b9c9d4;overflow-wrap:anywhere}
+      #gr-weather-source-popup .state{color:#e5c585;font-weight:700}
+      #gr-weather-source-popup :focus-visible{outline:2px solid #f7dba4;outline-offset:2px}
+      @media(max-width:450px){#gr-weather-source-popup .facts{grid-template-columns:94px minmax(0,1fr)}}
+    `;
+    const panel=node('section');panel.className='gr-source-dialog';
+    panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
+    const title=type==='blitzortung'?t.titleBlitz:t.titleRouter;
+    panel.setAttribute('aria-label',title);
+    const head=node('header');head.className='head';
+    const heading=node('strong',title);
+    const close=()=>{overlay.remove();launcher?.focus?.({preventScroll:true});};
+    const closeButton=node('button');closeButton.type='button';closeButton.className='close';
+    closeButton.setAttribute('aria-label',t.close);
+    const closeIcon=node('img');closeIcon.src=new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
+    closeIcon.alt='';closeButton.append(closeIcon);closeButton.addEventListener('click',close);
+    head.append(heading,closeButton);
+    const body=node('div');body.className='body';
+    const state=node('p',t.empty);state.className='state';state.setAttribute('role','status');
+    const facts=node('div');facts.className='facts';
+    const extra=node('div');extra.className='body';
+    const actions=node('div');actions.className='actions';
+    const act=(label,fn)=>{const b=node('button',label);b.type='button';b.addEventListener('click',fn);actions.append(b);return b;};
+    const writeFacts=entries=>{facts.replaceChildren();for(const [label,value] of entries){facts.append(node('span',label),node('span',String(value??t.unknown)));}};
+    const sourceState=()=>{
+      const store=this.__weatherEngineTraceStore||{};
+      return weatherEngineSourceCards({lightning:this._blitzortungSourceSnapshot?.(),
+        lightningEntityStatus:this._lightningSourceStatus?.(),
+        discovery:store.lastDiscovery,exchange:store.rawExchanges?.at(-1),
+        haConnected:this._hass?.connection?.connected});
+    };
+    const render=()=>{
+      if(!overlay.isConnected)return;
+      this._weatherEngineRenderSourceCards?.();
+      const summary=sourceState()[type],snapshot=this._blitzortungSourceSnapshot?.()||{};
+      state.textContent=(summary?.label||t.unknown)+' · '+(summary?.note||t.empty);
+      const connected=this._hass?.connection?.connected;
+      const haStatus=connected===true?t.yes:connected===false?t.no:t.unknown;
+      if(type==='blitzortung'){
+        const installed=snapshot.installed===true?t.present:snapshot.installed===false?t.missing:t.unknown;
+        const counter=snapshot.counter||{};
+        writeFacts([[t.ha,haStatus],[t.integration,installed],
+          [t.entries,Array.isArray(snapshot.entries)?snapshot.entries.length:t.unknown],
+          [t.counter,[counter.entityId,counter.state].filter(Boolean).join(' · ')||t.unknown],
+          [t.checked,summary?.checkedAt||snapshot.checkedAt||t.unknown]]);
+        extra.replaceChildren();
+        const refs=(Array.isArray(snapshot.referenceTrackers)?snapshot.referenceTrackers:[])
+          .map(ref=>typeof ref==='string'?ref:ref?.entity_id||ref?.entityId||'')
+          .filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
+        const ids=[...new Set(refs)];
+        if(ids.length){
+          const label=node('label',t.select);const select=node('select');
+          for(const id of ids){const option=node('option',id);option.value=id;select.append(option);}
+          const selected=node('p');
+          const describe=()=>{const record=this._hass?.states?.[select.value];
+            selected.textContent=t.trackerState+': '+select.value+' · '+(record?.state||t.unknown);};
+          select.addEventListener('change',describe);label.append(select);extra.append(label,selected);describe();
+        }else extra.append(node('p',t.noTrackers));
+        extra.append(node('p',t.preview));
+      }else{
+        const store=this.__weatherEngineTraceStore||{},d=store.lastDiscovery||{};
+        writeFacts([[t.ha,haStatus],
+          [t.integration,d.present===true?t.present:d.present===false?t.missing:t.unknown],
+          [t.api,d.compatible===true?t.yes:d.compatible===false?t.no:t.unknown],
+          [t.capabilities,Array.isArray(d.capabilities)?d.capabilities.length:t.unknown],
+          [t.checked,d.checked_at||summary?.checkedAt||t.unknown]]);
+        extra.replaceChildren(node('p',t.dataInfo));
+      }
+    };
+    const refresh=async()=>{
+      if(!overlay.isConnected)return;
+      refreshButton.disabled=true;state.textContent=t.checking;
+      try{
+        if(type==='blitzortung')await this._refreshBlitzortungSources?.();
+        else await this._weatherRouterDiscovery?.({refresh:true});
+      }catch{if(overlay.isConnected)state.textContent=t.error;}
+      finally{if(overlay.isConnected){refreshButton.disabled=false;render();}}
+    };
+    const refreshButton=act(t.refresh,()=>void refresh());
+    if(type==='blitzortung')act(t.inspect,()=>{
+      const oldSetup=root.getElementById('weather-engine-blitz-setup');
+      if(oldSetup){close();oldSetup.click();}
+    });
+    body.append(state,facts,extra,actions);panel.append(head,body);overlay.append(style,panel);
+    overlay.addEventListener('click',event=>{if(event.target===overlay)close();});
+    overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
+    (root.getElementById('map-fullscreen-dialog')?.open?root.getElementById('map-fullscreen-dialog'):root).append(overlay);
+    render();closeButton.focus({preventScroll:true});
+    return overlay;
+  },
   _weatherEnginePrepareSettingsUi(){
     const root=this.shadow,regular=root?.querySelector('#weather-engine-section > .settings-section-content');
     if(!regular)return;
     let cards=root.getElementById('weather-engine-source-cards');
     if(!cards){
       cards=document.createElement('div');cards.id='weather-engine-source-cards';cards.className='gr-weather-source-cards';
-      cards.innerHTML='<article class="gr-weather-source-card" data-weather-source-card="blitzortung"><strong>BLITZORTUNG.ORG</strong><span class="gr-weather-card-state" id="weather-engine-blitz-card-state" role="status" aria-live="polite">Unbekannt</span><span class="gr-weather-card-note" id="weather-engine-blitz-card-note"></span></article><article class="gr-weather-source-card" data-weather-source-card="weatherRouter"><strong>WEATHERROUTER</strong><span class="gr-weather-card-state" id="weather-engine-router-card-state" role="status" aria-live="polite">Unbekannt</span><span class="gr-weather-card-note" id="weather-engine-router-card-note"></span></article>';
+      cards.innerHTML='<button type="button" class="gr-weather-source-card" data-weather-source-card="blitzortung" aria-haspopup="dialog" aria-label="Blitzortung.org · Status und Tracker"><strong>BLITZORTUNG.ORG</strong><span class="gr-weather-card-state" id="weather-engine-blitz-card-state" role="status" aria-live="polite">Unbekannt</span><span class="gr-weather-card-note" id="weather-engine-blitz-card-note"></span></button><button type="button" class="gr-weather-source-card" data-weather-source-card="weatherRouter" aria-haspopup="dialog" aria-label="WeatherRouter · Status"><strong>WEATHERROUTER</strong><span class="gr-weather-card-state" id="weather-engine-router-card-state" role="status" aria-live="polite">Unbekannt</span><span class="gr-weather-card-note" id="weather-engine-router-card-note"></span></button>';
       const blitzStatus=root.getElementById('weather-engine-blitz-status');
       if(blitzStatus){cards.querySelector('[data-weather-source-card="blitzortung"]').append(blitzStatus);blitzStatus.hidden=true;}
       const activeApi=root.getElementById('weather-engine-active-api');
       if(activeApi)cards.querySelector('[data-weather-source-card="weatherRouter"]').append(activeApi);
-      regular.querySelector('.gr-weather-source-row')?.remove();regular.prepend(cards);
+      // Preserve the existing, permission-gated tracker setup handler. It is now launched from the dialog.
+      const legacyBlitzRow=regular.querySelector('.gr-weather-source-row');
+      if(legacyBlitzRow)legacyBlitzRow.style.display='none';
+      regular.prepend(cards);
+      for(const type of ['blitzortung','weatherRouter']){
+        const button=cards.querySelector('[data-weather-source-card="'+type+'"]');
+        button?.addEventListener('click',()=>this._weatherEngineOpenSourceDialog(type));
+      }
     }
     const diagnostics=root.querySelector('#settings-weather-diagnostics-section > .settings-section-content');
     if(diagnostics){
@@ -1135,7 +1280,11 @@ _weatherEngineDiagnosticPayload(){
     if(!root.getElementById('weather-engine-menu-status-style')){
       const style=document.createElement('style');style.id='weather-engine-menu-status-style';style.textContent=`
         .gr-weather-source-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:11px 12px}
-        .gr-weather-source-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px;border:1px solid rgba(211,169,83,.38);border-radius:12px;background:linear-gradient(135deg,rgba(171,124,43,.10),rgba(5,12,21,.65));box-shadow:inset 0 1px rgba(255,231,171,.11),0 3px 9px #0004}
+        .gr-weather-source-card{display:flex;flex-direction:column;gap:7px;min-width:0;padding:13px;border:1px solid rgba(211,169,83,.38);border-radius:12px;background:linear-gradient(135deg,rgba(171,124,43,.10),rgba(5,12,21,.65));box-shadow:inset 0 1px rgba(255,231,171,.11),0 3px 9px #0004;text-align:left;cursor:pointer;color:inherit;font:inherit;width:100%;touch-action:manipulation}
+        .gr-weather-source-card:hover{border-color:#e4b85c;filter:brightness(1.09)}
+        .gr-weather-source-card:focus-visible{outline:2px solid #f9db95;outline-offset:3px}
+        .gr-weather-source-card:after{content:"›";position:absolute;align-self:flex-end;font:24px/1 Georgia,serif;color:#d4ae65}
+        .gr-weather-source-card{position:relative}
         .gr-weather-source-card>strong{font-size:11px;letter-spacing:.08em;color:#e6c67e;overflow-wrap:anywhere}
         .gr-weather-card-state{display:flex;align-items:center;gap:7px;font-weight:750;font-size:12px;color:#b6becb}
         .gr-weather-card-state::before{content:'';width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:currentColor}
