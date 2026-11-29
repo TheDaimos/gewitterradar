@@ -32,7 +32,7 @@ assert.match(native,/if await hass\.config_entries\.async_reload\(entry_id\) is 
 assert.match(native,/hass\.config_entries\.async_update_entry\(remote, data=old_data\)/);
 assert.match(native,/candidate\.id == stable_id/);
 assert.match(native,/candidate\.domain == "sensor"/);
-assert.match(native,/entity_id": candidate\.entity_id/); // source resolved active entity
+assert.match(native,/result\["counterEntityId"\] = candidate\.entity_id/); // source resolved active entity
 assert.match(native,/"trackerCandidates": _available_reference_trackers\(hass\)/);
 assert.match(access,/__blitzortungBindingCounterEntity \|\| this\._config\.counter_entity/);
 assert.match(setter,/_blitzortungEnsureBinding/);
