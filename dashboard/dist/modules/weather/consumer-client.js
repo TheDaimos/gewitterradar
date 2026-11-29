@@ -1,7 +1,7 @@
 import {buildRasterMosaicV2Request} from './p7-010/raster-mosaic-consumer.js?v=411229r1';
 import {validateRasterMosaicV2} from './p7-010/raster-mosaic-contract.js?v=411229r1';
 import { defineModule } from '../core/runtime.js?v=41109r1';
-export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.25',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
+export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.26',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
 /* WeatherRouter Consumer V1 – independent, read-only adapter.
  * No provider binding, no internal WeatherRouter import, no implicit HA/home location.
  * WeatherRouter is optional; this client never touches the existing Blitzortung pipeline.
@@ -1180,6 +1180,12 @@ _weatherEngineDiagnosticPayload(){
         filter:drop-shadow(0 1px 3px #d8a74a44)}
       #gr-weather-source-popup button{min-height:44px;cursor:pointer;border:1px solid #ac874d;border-radius:10px;background:linear-gradient(#2c4050,#122435);color:#f4dfb2;font:inherit;padding:9px 13px}
       #gr-weather-source-popup button:disabled{opacity:.5;cursor:default}
+      #gr-weather-source-popup button{transition:filter .15s ease,transform .15s ease,box-shadow .15s ease}
+      #gr-weather-source-popup button:active:not(:disabled),
+      #gr-weather-source-popup button[data-gr-pressed=true]:not(:disabled){
+        transform:translateY(2px) scale(.989);filter:brightness(.78) saturate(.9);
+        box-shadow:inset 0 3px 11px #000b,inset 0 1px 5px #ffe4a344,0 1px 2px #000a!important}
+      @media(prefers-reduced-motion:reduce){#gr-weather-source-popup button{transition:none!important}}
       #gr-weather-source-popup .close{min-width:44px;padding:0;border:0;background:transparent;display:grid;place-items:center}
       #gr-weather-source-popup .close img{width:34px;height:34px;object-fit:contain;pointer-events:none}
       #gr-weather-source-popup .body{overflow-y:auto;min-height:0;padding:15px;display:grid;gap:12px;overscroll-behavior:contain}
@@ -1214,6 +1220,12 @@ _weatherEngineDiagnosticPayload(){
       #gr-weather-source-popup :focus-visible{outline:2px solid #f7dba4;outline-offset:2px}
       @media(max-width:450px){#gr-weather-source-popup .facts{grid-template-columns:94px minmax(0,1fr)}}
     `;
+    overlay.addEventListener('click',event=>{
+      const button=event.target?.closest?.('button');
+      if(!button||button.disabled)return;
+      button.dataset.grPressed='true';
+      setTimeout(()=>{if(button.isConnected)delete button.dataset.grPressed;},175);
+    },true);
     const panel=node('section');panel.className='gr-source-dialog';
     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     const title=type==='blitzortung'?t.titleBlitz:t.titleRouter;
