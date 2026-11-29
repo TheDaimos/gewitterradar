@@ -14,6 +14,8 @@ const ERRORS = {
 
 const STYLE = '.gr-vault{display:grid;gap:12px;color:inherit}.gr-vault fieldset{display:grid;min-width:0;gap:8px;border:1px solid #cda96645;border-radius:12px;padding:10px;margin:0}.gr-vault legend{padding:0 6px;font-weight:700}.gr-vault :is(button,input,select){box-sizing:border-box;font:inherit;max-width:100%;min-height:38px;border:1px solid #cda96665;border-radius:8px;background:#17212d;color:#f5e6ca;padding:7px 10px}.gr-vault button{cursor:pointer;text-align:left;font-weight:650}.gr-vault button:disabled{opacity:.5;cursor:default}.gr-vault :focus-visible{outline:2px solid #efce86;outline-offset:2px}.gr-vault label,.gr-vault details[open]{display:grid;gap:6px}.gr-vault input[type=checkbox]{min-height:0;justify-self:start}.gr-vault .gr-vault-row{display:flex;flex-wrap:wrap;gap:8px}.gr-vault p{margin:0;overflow-wrap:anywhere}.gr-vault summary{cursor:pointer;padding:7px 0}.gr-vault [role=status]{color:#efce86}.gr-vault [role=alert]:empty{display:none}.gr-vault pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow:auto}';
 
+const DELETE_STYLE = '.gr-vault-delete-overlay{position:fixed;inset:0;z-index:2147483640;padding:16px;box-sizing:border-box;display:grid;place-items:center;background:#03070de8;backdrop-filter:blur(7px)}.gr-vault-delete-dialog{width:min(480px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:grid;gap:12px;padding:22px;border:2px solid #d5ab68;border-radius:20px;background:linear-gradient(150deg,#283b48,#091722 78%);box-shadow:0 20px 70px #000b;color:#f5e6ca}.gr-vault-delete-dialog h3{margin:0;color:#f6d69d;font:25px Georgia,serif}.gr-vault-delete-dialog p{margin:0;line-height:1.55}.gr-vault-delete-dialog label{display:flex;align-items:flex-start;gap:9px}.gr-vault-delete-dialog input[type=text]{min-height:44px;width:100%;border:1px solid #cba35c;border-radius:9px;background:#102633;color:#f5e6ca;padding:9px}.gr-vault-delete-dialog input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:#d6ad66}.gr-vault-delete-dialog .actions{display:flex;flex-wrap:wrap;gap:9px}.gr-vault-delete-dialog button{min-height:44px;flex:1 1 140px;border:1px solid #b68b52;border-radius:10px;background:#223745;color:#f5dfb2;padding:10px;cursor:pointer}.gr-vault-delete-dialog button[data-danger=true]{border-color:#f1a08b;color:#ffe1d9}.gr-vault-delete-dialog button:disabled{opacity:.45}.gr-vault-delete-dialog [role=alert]{color:#ffb5a2}.gr-vault-delete-dialog :focus-visible{outline:2px solid #f5d490;outline-offset:2px}';
+
 function node(tag, content) {
   const element = document.createElement(tag);
   if (content) element.textContent = content;
@@ -80,7 +82,7 @@ function form(root, client, t) {
   status.setAttribute('role', 'status');
   const error = node('p');
   error.setAttribute('role', 'alert');
-  const style = node('style', STYLE);
+  const style = node('style', STYLE + DELETE_STYLE);
   root.replaceChildren(style, content);
   content.append(status, error);
   const update = () => {
@@ -222,6 +224,103 @@ function mountMenu(owner) {
   showConflict();
   content.append(statusControls);
 
+  const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
+  const deleteLabels=german?{
+    open:'Ausgewähltes Profil löschen …',
+    active:'Das aktuell verwendete Profil kann nicht gelöscht werden. Bitte zuerst zu einem anderen Profil wechseln.',
+    title:'Profil wirklich löschen?',
+    note:'Nur dieses SettingsVault-Profil und dessen Sicherungen werden gelöscht. SQLite-Standorte bleiben unangetastet.',
+    block:'Dieses Profil besitzt noch SQLite-Standortverknüpfungen. Weise die Orte zuerst einem anderen Profil zu und löse die alten Verknüpfungen ausdrücklich auf.',
+    last:'Das letzte Profil muss erhalten bleiben.',
+    type:'Zum Bestätigen den Profilnamen exakt eingeben:',
+    checked:'Ich habe meine Profileinstellungen gegebenenfalls zuvor exportiert und bestätige das Löschen.',
+    export:'Profil vorher exportieren',
+    cancel:'Abbrechen',confirm:'Profil endgültig löschen',
+    done:'Profil gelöscht und auf dem Server verifiziert.',
+    issue:'Die Löschung wurde nicht bestätigt. Bitte prüfen und erneut versuchen.'
+  }:{
+    open:'Delete selected profile …',
+    active:'The currently active profile cannot be deleted. Switch to another profile first.',
+    title:'Delete this profile?',
+    note:'Only this SettingsVault profile and its snapshots will be removed. SQLite locations remain untouched.',
+    block:'This profile still has SQLite location links. Reassign them and explicitly unlink the old profile before deleting.',
+    last:'The last profile must be kept.',
+    type:'Enter the exact profile name to confirm:',
+    checked:'I have exported any settings I want to keep and confirm the deletion.',
+    export:'Export profile first',cancel:'Cancel',confirm:'Permanently delete profile',
+    done:'Profile deleted and verified on the server.',
+    issue:'Deletion was not confirmed. Check the profile and try again.'
+  };
+  let deleteOverlay=null;
+  async function openDeleteDialog(selected){
+    if(deleteOverlay||selected.id===client.profileId) return;
+    if(!await client.flush())throw Object.assign(new Error(),{code:'settings_pending'});
+    const preview=await client.call('delete_preview',{profileId:selected.id});
+    if(preview?.profile?.id!==selected.id||preview.profile.revision!==selected.revision||
+       !Number.isInteger(preview.linked_locations)||typeof preview.can_delete!=='boolean')
+      throw Object.assign(new Error(),{code:'settings_storage'});
+    const overlay=node('div');overlay.className='gr-vault-delete-overlay';
+    const dialog=node('section');dialog.className='gr-vault-delete-dialog';
+    dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-modal','true');
+    dialog.setAttribute('aria-label',deleteLabels.title);dialog.tabIndex=-1;
+    const heading=node('h3',deleteLabels.title);
+    const explanation=node('p',selected.name+' · '+deleteLabels.note);
+    const blocker=node('p',preview.linked_locations>0?
+      (deleteLabels.block+' ('+preview.linked_locations+')'):
+      (preview.can_delete?'':deleteLabels.last));
+    blocker.setAttribute('role','alert');
+    const exact=node('input');exact.type='text';exact.autocomplete='off';exact.maxLength=64;
+    exact.setAttribute('aria-label',deleteLabels.type);
+    const check=node('input');check.type='checkbox';
+    const checkRow=node('label');checkRow.append(check,node('span',deleteLabels.checked));
+    const actions=node('div');actions.className='actions';
+    const exportBtn=button(deleteLabels.export,()=>void run(async()=>{
+      const result=await client.call('export',{profileId:selected.id});
+      fileDownload('gewitterradar-profil-'+selected.id+'.json',result.text);
+    }));
+    const previousFocus=content.ownerDocument.activeElement;
+    const close=()=>{overlay.remove();deleteOverlay=null;previousFocus?.focus?.({preventScroll:true});};
+    const cancel=button(deleteLabels.cancel,close);
+    const confirmButton=button(deleteLabels.confirm,()=>void run(async()=>{
+      if(!preview.can_delete||exact.value!==selected.name||!check.checked||
+         client.profileId===selected.id||!deleteOverlay)return;
+      const response=await client.call('delete',{
+        profileId:selected.id,revision:selected.revision,
+        name:selected.name,explicit:true,requestId:requestId()
+      });
+      if(response?.deleted_profile_id!==selected.id)
+        throw Object.assign(new Error(),{code:'settings_storage'});
+      const verified=await client.call('get');
+      if(verified.profiles.some(p=>p.id===selected.id))
+        throw Object.assign(new Error(),{code:'settings_storage'});
+      client.profiles=verified.profiles;
+      close();showProfiles();
+      status.textContent=deleteLabels.done;
+    }));
+    confirmButton.dataset.danger='true';
+    const update=()=>{confirmButton.disabled=!preview.can_delete||
+      exact.value!==selected.name||!check.checked;};
+    exact.addEventListener('input',update);check.addEventListener('change',update);
+    actions.append(exportBtn,cancel,confirmButton);
+    dialog.append(heading,explanation,blocker,node('p',deleteLabels.type),exact,checkRow,actions);
+    overlay.append(dialog);
+    overlay.addEventListener('keydown',event=>{
+      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}
+      if(event.key==='Tab'){
+        const controls=[...dialog.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
+        if(!controls.length)return;
+        const first=controls[0],last=controls[controls.length-1];
+        const focused=dialog.ownerDocument.activeElement;
+        if(event.shiftKey&&(focused===first||focused===dialog)){
+          event.preventDefault();last.focus();
+        }else if(!event.shiftKey&&focused===last){
+          event.preventDefault();first.focus();
+        }
+      }
+    });
+    content.append(overlay);deleteOverlay=overlay;
+    update();dialog.focus({preventScroll:true});
+  }
   const management = group(t('manage'));
   const showProfiles = () => {
     const picker = profileSelect(client.profiles, t);
@@ -235,6 +334,13 @@ function mountMenu(owner) {
     management.replaceChildren(node('legend', t('manage')), picker);
     if (client.recovery) return;
     management.append(
+      button(deleteLabels.open, () => void run(async()=>{
+        const selected=client.profiles.find(item=>item.id===picker.value);
+        if(!selected||selected.id===client.profileId){
+          error.textContent=deleteLabels.active;return;
+        }
+        await openDeleteDialog(selected);
+      })),
       button(t('switch'), () => void run(() => edit(async () => {
         if (picker.value === client.profileId) return;
         if (!confirm(t('confirmLink'))) return;

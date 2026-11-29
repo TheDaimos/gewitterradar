@@ -1764,25 +1764,32 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             else throw new Error('MA_INVALID_OPERATION');
           };
           openLocationManager(this,{
-            enabled:enabled && loaded,mode,
+            enabled:enabled && (loaded||!!this._hass?.user?.is_admin),mode,
             getDetailView:()=>this._maDetailPresentation(),
             setDetailView:value=>this._setMaDetailPresentation(value),
             places:loaded ? [...(this._v407SavedPlaces || [])] : [],
             removed:loaded ? [...(this._v407RemovedPlaces || [])] : [],
             refresh:reload,
             verifyContext:()=>sameProfile()&&this._maSavedMode==='db_active',
-            // MA-022: batch share/transfer UI can only open after the
-            // server-authoritative SQLite cutover and Vault-user revalidation.
-            openProfiles:loaded && mode==='db_active' ? async ({places,mode:profileMode,refreshManager,initialLocationIds=[]})=>{
-              if(!sameProfile()||profileMode!=='db_active')throw new Error('MA_PROFILE_CHANGED');
+            // MA-022: Administrators may inspect verified central SQLite data
+            // even when THIS browser profile has no link and is migration_pending.
+            // Every mutation still requires explicit confirmation and HA ACL.
+            isAdmin:!!this._hass?.user?.is_admin,
+            openProfiles:enabled && (mode==='db_active'||this._hass?.user?.is_admin)
+              ? async ({places,mode:profileMode,refreshManager,initialLocationIds=[]})=>{
+              const admin=!!this._hass?.user?.is_admin;
+              if(!sameProfile()||(profileMode!=='db_active'&&!admin))throw new Error('MA_PROFILE_CHANGED');
               const ensurePort=async()=>{
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
                 const port=await v407MonitoredAreasPort();
-                if(port?.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
+                if(!port)throw new Error('MA_PLACE_DB_NOT_ACTIVE');
                 return port;
               };
               const guarded=async (operation,...args)=>{
                 const port=await ensurePort();
+                if(!admin||!['listShareTargets','listAdminPlaces','adminGrant'].includes(operation)){
+                  if(port.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
+                }
                 if(typeof port[operation]!=='function')throw new Error('MA_LINK_UNAVAILABLE');
                 const response=await port[operation](...args);
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
@@ -1791,9 +1798,12 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               const module=await import('../monitored-areas/profile-sharing.js?v=41429r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return module.openProfileSharing(this,{
-                mode:profileMode,places,initialLocationIds,
-                verifyContext:()=>sameProfile()&&this._maSavedMode==='db_active',
+                mode:profileMode,places,initialLocationIds,admin,
+                verifyContext:()=>sameProfile()&&(admin||this._maSavedMode==='db_active'),
                 makeRequestId:migrationRequestUUID,
+                listAdminPlaces:(query,cursor)=>guarded('listAdminPlaces',query,cursor),
+                adminGrant:(id,user,profile,revision,requestId)=>
+                  guarded('adminGrant',id,user,profile,revision,requestId),
                 listShareTargets:userId=>guarded('listShareTargets',userId),
                 listLinks:id=>guarded('listLinks',id),
                 getPreferences:id=>guarded('getPreferences',id),

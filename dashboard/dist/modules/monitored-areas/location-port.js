@@ -101,8 +101,34 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_PLACE_INVALID_RESPONSE");
       return response.location;
     },
+    async listAdminPlaces(query="",cursor=null){
+      if(typeof query!=="string"||query.length>120||cursor!==null&&!uuidV4(cursor))
+        throw new TypeError("MA_INVALID_REQUEST");
+      const result=await request("admin_places_list",{query,cursor,limit:100});
+      if(!result||result.read_only!==true||!Array.isArray(result.places)||result.places.length>100||
+        typeof result.has_more!=="boolean"||
+        (result.next_cursor!==null&&!uuidV4(result.next_cursor))||
+        result.places.some(p=>!p||!uuidV4(p.location_id)||typeof p.name!=="string"||
+          !Number.isInteger(p.revision)||p.revision<1||!Number.isFinite(p.lat)||
+          !Number.isFinite(p.lon)||typeof p.linked_to_current!=="boolean"||
+          !Number.isInteger(p.link_count)||p.link_count<0))
+        throw new Error("MA_ADMIN_INVENTORY_INVALID_RESPONSE");
+      return result;
+    },
+    async adminGrant(locationId,targetUserId,targetProfileId,revision,requestId){
+      if(!uuidV4(locationId)||typeof targetUserId!=="string"||!targetUserId.trim()||
+        targetUserId.length>128||!ownProfile(targetProfileId))
+        throw new TypeError("MA_INVALID_TARGET");
+      const extra=safeMutation(revision,requestId);
+      const result=await request("admin_grant",{
+        location_id:locationId,target_user_id:targetUserId,
+        target_profile_id:targetProfileId,explicit_final:true
+      },extra);
+      if(!result||result.location_id!==locationId||!uuidV4(result.link_id)||
+        result.location_revision!==revision+1)throw new Error("MA_ADMIN_GRANT_INVALID_RESPONSE");
+      return result;
+    },
     async listShareTargets(targetUserId=null){
-      if(mode!=="db_active")throw new Error("MA_PLACE_DB_NOT_ACTIVE");
       if(targetUserId!==null&&(typeof targetUserId!=="string"||!targetUserId.trim()||targetUserId.length>128))
         throw new TypeError("MA_INVALID_TARGET");
       const result=await request("share_targets",

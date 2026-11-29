@@ -23,6 +23,7 @@ const LANG={
  targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",
  myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",
  targetInfo:"Administratoren können Benutzer und ihre aktiven Vault-Profile auswählen. Ohne Verzeichniszugriff sind manuelle IDs erforderlich.",
+ adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",
  share:"Auswahl freigeben",transfer:"Auswahl übertragen",
  confirmShare:"Ausgewählte Standorte wirklich freigeben?",
  confirmTransfer:"Ausgewählte Standorte übertragen? Der Zugriff dieses Vault-Profils wird dadurch entfernt.",
@@ -48,6 +49,7 @@ const LANG={
  targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",userPick:"Choose HA user",profilePick:"Choose Vault profile",directoryWait:"Loading users …",directoryFallback:"User directory unavailable – enter IDs manually.",noProfiles:"No active Vault profiles for this user",
  myAccount:"My HA account",ownProfiles:"Choose my Vault profile",
  targetInfo:"Other users' profiles remain private. Enter the HA user ID and 32-character Vault profile ID.",
+ adminTitle:"SQLite locations · Admin assignment",adminHint:"Verified central SQLite locations, including those not linked to this profile. Explicit approval required.",adminRefresh:"Load SQL locations",adminMore:"More locations",adminGrant:"Grant selected locations to target profile",adminConfirm:"Grant these SQLite locations to the selected profile?",adminLinks:"links",adminLinked:"Already linked to this profile",adminUnlinked:"Not linked to this profile",adminEmpty:"No verified locations found",adminLoaded:"locations loaded",adminDone:"Grants confirmed · reload the view to verify.",
  share:"Share selection",transfer:"Transfer selection",
  confirmShare:"Really share the selected locations?",
  confirmTransfer:"Transfer the selected locations? Access for this Vault profile will be removed.",
@@ -64,6 +66,7 @@ const LANG={
  saved:"Settings confirmed by Home Assistant",profileError:"Target profile not verified.",
  conflict:"Location changed. Refresh first.",failed:"Action failed",unavailable:"Sharing is unavailable."}
 };
+const ADMIN_STYLE=".gr-ma022-admin{margin:0 0 12px}.gr-ma022-admin .gr-ma022-row{padding:9px 12px}.gr-ma022-admin .gr-ma022-row button{flex:1 1 100px}.gr-ma022-admin>input{margin:10px 12px;width:calc(100% - 24px);min-height:44px;background:#0a1a26;color:#f4e8d7;border:1px solid #aa874b;border-radius:9px;padding:8px}.gr-ma022-admin>.gr-ma022-place-list{margin:0 12px 10px;max-height:230px}.gr-ma022-admin>.gr-ma022-row+div{margin:0 12px}.gr-ma022-admin>button{margin:7px 12px;min-height:44px;max-width:calc(100% - 24px);border:1px solid #b79255;border-radius:9px;background:#192f3e;color:#f8dfaf;padding:8px 13px}";
 const CSS=".gr-ma022-overlay{position:fixed;inset:0;z-index:2147483611;padding:12px;box-sizing:border-box;display:grid;place-items:center;background:#03090ee0;backdrop-filter:blur(8px)}"+
 ".gr-ma022-panel{width:min(820px,100%);height:min(720px,78dvh);max-height:calc(100dvh - 24px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:2px solid transparent;border-radius:22px;background:linear-gradient(180deg,#172b3b,#08141e) padding-box,linear-gradient(145deg,#e3c17d,#80602d 16%,#f9e3ad 29%,#735024 45%,#ba9144 57%,#ffe5a0 74%,#614723 86%,#cba35c) border-box;box-shadow:0 30px 90px #000d;color:#eef3f6;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}"+
 ".gr-ma022-panel *{box-sizing:border-box}.gr-ma022-head,.gr-ma022-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;padding:13px 17px;background:linear-gradient(180deg,#283641,#111e2a);border-bottom:1px solid #aa874b}.gr-ma022-foot{border-top:1px solid #aa874b;border-bottom:0}"+
@@ -77,7 +80,7 @@ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==null&&
 const button=(txt,fn)=>{const n=el("button",txt,"gr-ma022-button");n.type="button";n.addEventListener("click",fn);return n};
 const message=(err,t)=>{const code=String(err?.code||err?.message||err);return /profile_not_found|MA_INVALID_TARGET|target_is_source/.test(code)?t.profileError:/revision_conflict/.test(code)?t.conflict:t.failed+" ("+code.slice(0,90)+")"};
 export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getPreferences,
- shareLocation,updatePreferences,listShareTargets,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
+ shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
  if(!owner?.shadow||typeof verifyContext!=="function")return null;
  owner.shadow.getElementById("gr-ma022-overlay")?.__dispose?.();
  const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||"Deutsch")?LANG.de:LANG.en;
@@ -101,7 +104,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const picked=new Set((Array.isArray(initialLocationIds)?initialLocationIds:[])
    .filter(id=>allowedIds.has(id)));let busy=false,pref=null,prefLocation=null,seq=0;
  const setStatus=(s,error=false)=>{status.textContent=s;status.dataset.error=String(error)};
- const permitted=()=>mode==="db_active"&&verifyContext()===true;
+ const permitted=()=>verifyContext()===true&&(mode==="db_active"||admin===true);
  const all=button(t.selectVisible,()=>{for(const p of ma022Choices(places,filter.value))picked.add(p.uid);render()});
  const clear=button(t.clear,()=>{picked.clear();render()});choiceBtns.append(all,clear);
  left.append(filterWrap,choiceBtns,list,count);
@@ -170,24 +173,120 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  }
  user.addEventListener("input",syncOwnProfiles);
  target.append(directoryUserBox,directoryProfileBox,userWrap,profileWrap,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
+ const adminSelected=new Map();
+ let adminRows=[],adminCursor=null,adminLoading=false;
+ const adminSection=el("section",null,"gr-ma022-card gr-ma022-admin");
+ const adminHeading=el("h3",t.adminTitle),adminHint=el("p",t.adminHint,"gr-ma022-hint");
+ const adminSearch=el("input");adminSearch.type="search";adminSearch.placeholder=t.filter;
+ adminSearch.setAttribute("aria-label",t.adminTitle);
+ const adminToolbar=el("div",null,"gr-ma022-row");
+ const adminReload=button(t.adminRefresh,()=>void loadAdminPlaces());
+ const adminAll=button(t.selectVisible,()=>{
+  for(const entry of adminRows)if(!entry.linked_to_current)adminSelected.set(entry.location_id,entry);
+  renderAdmin();
+ });
+ const adminClear=button(t.clear,()=>{adminSelected.clear();renderAdmin()});
+ adminToolbar.append(adminReload,adminAll,adminClear);
+ const adminList=el("div",null,"gr-ma022-place-list");
+ const adminMore=button(t.adminMore,()=>void loadAdminPlaces(true));
+ const adminGrantButton=button(t.adminGrant,()=>void grantAdminPlaces());
+ adminGrantButton.dataset.danger="true";
+ adminSection.append(adminHeading,adminHint,adminSearch,adminToolbar,adminList,adminMore,adminGrantButton);
+ adminSection.hidden=!admin;
+ adminSearch.addEventListener("input",()=>{
+   // Searching never changes granted identities or silently selects places.
+   adminSelected.clear();void loadAdminPlaces();
+ });
+ function renderAdmin(){
+   adminList.replaceChildren();
+   for(const item of adminRows){
+     const label=el("label",null,"gr-ma022-place");
+     const checkbox=el("input");checkbox.type="checkbox";
+     checkbox.checked=adminSelected.has(item.location_id);
+     checkbox.disabled=adminLoading||busy||item.linked_to_current;
+     checkbox.addEventListener("change",()=>{
+       if(checkbox.checked)adminSelected.set(item.location_id,item);
+       else adminSelected.delete(item.location_id);
+       renderAdmin();
+     });
+     const title=el("span");title.append(el("strong",item.name),el("small",
+       item.link_count+" "+t.adminLinks+" · "+(item.linked_to_current?t.adminLinked:t.adminUnlinked)));
+     label.append(checkbox,title);adminList.append(label);
+   }
+   if(!adminRows.length)adminList.append(el("p",t.adminEmpty,"gr-ma022-hint"));
+   adminGrantButton.disabled=busy||adminLoading||!adminSelected.size;
+   adminMore.hidden=!adminCursor;
+   adminMore.disabled=busy||adminLoading;
+   adminReload.disabled=busy||adminLoading;
+ }
+ async function loadAdminPlaces(next=false){
+   if(!admin||!permitted()||typeof listAdminPlaces!=="function"||adminLoading)return;
+   adminLoading=true;
+   const cursor=next?adminCursor:null;
+   if(!next){adminSelected.clear();adminRows=[];adminCursor=null;}
+   renderAdmin();
+   try{
+     const response=await listAdminPlaces(adminSearch.value,cursor);
+     if(!overlay.isConnected||!permitted())return;
+     adminRows=next?[...adminRows,...response.places]:response.places;
+     adminCursor=response.next_cursor;
+     adminHint.textContent=t.adminHint+" · "+adminRows.length+" "+t.adminLoaded;
+   }catch(error){if(overlay.isConnected)setStatus(message(error,t),true);}
+   finally{adminLoading=false;if(overlay.isConnected)renderAdmin();}
+ }
+ async function grantAdminPlaces(){
+   if(!admin||busy||!permitted()||!adminSelected.size||typeof adminGrant!=="function")return;
+   let targetId;
+   try{targetId=ma022Target(user.value,profile.value);}catch{return setStatus(t.invalidTarget,true);}
+   const chosen=[...adminSelected.values()];
+   const targetLabel=(directoryUsers.find(x=>x.id===targetId.user)?.name||targetId.user)+
+     " / "+(directoryProfile.selectedOptions?.[0]?.textContent||targetId.profile);
+   const question=t.adminConfirm+"\n"+chosen.map(x=>x.name).join(", ").slice(0,480)+"\n"+targetLabel;
+   if(!globalThis.confirm?.(question))return;
+   setBusy(true);adminGrantButton.disabled=true;setStatus(t.busy);
+   const successes=[],failures=[];
+   for(const item of chosen){
+     if(!permitted()||!overlay.isConnected){closeOverlay();return;}
+     try{
+       await adminGrant(item.location_id,targetId.user,targetId.profile,item.revision,makeRequestId());
+       successes.push(item.location_id);adminSelected.delete(item.location_id);
+     }catch(error){failures.push(item.name+": "+message(error,t));}
+   }
+   setBusy(false);
+   setStatus(successes.length+" "+t.success+" · "+failures.length+" "+t.failure+
+     (failures.length?"\n"+failures.join("\n").slice(0,850):"\n"+t.adminDone),!!failures.length);
+   await loadAdminPlaces();
+   if(successes.length&&targetId.user===String(owner._hass?.user?.id||"")&&
+      targetId.profile===String(owner._settingsVault?.profile?.id||"")){
+     try{await refresh?.();}catch{/* caller may refresh on next open */}
+   }
+ }
+
  const prefsBox=el("section",null,"gr-ma022-card");prefsBox.append(el("h3",t.prefs));
  const prefsRow=el("div",null,"gr-ma022-row");
  const linksBtn=button(t.check,()=>void loadLinks()),prefBtn=button(t.load,()=>void loadPrefs());
  prefsRow.append(linksBtn,prefBtn);
  const prefsContent=el("div",t.one,"gr-ma022-pref");prefsBox.append(prefsRow,prefsContent);
- right.append(target,prefsBox);grid.append(left,right);scroll.append(grid);
+ right.append(target,prefsBox);grid.append(left,right);scroll.append(adminSection,grid);
  const foot=el("footer",null,"gr-ma022-foot"),status=el("div",null,"gr-ma022-status");
  status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const footBtns=el("div",null,"gr-ma022-row"),shareBtn=button(t.share,()=>void execute(false));
  const transferBtn=button(t.transfer,()=>void execute(true));transferBtn.dataset.danger="true";
  footBtns.append(shareBtn,transferBtn);foot.append(status,footBtns);
- panel.append(head,scroll,foot);overlay.append(el("style",CSS),panel);
+ panel.append(head,scroll,foot);overlay.append(el("style",CSS+ADMIN_STYLE),panel);
  const fullscreen=owner.shadow.getElementById("map-fullscreen-dialog");
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
   const x=places.find(p=>p.uid===[...picked][0]);if(!x)throw Error(t.one);return x};
- const setBusy=value=>{busy=value;for(const x of [all,clear,linksBtn,prefBtn,ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
-  x.disabled=value||mode!=="db_active";
+ const setBusy=value=>{
+  busy=value;
+  for(const x of [all,clear,linksBtn,prefBtn])x.disabled=value||mode!=="db_active";
+  for(const x of [ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
+    x.disabled=value||!permitted();
+  if(admin){
+    for(const x of [adminSearch,adminAll,adminClear,adminReload])x.disabled=value;
+    renderAdmin();
+  }
   for(const x of list.querySelectorAll("input"))x.disabled=value||mode!=="db_active";
  };
  function render(){
@@ -247,7 +346,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   });prefsContent.append(saveBtn);
  }
  async function execute(transfer){
-  if(busy||!permitted()||!picked.size||typeof shareLocation!=="function")return setStatus(t.missing,true);
+  if(busy||mode!=="db_active"||!permitted()||!picked.size||typeof shareLocation!=="function")return setStatus(t.missing,true);
   let target;try{target=ma022Target(user.value,profile.value)}catch{return setStatus(t.invalidTarget,true)}
   if(target.user===String(owner._hass?.user?.id||"")&&target.profile===String(owner._settingsVault?.profile?.id||""))
     return setStatus(t.same,true);
@@ -289,7 +388,9 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  }
  overlay.__dispose=closeOverlay;
  owner._settingsVault?.addEventListener?.("change",onVaultChange);
- syncOwnProfiles();render();if(mode!=="db_active")setStatus(t.pending,true);
- else void loadDirectory();
+ syncOwnProfiles();render();
+ if(mode!=="db_active")setStatus(admin?t.adminHint:t.pending,!admin);
+ if(admin||mode==="db_active")void loadDirectory();
+ if(admin)void loadAdminPlaces();
  filter.focus({preventScroll:true});return overlay;
 }
