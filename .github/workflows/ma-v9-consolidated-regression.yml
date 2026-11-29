@@ -17,6 +17,7 @@ on:
       - 'tests/test_ma032_weather_source_controls.mjs'
       - 'tests/test_ma033_blitzortung_binding.mjs'
       - 'tests/test_ma034_location_premium_ui.mjs'
+      - 'tests/test_ma034_source_popup_layer.mjs'
       - 'tests/test_ma033_blitzortung_binding.py'
       - 'frontend/modules/sources/blitzortung.js'
       - 'custom_components/gewitterradar/__init__.py'
@@ -137,6 +138,7 @@ jobs:
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma034_location_premium_ui.mjs
+          node tests/test_ma034_source_popup_layer.mjs
           node tests/test_ma032_weather_source_controls.mjs
           node tests/test_ma033_blitzortung_binding.mjs
           python tests/test_ma033_blitzortung_binding.py
