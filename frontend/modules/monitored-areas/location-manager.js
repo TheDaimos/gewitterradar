@@ -102,7 +102,7 @@ const COPY={
   themeJournal:'Blitzjournal',themeJournalNote:'Ereignisse & Verlauf',
   themeAdvanced:'Weitere Angaben',themeAdvancedNote:'Herkunft & Revision',
   mapUnavailable:'Kartenkacheln nicht verfügbar',journalUnavailable:'Für diesen Standort liegen noch keine freigegebenen Journaldaten vor.',
-  journalHint:'Das Blitzjournal wird eingeblendet, sobald der profilgebundene Lesepfad verfügbar ist.',
+  journalHint:'Das Journal kann momentan nicht geladen werden. Die Standortdaten bleiben unverändert.',journalLatest:'letzte Blitze',
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
   saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
   savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
@@ -126,7 +126,7 @@ const COPY={
   themeJournal:'Lightning journal',themeJournalNote:'Events & history',
   themeAdvanced:'Further details',themeAdvancedNote:'Origin & revision',
   mapUnavailable:'Map tiles unavailable',journalUnavailable:'No authorized journal data available for this location yet.',
-  journalHint:'The lightning journal will appear when the profile-scoped read API becomes available.',
+  journalHint:'The journal is temporarily unavailable. Location data remains unchanged.',journalLatest:'latest strikes',
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
   saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
   savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
@@ -236,7 +236,7 @@ const backNavigation=(caption,handler)=>{
   control.append(chevron,node('span',caption));
   return control;
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -574,6 +574,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             latestLocation=received;
         }catch{/* retained read-only fallback */}
       }
+      let journalRows=null;
+      if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
+        try{journalRows=await listJournal(place);}catch{journalRows=null;}
+      }
       if(!widget.isConnected||detailWindow!==widget||
          String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
       const topic=node('section','', 'gr-ma-topic-overlay');
@@ -610,10 +614,17 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         line(t.coordinates,data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
         if(latestLocation)line(t.detailState,data.archived?t.detailArchived:t.detailActive);
       }else if(kind==='journal'){
-        body.append(node('p',t.journalUnavailable||
-          'Für diesen Standort liegen noch keine freigegebenen Blitzjournal-Daten vor.'));
-        body.append(node('p',t.journalHint||
-          'Das Blitzjournal wird über die profilgebundene Datenquelle bereitgestellt, sobald der Journal-Lesepfad verfügbar ist.'));
+        if(Array.isArray(journalRows)&&journalRows.length){
+          body.append(node('p',journalRows.length+' '+(t.journalLatest||'letzte Blitze')));
+          for(const row of journalRows){
+            const epoch=(row.observed_at??row.received_at)/1000;
+            const when=Number.isFinite(epoch)?new Date(epoch).toLocaleString():t.detailNoData;
+            line(when+' · '+row.source_key,(row.distance_m/1000).toFixed(1)+' km');
+          }
+        }else{
+          body.append(node('p',t.journalUnavailable));
+          if(!Array.isArray(journalRows))body.append(node('p',t.journalHint));
+        }
       }else if(kind==='monitoring'){
         const source=latestLocation;
         if(!source){
