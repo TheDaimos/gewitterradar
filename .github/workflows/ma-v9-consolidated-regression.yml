@@ -17,6 +17,9 @@ on:
       - 'tests/test_ma032_weather_source_controls.mjs'
       - 'tests/test_ma033_blitzortung_binding.mjs'
       - 'tests/test_ma034_location_premium_ui.mjs'
+      - 'tests/test_ma035_blitzortung_multi_tracker.mjs'
+      - 'tests/test_ma035_blitzortung_multi_tracker.py'
+      - 'custom_components/gewitterradar/device_tracker.py'
       - 'tests/test_ma034_source_popup_layer.mjs'
       - 'tests/test_ma033_blitzortung_binding.py'
       - 'frontend/modules/sources/blitzortung.js'
@@ -153,6 +156,9 @@ jobs:
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma034_location_premium_ui.mjs
+          node tests/test_ma035_blitzortung_multi_tracker.mjs
+          python tests/test_ma035_blitzortung_multi_tracker.py
+          python -m py_compile custom_components/gewitterradar/device_tracker.py
           node tests/test_ma034_source_popup_layer.mjs
           node tests/test_ma032_weather_source_controls.mjs
           node tests/test_ma033_blitzortung_binding.mjs
@@ -190,14 +196,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.34"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.35"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41434" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41434" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41435" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41435" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.34-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41434/
+          name: GR-V4.14.35-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41435/
           if-no-files-found: error
           retention-days: 30
