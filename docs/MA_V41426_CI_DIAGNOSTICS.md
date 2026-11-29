@@ -1,4 +1,4 @@
-# MA V4.14.28 CI regression diagnostics
+# MA V4.14.29 CI regression diagnostics
 
 Branch: feature/v4.14-monitored-areas
 Workflow: ma-v41426-dev-build-sync.yml
@@ -9,31 +9,31 @@ TAP version 13
 # Subtest: default OFF / invalid flags: no runtime start, no owner writes or listeners
 ok 1 - default OFF / invalid flags: no runtime start, no owner writes or listeners
   ---
-  duration_ms: 18.606295
+  duration_ms: 15.658288
   type: 'test'
   ...
 # Subtest: ON: one runtime start, idempotent teardown and restart
 ok 2 - ON: one runtime start, idempotent teardown and restart
   ---
-  duration_ms: 6.852015
+  duration_ms: 7.14634
   type: 'test'
   ...
 # Subtest: disconnect and OFF terminate active runtime, no restart
 ok 3 - disconnect and OFF terminate active runtime, no restart
   ---
-  duration_ms: 0.990688
+  duration_ms: 0.881514
   type: 'test'
   ...
 # Subtest: optional initialization and teardown failures remain isolated
 ok 4 - optional initialization and teardown failures remain isolated
   ---
-  duration_ms: 1.064316
+  duration_ms: 1.550583
   type: 'test'
   ...
 # Subtest: regular optional registration and exact inventory/mirror hashes
 ok 5 - regular optional registration and exact inventory/mirror hashes
   ---
-  duration_ms: 12.925045
+  duration_ms: 12.236986
   type: 'test'
   ...
 1..5
@@ -44,9 +44,10 @@ ok 5 - regular optional registration and exact inventory/mirror hashes
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 109.122668
+# duration_ms 105.443871
 PASS MA-023 model, mode gate, no implicit migration, UI integration and mirror
 PASS MA-021 Havanna detail read-only geometry, drag and safety
+PASS MA-021 real OSM tiles, clean/detailed view, Vault setting and topic editors
 PASS MA-021 Desktop/iPad portrait+landscape/mobile layout, session positioning and read-only profile guard
 PASS MA-021 profile-scoped SQLite detail read gate, no pending access and no mutation receipt
 PASS MA-021 existing GeoPoint launch, correct coordinates, explicit success, no tracker shift
@@ -64,7 +65,7 @@ test_receipt_replay_share_and_conflict (__main__.Profiles.test_receipt_replay_sh
 test_share_and_transfer_isolated_profiles (__main__.Profiles.test_share_and_transfer_isolated_profiles) ... ok
 
 ----------------------------------------------------------------------
-Ran 3 tests in 0.080s
+Ran 3 tests in 0.088s
 
 OK
 test_location_manager_is_discoverable_but_opt_in_writes_are_guarded (test_ma_frontend_module_registration.MonitoredAreasFrontendRegistrationTests.test_location_manager_is_discoverable_but_opt_in_writes_are_guarded) ... ok
@@ -82,7 +83,7 @@ test_native_integration_options_require_explicit_checkbox (test_ma_v4146_optin_c
 test_no_implicit_migration_or_direct_todo_delete_in_manager (test_ma_v4146_optin_contract.MAOptInContracts.test_no_implicit_migration_or_direct_todo_delete_in_manager) ... ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 0.006s
+Ran 4 tests in 0.005s
 
 OK
 test_foreign_profile_cannot_read_preview (__main__.Tests.test_foreign_profile_cannot_read_preview) ... ok
@@ -91,7 +92,7 @@ test_preview_is_read_only_and_flags_source_duplicates (__main__.Tests.test_previ
 test_source_or_db_changes_invalidate_fingerprint (__main__.Tests.test_source_or_db_changes_invalidate_fingerprint) ... ok
 
 ----------------------------------------------------------------------
-Ran 4 tests in 0.070s
+Ran 4 tests in 0.066s
 
 OK
 test_admin_and_confirmation_required_without_deletion (__main__.FinalizationContracts.test_admin_and_confirmation_required_without_deletion) ... ok
@@ -121,7 +122,7 @@ test_three_archived_same_name_coordinates_preserve_distinct_uids (__main__.Final
 test_unrelated_location_cannot_be_forged_as_existing_match (__main__.FinalizationContracts.test_unrelated_location_cannot_be_forged_as_existing_match) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests in 0.575s
+Ran 25 tests in 0.551s
 
 OK
 MA-020 optional startup reminder, location cutover and mirror contracts PASS
