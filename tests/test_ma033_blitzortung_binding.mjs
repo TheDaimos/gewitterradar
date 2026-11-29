@@ -16,7 +16,7 @@ assert.match(ui,/snapshot\.selectedSourceEntryId/);
 assert.match(ui,/snapshot\.counterBindings/);
 assert.match(ui,/sourcePicker\.addEventListener\('change',renderEntry\)/);
 assert.match(ui,/this\._hass\?\.user\?\.is_admin!==true/);
-assert.match(ui,/await confirmPremium\(t\.location,t\.confirm\)/);
+assert.match(ui,/await confirmPremium\(t\.location,prompt\)/);
 assert.match(ui,/type:'gewitterradar\/blitzortung_assign'/);
 assert.match(ui,/tracker_entity_id:trackerPicker\.value/);
 assert.match(ui,/expected_location_entity:entry\.locationEntity\|\|''/);
