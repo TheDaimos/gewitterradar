@@ -278,10 +278,16 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
   const x=places.find(p=>p.uid===[...picked][0]);if(!x)throw Error(t.one);return x};
- const setBusy=value=>{busy=value;for(const x of [all,clear,linksBtn,prefBtn,ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
-  x.disabled=value||mode!=="db_active";
+ const setBusy=value=>{
+  busy=value;
+  for(const x of [all,clear,linksBtn,prefBtn])x.disabled=value||mode!=="db_active";
+  for(const x of [ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
+    x.disabled=value||!permitted();
+  if(admin){
+    for(const x of [adminSearch,adminAll,adminClear,adminReload])x.disabled=value;
+    renderAdmin();
+  }
   for(const x of list.querySelectorAll("input"))x.disabled=value||mode!=="db_active";
-  if(admin)renderAdmin();
  };
  function render(){
   list.replaceChildren();const shown=ma022Choices(places,filter.value,picked);
@@ -382,8 +388,9 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  }
  overlay.__dispose=closeOverlay;
  owner._settingsVault?.addEventListener?.("change",onVaultChange);
- syncOwnProfiles();render();if(mode!=="db_active")setStatus(t.pending,true);
- else void loadDirectory();
+ syncOwnProfiles();render();
+ if(mode!=="db_active")setStatus(admin?t.adminHint:t.pending,!admin);
+ if(admin||mode==="db_active")void loadDirectory();
  if(admin)void loadAdminPlaces();
  filter.focus({preventScroll:true});return overlay;
 }
