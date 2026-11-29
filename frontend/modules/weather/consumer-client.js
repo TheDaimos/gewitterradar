@@ -1145,7 +1145,7 @@ _weatherEngineDiagnosticPayload(){
     };
     const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
     const overlay=node('div');overlay.id='gr-weather-source-popup';
-    const style=node('style');style.textContent=\`
+    const style=node('style');style.textContent=`
       #gr-weather-source-popup{position:fixed;inset:0;z-index:2147483640;padding:14px;box-sizing:border-box;display:grid;place-items:center;background:#020811dd;backdrop-filter:blur(8px)}
       #gr-weather-source-popup .gr-source-dialog{width:min(590px,100%);max-height:min(690px,calc(100dvh - 28px));display:flex;flex-direction:column;overflow:hidden;padding:0;border:2px solid #c49a51;border-radius:20px;background:linear-gradient(150deg,#233544,#09141f 70%,#060b12);box-shadow:0 24px 70px #000c,inset 0 1px #ffecad33;color:#eadfc9;font:13px/1.5 system-ui}
       #gr-weather-source-popup .head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid #99754a;flex:none}
@@ -1165,7 +1165,7 @@ _weatherEngineDiagnosticPayload(){
       #gr-weather-source-popup .state{color:#e5c585;font-weight:700}
       #gr-weather-source-popup :focus-visible{outline:2px solid #f7dba4;outline-offset:2px}
       @media(max-width:450px){#gr-weather-source-popup .facts{grid-template-columns:94px minmax(0,1fr)}}
-    \`;
+    `;
     const panel=node('section');panel.className='gr-source-dialog';
     panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
     const title=type==='blitzortung'?t.titleBlitz:t.titleRouter;
