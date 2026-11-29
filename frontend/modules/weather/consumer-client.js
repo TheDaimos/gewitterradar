@@ -1179,6 +1179,9 @@ _weatherEngineDiagnosticPayload(){
       #gr-weather-source-popup .actions button{flex:1 1 190px}
       #gr-weather-source-popup p{margin:0;color:#b9c9d4;overflow-wrap:anywhere}
       #gr-weather-source-popup .state{color:#e5c585;font-weight:700}
+      #gr-weather-source-popup .gr-source-tracker-state[data-level=ok]{color:#9fe2b6;font-weight:700}
+      #gr-weather-source-popup .gr-source-tracker-state[data-level=warning]{color:#f3cd81}
+      #gr-weather-source-popup .gr-source-tracker-state[data-level=error]{color:#f6a79b}
       #gr-weather-source-popup :focus-visible{outline:2px solid #f7dba4;outline-offset:2px}
       @media(max-width:450px){#gr-weather-source-popup .facts{grid-template-columns:94px minmax(0,1fr)}}
     `;
@@ -1249,7 +1252,8 @@ _weatherEngineDiagnosticPayload(){
           trackerLabel.append(trackerPicker);
           const counterLabel=node('label',t.counterChoice),counterPicker=node('select');
           counterLabel.append(counterPicker);
-          const selected=node('p');selected.setAttribute('role','status');
+          const selected=node('p');selected.className='gr-source-tracker-state';
+          selected.setAttribute('role','status');
           const renderEntry=()=>{
             const entry=entries.find(x=>x.entryId===sourcePicker.value);
             if(!entry)return;
@@ -1268,8 +1272,10 @@ _weatherEngineDiagnosticPayload(){
             const stateRow=()=>{
               const current=this._hass?.states?.[trackerPicker.value];
               const matched=entry.locationEntity===trackerPicker.value;
+              const valid=!!current&&ids.includes(trackerPicker.value);
+              selected.dataset.level=matched&&valid?'ok':valid?'warning':'error';
               selected.textContent=t.trackerState+': '+trackerPicker.value+' · '+
-                (current?.state||t.unknown)+(matched?'':' · '+t.no);
+                (current?.state||t.unknown)+(matched&&valid?' · '+t.yes:' · '+t.no);
             };
             trackerPicker.onchange=stateRow;stateRow();
           };
