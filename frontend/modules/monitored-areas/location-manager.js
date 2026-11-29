@@ -236,7 +236,7 @@ const backNavigation=(caption,handler)=>{
   control.append(chevron,node('span',caption));
   return control;
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -268,7 +268,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const createButton=button(t.createNew,()=>void openCreator());
   tools.append(overviewButton,createButton);
   const profileButton=button(t.profiles,async()=>{
-    if(state.busy||!state.enabled||state.mode!=='db_active'||typeof openProfiles!=='function')return;
+    if(state.busy||!state.enabled||(state.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function')return;
     profileButton.disabled=true;
     try{
       const current=planLocations(state);
@@ -278,7 +278,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     finally{if(root.isConnected)profileButton.disabled=false;}
   });
   profileButton.className='gr-ma-profile-action';
-  profileButton.disabled=mode!=='db_active'||typeof openProfiles!=='function';
+  profileButton.disabled=(mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function';
   tools.append(profileButton);
   const migrationButton=button(t.migration,async()=>{
     if(state.busy||!state.enabled||state.mode!=='migration_pending'||typeof migrate!=='function')return;
