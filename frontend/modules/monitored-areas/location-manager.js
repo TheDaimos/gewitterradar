@@ -397,25 +397,50 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const heading=document.createElement('div');heading.className='gr-ma-detail-head';
     heading.setAttribute('aria-label',t.detailMove);
     const headCopy=node('div','', 'gr-ma-detail-head-copy');
-    const caption=node('strong',data.name||t.detailTitle);
+    const caption=node('strong',t.detailTitle);
     headCopy.append(caption,node('small',t.subtitle));
+    let detailView=normalizeDetailView(typeof getDetailView==='function'?getDetailView():'clean');
+    const viewSwitch=button('',()=>{
+      const next=detailView==='clean'?'detailed':'clean';
+      try{
+        if(typeof setDetailView==='function')setDetailView(next);
+        applyDetailView(next);
+      }catch{message.textContent=t.error;}
+    });
+    viewSwitch.className='gr-ma-detail-view-toggle';
+    viewSwitch.append(node('span','▤'));
+    viewSwitch.setAttribute('type','button');
+    const headActions=node('div','', 'gr-ma-detail-head-actions');
     const stateBadge=node('span',data.archived?t.detailArchived:t.detailActive,'gr-ma-detail-state');
     const exit=button('',()=>{disposeDetail();widget.remove();detailWindow=null;});
     exit.className='gr-ma-detail-x';exit.setAttribute('aria-label',t.close);
     const icon=document.createElement('img');
     icon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||maPremiumClose();
-    icon.alt='';icon.draggable=false;exit.append(icon);heading.append(headCopy,exit);
+    icon.alt='';icon.draggable=false;exit.append(icon);
+    headActions.append(viewSwitch,exit);heading.append(headCopy,headActions);
     heading.tabIndex=0;heading.setAttribute('role','toolbar');
     const detailBack=backNavigation(t.back,()=>{disposeDetail();widget.remove();detailWindow=null;});
     detailBack.classList.add('gr-ma-detail-back');
     const navigation=node('div','', 'gr-ma-detail-nav');navigation.append(detailBack,stateBadge);
     const content=document.createElement('div');content.className='gr-ma-detail-details';
+    const hero=node('div','', 'gr-ma-hero');
+    hero.setAttribute('role','img');
+    hero.setAttribute('aria-label',(data.name||t.detailTitle)+' · '+t.coordinates);
+    const heroTiles=node('div','', 'gr-ma-hero-tiles'),heroShade=node('div','', 'gr-ma-hero-shade');
+    const heroPin=node('span','', 'gr-ma-hero-pin'),heroCopy=node('div','', 'gr-ma-hero-copy');
+    heroCopy.append(node('strong',data.name||t.detailTitle),
+      node('small',data.latitude.toFixed(3)+'° · '+data.longitude.toFixed(3)+'°'));
+    const heroAttribution=node('small','© OpenStreetMap contributors','gr-ma-hero-attrib');
+    const heroUnavailable=node('small',t.mapUnavailable||'Kartenvorschau nicht verfügbar','gr-ma-hero-unavailable');
+    heroUnavailable.hidden=true;
+    hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable);
     const intro=node('div','', 'gr-ma-detail-intro');
+    let latestLocation=null;
     const plate=(title,value)=>{const box=node('div','', 'gr-ma-detail-plate');
       box.append(node('small',title),node('strong',value));intro.append(box);};
     plate(t.coordinates,data.latitude.toFixed(5)+'°, '+data.longitude.toFixed(5)+'°');
     plate(t.detailState,data.archived?t.detailArchived:t.detailActive);
-    content.append(intro);
+    content.append(hero,intro);
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
     if(typeof openGeoPoint==='function'){
       const geoButton=button(t.detailGeo,async()=>{
@@ -444,7 +469,19 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       shortcuts.append(profileAction);
     }
     content.append(shortcuts);
+    const themes=node('div','', 'gr-ma-detail-themes');
+    const addTheme=(label,note,kind)=>{
+      const action=button('',()=>void openTheme(kind,action));
+      action.className='gr-ma-detail-theme';action.append(node('strong',label),node('small',note));
+      themes.append(action);
+    };
+    addTheme(t.themeLocation||'Standort',t.themeLocationNote||'Koordinaten & Hauptkarte','location');
+    addTheme(t.themeMonitoring||'Überwachung',t.themeMonitoringNote||'Radien & Aufzeichnung','monitoring');
+    addTheme(t.themeJournal||'Blitzjournal',t.themeJournalNote||'Ereignisse & Verlauf','journal');
+    addTheme(t.themeAdvanced||'Weitere Angaben',t.themeAdvancedNote||'Herkunft & Revision','advanced');
+    content.append(themes);
     const accordion=document.createElement('details'); // intentionally closed initially
+    accordion.className='gr-ma-detail-tech';
     const summary=node('summary',t.detailTitle);summary.setAttribute('aria-label',t.detailCollapse);
     accordion.append(summary);
     const gridWrap=node('div','', 'gr-ma-detail-grid-wrap');
@@ -465,6 +502,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
            String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRead)return;
         if(!server||server.location_id!==place.uid||
            server.name!==data.name||server.lat!==data.latitude||server.lon!==data.longitude)return;
+        latestLocation=server;
         const bool=v=>v===true||v===1?t.detailOn:t.detailOff;
         add(t.detailMonitoring,bool(server.monitor_enabled));
         add(t.detailPaused,bool(server.paused));
