@@ -19,7 +19,7 @@ assert.deepEqual(module.ma022Target(' alice ','0123456789abcdef0123456789abcdef'
  {user:'alice',profile:'0123456789abcdef0123456789abcdef'});
 assert.throws(()=>module.ma022Target('bob','wrong'),/MA_INVALID_TARGET/);
 assert.throws(()=>module.ma022Target(' ','0123456789abcdef0123456789abcdef'),/MA_INVALID_TARGET/);
-assert.match(source,/mode==="db_active"&&verifyContext\(\)===true/);
+assert.match(source,/const permitted=\(\)=>verifyContext\(\)===true&&\(mode==="db_active"\|\|admin===true\)/);
 assert.match(source,/listShareTargets/,'user and profile inventory must come from authenticated backend');
 assert.match(source,/directoryUser\.addEventListener\("change"/);
 assert.match(source,/directoryProfile\.addEventListener\("change"/);
@@ -31,6 +31,15 @@ assert.match(api,/if op=="share_targets":/);
 assert.match(api,/if not user\.is_admin:/,'do not leak user or vault profile directory to nonadmins');
 assert.match(api,/async_shareable_profiles/);
 assert.match(controls,/listShareTargets:userId=>guarded\('listShareTargets',userId\)/);
+assert.match(controls,/listAdminPlaces:\(query,cursor\)=>guarded\('listAdminPlaces',query,cursor\)/);
+assert.match(controls,/adminGrant:\(id,user,profile,revision,requestId\)=>/);
+assert.match(source,/adminSelected=new Map/);
+assert.match(source,/if\(!globalThis\.confirm\?\.\(question\)\)return/);
+assert.match(source,/await adminGrant\(item\.location_id,targetId\.user,targetId\.profile,item\.revision,makeRequestId\(\)\)/);
+assert.match(source,/if\(admin\)void loadAdminPlaces\(\)/);
+assert.match(api,/if op=="admin_places_list":/);
+assert.match(api,/if op=="admin_grant":/);
+
 
 assert.match(source,/initialLocationIds=\[\]/);
 assert.match(source,/allowedIds\.has\(id\)/,'only existing owned place IDs may be preselected');
@@ -50,10 +59,10 @@ assert.match(source,/await getPreferences\(place\.uid\)/);
 assert.match(source,/await updatePreferences\(link,patch,revision,makeRequestId\(\)\)/);
 assert.match(source,/prefsContent\.append\(el\("p",t\.disclaimer\)\)/); // No claim that notifications run
 assert.match(manager,/openProfiles:?\b|typeof openProfiles/);
-assert.match(manager,/profileButton\.disabled=state\.busy\|\|plan\.mode!=='db_active'/);
+assert.match(manager,/profileButton\.disabled=state\.busy\|\|\(plan\.mode!=='db_active'&&!isAdmin\)/);
 assert.match(controls,/port\?\.mode!=='db_active'/);
 assert.match(controls,/module\.openProfileSharing\(this,/);
-assert.match(controls,/verifyContext:\(\)=>sameProfile\(\)&&this\._maSavedMode==='db_active'/);
+assert.match(controls,/verifyContext:\(\)=>sameProfile\(\)&&\(admin\|\|this\._maSavedMode==='db_active'\)/);
 assert.ok(builder.includes("'modules/monitored-areas/profile-sharing.js'"),'MA-022 must be included in canonical frontend inventory');
 assert.match(api,/"preferences_get"/);
 assert.match(api,/if op=="preferences_get":/);
