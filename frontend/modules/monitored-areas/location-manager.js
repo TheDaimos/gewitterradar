@@ -329,7 +329,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     status.textContent=plan.mode==='db_active'?t.db:plan.mode==='migration_pending'?t.pending:
       enabled?t.legacy:t.off;
     migrationButton.hidden=!(plan.mode==='migration_pending'&&typeof migrate==='function');
-    profileButton.disabled=state.busy||plan.mode!=='db_active'||typeof openProfiles!=='function';
+    profileButton.disabled=state.busy||(plan.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function';
     overviewButton.disabled=state.busy||![...plan.active,...plan.archived].length;
     createButton.disabled=state.busy||plan.mode!=='db_active'||typeof createPlace!=='function';
     profileButton.title=profileButton.disabled?t.pending||t.legacyHint:t.profiles;
