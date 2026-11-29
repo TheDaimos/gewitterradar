@@ -1,0 +1,27 @@
+{
+  "sourceCommit": "e8f1cef4c8cd16c11ed84df27bfab14c81809a35",
+  "buildEvidenceCommit": "969fd3ca554c7e6fb8212f170666709c9033ea2a",
+  "integrationTree": "99320f2ab25929014d1224539cd52ab8ad1a7c92",
+  "version": "4.14.38",
+  "integrationVersion": "0.25.224",
+  "runtimeRevision": "41438r1",
+  "ci": {
+    "build": {"run": 46289815270, "conclusion": "success"},
+    "consolidated": {"run": 46289815275, "conclusion": "success"},
+    "generalIntegration": {"run": 46289815308, "conclusion": "success"},
+    "sharedFrontend": {"run": 46289815382, "conclusion": "success"},
+    "registration": {"run": 46289815338, "conclusion": "success"},
+    "journalAndReminder": {"run": 46289816116, "conclusion": "success"}
+  },
+  "packageArtifact": {
+    "id": 15321332935,
+    "sizeBytes": 121066301,
+    "digest": "sha256:0dfe1c61e1e1c7ab048f4a993ace72b762dd2beddc704e99aca276e4f532fe9b",
+    "downloadSucceeded": true
+  },
+  "framelessStatesVerifiedInChromium": ["initial", "keyboard focus", "hover", "pointer down", "pressed feedback"],
+  "remoteVersionBlob": "a03c80cc696dc86dddf9f7081fc578606ada220b",
+  "remotePremiumUIBlob": "467ded42ffee6a703c2a582d2010b6b3f28b171e",
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed"
+}
