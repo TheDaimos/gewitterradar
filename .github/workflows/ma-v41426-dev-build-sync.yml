@@ -17,6 +17,7 @@ on:
       - 'docs/GR_41426_MA_NAVIGATION_GEOPOINT_2026-11-28.md'
       - 'tests/test_ma025_mobile_layout.mjs'
       - 'tests/test_ma031_manager_compact_layout.mjs'
+      - 'tests/test_ma_location_manager.mjs'
       - 'docs/GR_414_MA_MANAGER_COMPACT_LAYOUT_2026-11-29.md'
       - 'docs/GR_41426_MOBILE_LOCATION_UI_2026-11-28.md'
       - 'frontend/modules/monitored-areas/location-overview.js'
