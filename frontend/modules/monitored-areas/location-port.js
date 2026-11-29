@@ -115,6 +115,20 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_SHARE_DIRECTORY_INVALID_RESPONSE");
       return rows;
     },
+    async listJournal(locationId){
+      safeLocation(mode,locationId);
+      const result=await request("journal_list",{location_id:locationId});
+      if(result?.read_only!==true||result.limit!==50||!Array.isArray(result.entries)||
+        result.entries.length>50)throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      for(const entry of result.entries){
+        if(!entry||!uuidV4(entry.report_id)||typeof entry.source_key!=="string"||
+           typeof entry.received_at!=="number"||!Number.isFinite(entry.received_at)||
+           !Number.isFinite(entry.distance_m)||entry.distance_m<0||
+           (entry.observed_at!==null&&!Number.isFinite(entry.observed_at)))
+          throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      }
+      return result.entries;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});
