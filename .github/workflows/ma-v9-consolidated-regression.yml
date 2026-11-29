@@ -15,6 +15,7 @@ on:
       - '.github/workflows/ma-v41426-dev-build-sync.yml'
       - 'tests/test_ma_sticky_dialog_layout.mjs'
       - 'tests/test_ma021_presentation_views.mjs'
+      - 'docs/GR_41429_MA021_PREMIUM_DETAIL_VIEWS.md'
       - 'custom_components/gewitterradar/vault_schema.py'
       - 'frontend/modules/monitored-areas/location-manager.js'
       - 'frontend/modules/monitored-areas/geopoint-window.js'
