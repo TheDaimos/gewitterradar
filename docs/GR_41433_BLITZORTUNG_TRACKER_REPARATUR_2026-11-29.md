@@ -35,11 +35,11 @@ Es ist nicht ausreichend, die gefundenen Tracker nur lesend im GR-Popup zu zeige
 - `tests/test_ma033_blitzortung_binding.mjs`: tatsächlicher Popup-Speicherpfad, Admin-Check, Bestätigungsdialog, aktive HA-Anbindung und ausgewählte Entity-IDs.
 - Beide wurden der V4.14.33-Build-CI und dem konsolidierten MA-Gate hinzugefügt. Syntax- und Build-Regressionsprüfungen laufen ebenfalls.
 - V4.14.33 DEV / HA **0.25.219**, Runtime **41433r1**, ModuleSet **E414-33A1**.
-- **CI-/DRA-Nachweis:** erst mit `docs/MA_V41433_CI_PASS.md`, freigegebenem Build-/Mirror-Abgleich und dem jeweiligen Workflow-Lauf bestätigen. V4.14.32 ist NICHT diese Reparaturversion.
+- **CI-/DRA-Nachweis: PASS** – [MA_V41433_CI_PASS.md](MA_V41433_CI_PASS.md), Workflow `Build V4.14.33 MA opt-in and migration DEV mirrors`, Run `46249710220`, getesteter SHA `923603ed23afe4fd93379c1bccc6a69c6e35805f`. MA-020 bis MA-033-Regressionen einschließlich der echten Backend-Write-/Rollback-Mocks erfolgreich. Quelle und erzeugte Spiegel `custom_components/gewitterradar/frontend` sowie `dashboard/dist` wurden für die sechs maßgeblichen JS-Dateien byteidentisch verifiziert; V4.14.32 ist NICHT die Reparaturversion.
 - **Realtests VM109:** 1) Tracker in neuem HA-Bereich umbenennen; 2) Blitzortung-ConfigEntry zeigt alten `location_entity`; 3) Reparatur im Popup bestätigen; 4) ConfigEntry neu geladen, neuer Entity-Name gespeichert, GR-Events sichtbar; 5) Counter-Entity unter HA umbenennen, GR-Zähler folgt über Registry-ID; 6) simulierten Reload-Fehler und Rollback prüfen.
 
 ## Sicherheit / Schutzregeln
 
 Der Schreibvorgang wird **nicht automatisch**, sondern nur vom bestätigenden HA-Administrator ausgeführt. Er beschränkt sich auf einen ausdrücklich gewählten Blitzortung-ConfigEntry und die eigene GR-Quellenbindung. Kein automatischer Tracker-Neubau, keine Änderung an MA-SQLite, keine heimliche Migration, keine Änderungen an WeatherRouter oder dem öffentlichen FINAL. Die Zuordnung für mehrere Blitzortung-Locations kann einzeln repariert werden; der aktive Zähler wird in GR installationsweit festgelegt.
 
-Es ist möglich, dass externe Blitzortung-Versionen bei einem ConfigEntry-Reload ein eigenes Neustart- oder Folgeverhalten haben. Die tatsächliche T2-Abnahme in DEV VM109 bleibt daher verpflichtend.
+Es ist möglich, dass externe Blitzortung-Versionen bei einem ConfigEntry-Reload ein eigenes Neustart- oder Folgeverhalten haben. Die tatsächliche T2-Abnahme in DEV VM109 bleibt daher verpflichtend. Der konsolidierte CI-Gate wurde ergänzend an den kanonischen Build vor Spiegelvergleich angepasst; parallel gestartete Prüfläufe auf noch nicht synchronisierten Quellcommits können vorher temporär rot gewesen sein.
