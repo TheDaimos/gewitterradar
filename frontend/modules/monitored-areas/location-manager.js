@@ -450,7 +450,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const heroPin=node('span','', 'gr-ma-hero-pin'),heroCopy=node('div','', 'gr-ma-hero-copy');
     heroCopy.append(node('strong',data.name||t.detailTitle),
       node('small',data.latitude.toFixed(3)+'° · '+data.longitude.toFixed(3)+'°'));
-    const heroAttribution=node('small','© OpenStreetMap contributors','gr-ma-hero-attrib');
+    const heroAttribution=node('a','© OpenStreetMap contributors','gr-ma-hero-attrib');
+    heroAttribution.href='https://www.openstreetmap.org/copyright';
+    heroAttribution.target='_blank';heroAttribution.rel='noopener noreferrer';
+    heroAttribution.setAttribute('aria-label','OpenStreetMap copyright and contributors');
     const heroUnavailable=node('small',t.mapUnavailable||'Kartenvorschau nicht verfügbar','gr-ma-hero-unavailable');
     heroUnavailable.hidden=true;
     hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable);
