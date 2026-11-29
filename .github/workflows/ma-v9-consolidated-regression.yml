@@ -14,6 +14,8 @@ on:
       - 'frontend/version.js'
       - '.github/workflows/ma-v41426-dev-build-sync.yml'
       - 'tests/test_ma_sticky_dialog_layout.mjs'
+      - 'tests/test_ma021_presentation_views.mjs'
+      - 'custom_components/gewitterradar/vault_schema.py'
       - 'frontend/modules/monitored-areas/location-manager.js'
       - 'frontend/modules/monitored-areas/geopoint-window.js'
       - 'tests/test_ma026_navigation_geopoint.mjs'
@@ -92,6 +94,7 @@ jobs:
           node --check frontend/modules/monitored-areas/migration-wizard.js
           node --check frontend/modules/monitored-areas/location-manager.js
           node tests/test_ma_location_manager.mjs
+          node tests/test_ma021_presentation_views.mjs
           node tests/test_ma023_tracker_name.mjs
           node tests/test_ma025_blitzortung_inventory.mjs
           node tests/test_ma023_batch_location.mjs
