@@ -115,6 +115,20 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_SHARE_DIRECTORY_INVALID_RESPONSE");
       return rows;
     },
+    async listJournal(locationId){
+      safeLocation(mode,locationId);
+      const result=await request("journal_list",{location_id:locationId});
+      if(result?.read_only!==true||result.limit!==50||!Array.isArray(result.entries)||
+        result.entries.length>50)throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      for(const entry of result.entries){
+        if(!entry||!uuidV4(entry.report_id)||typeof entry.source_key!=="string"||
+           typeof entry.received_at!=="number"||!Number.isFinite(entry.received_at)||
+           !Number.isFinite(entry.distance_m)||entry.distance_m<0||
+           (entry.observed_at!==null&&!Number.isFinite(entry.observed_at)))
+          throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      }
+      return result.entries;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});
@@ -168,6 +182,27 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       const lat=coordinate(candidate?.latitude,-90,90);
       const lon=coordinate(candidate?.longitude,-180,180);
       return request("location_create",{name,lat,lon},{request_id:requestId});
+    },
+    async updateMonitoring(locationId,patch,expectedRevision,requestId){
+      safeLocation(mode,locationId);
+      safeMutation(expectedRevision,requestId);
+      if(!patch||typeof patch!=="object"||Array.isArray(patch))throw new TypeError("MA_INVALID_REQUEST");
+      const keys=Object.keys(patch);
+      const allowed=new Set(["monitor_enabled","paused","record_enabled","mode",
+        "record_radius_m","alarm_radius_linked","alarm_radius_m"]);
+      if(!keys.length||keys.some(key=>!allowed.has(key)))throw new TypeError("MA_INVALID_REQUEST");
+      for(const [key,value] of Object.entries(patch)){
+        if(key==="mode"){
+          if(!["both","strikes","storm"].includes(value))throw new TypeError("MA_INVALID_MODE");
+        }else if(key==="record_radius_m"||key==="alarm_radius_m"){
+          if(!Number.isInteger(value)||value<0||value>50000)throw new TypeError("MA_INVALID_RADIUS");
+        }else if(value!==0&&value!==1)throw new TypeError("MA_INVALID_BOOLEAN");
+      }
+      const result=await request("monitoring_update",{location_id:locationId,...patch},
+        safeMutation(expectedRevision,requestId));
+      if(!result?.location||result.location.location_id!==locationId||
+        result.location.revision!==expectedRevision+1)throw new Error("MA_MONITOR_INVALID_RESPONSE");
+      return result.location;
     },
     async renamePlace(locationId,name,expectedRevision,requestId){
       if(mode!=="db_active")throw new Error("MA_PLACE_DB_NOT_ACTIVE");
