@@ -55,6 +55,10 @@ BLITZORTUNG_DOMAIN: Final = "blitzortung"
 BLITZORTUNG_LOCATION_ENTITY_KEY: Final = "location_entity"
 CONF_BLITZORTUNG_COUNTER_REGISTRY_ID: Final = "blitzortung_counter_registry_id"
 CONF_BLITZORTUNG_SOURCE_ENTRY_ID: Final = "blitzortung_source_entry_id"
+# MA-035: entry-scoped location trackers and per-source counter IDs. This is
+# product-owned HA ConfigEntry state; never directly mutate .storage files.
+CONF_BLITZORTUNG_MANAGED_TRACKERS: Final = "blitzortung_managed_trackers"
+CONF_BLITZORTUNG_COUNTER_BINDINGS: Final = "blitzortung_counter_bindings"
 
 # Native direct-access panel. Its route intentionally differs from the
 # /gewitterradar static asset path.
