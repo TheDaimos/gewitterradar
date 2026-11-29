@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import re
+import unicodedata
 from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
@@ -25,6 +28,8 @@ from .const import (
     BLITZORTUNG_LOCATION_ENTITY_KEY,
     CONF_BLITZORTUNG_COUNTER_REGISTRY_ID,
     CONF_BLITZORTUNG_SOURCE_ENTRY_ID,
+    CONF_BLITZORTUNG_MANAGED_TRACKERS,
+    CONF_BLITZORTUNG_COUNTER_BINDINGS,
     BOOLEAN_OPTION_KEYS,
     COMPASS_DESIGN_OPTIONS,
     CONF_COMPASS_DESIGN,
@@ -488,6 +493,103 @@ def _available_reference_trackers(hass: HomeAssistant) -> list[str]:
     return sorted(set(result))
 
 
+def _managed_tracker_slug(label: str) -> str:
+    """Safe, deterministic suggestion; registry unique IDs never depend on names."""
+    ascii_name = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode("ascii").lower()
+    return (re.sub(r"[^a-z0-9]+", "_", ascii_name).strip("_")[:39] or "location")
+
+
+def _managed_tracker_entity_id(hass: HomeAssistant, gr_entry_id: str, source_id: str) -> str | None:
+    registry = er.async_get(hass)
+    return registry.async_get_entity_id(
+        "device_tracker", DOMAIN, f"{gr_entry_id}_blitzortung_{source_id}_tracker"
+    )
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    "type": "gewitterradar/blitzortung_tracker_create",
+    vol.Required("entry_id"): cv.string,
+    vol.Required("latitude"): vol.Coerce(float),
+    vol.Required("longitude"): vol.Coerce(float),
+    vol.Optional("label", default=""): cv.string,
+})
+@websocket_api.async_response
+async def _ws_blitzortung_tracker_create(
+    hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Admin-approved creation of exactly one native GPS tracker per source entry.
+
+    Only own ConfigEntry options and own device_tracker platform are changed.
+    Home Assistant manages entity registration and the actual entity_id.
+    """
+    source_id = msg["entry_id"]
+    remote = hass.config_entries.async_get_entry(source_id)
+    if remote is None or remote.domain != BLITZORTUNG_DOMAIN:
+        connection.send_error(msg["id"], "invalid_source", "Blitzortung location not found")
+        return
+    lat, lon = msg["latitude"], msg["longitude"]
+    if (not isfinite(lat) or not isfinite(lon) or
+        not -90 <= lat <= 90 or not -180 <= lon <= 180):
+        connection.send_error(msg["id"], "invalid_coordinates", "Valid GPS coordinates required")
+        return
+    label = (msg["label"] or str(remote.title)).strip()
+    if not label or len(label) > 120:
+        connection.send_error(msg["id"], "invalid_name", "Invalid location name")
+        return
+    lock = hass.data.setdefault("gewitterradar_blitzortung_tracker_create_lock", asyncio.Lock())
+    async with lock:
+        own = _loaded_runtime(hass)
+        old_options = dict(own.entry.options)
+        managed = old_options.get(CONF_BLITZORTUNG_MANAGED_TRACKERS, {})
+        if not isinstance(managed, dict):
+            connection.send_error(msg["id"], "invalid_storage", "Tracker configuration invalid")
+            return
+        if source_id in managed:
+            entity_id = _managed_tracker_entity_id(hass, own.entry.entry_id, source_id)
+            connection.send_result(msg["id"], {
+                "created": False, "alreadyExists": True,
+                "entityId": entity_id, "ready": bool(entity_id and hass.states.get(entity_id)),
+            })
+            return
+        slug = _managed_tracker_slug(label)
+        used = {value.get("slug") for value in managed.values() if isinstance(value, dict)}
+        if slug in used:
+            slug = f"{slug[:32]}_{source_id[:6].lower()}"
+        if slug in used:
+            connection.send_error(msg["id"], "name_conflict", "Tracker slug already used")
+            return
+        config = {"slug": slug, "name": label, "latitude": float(lat), "longitude": float(lon)}
+        new_options = {**old_options, CONF_BLITZORTUNG_MANAGED_TRACKERS: {**managed, source_id: config}}
+        try:
+            _validate_options(new_options)
+            hass.config_entries.async_update_entry(own.entry, options=new_options)
+            if await hass.config_entries.async_reload(own.entry.entry_id) is False:
+                raise RuntimeError("GewitterRadar tracker reload refused")
+        except Exception:
+            hass.config_entries.async_update_entry(own.entry, options=old_options)
+            try:
+                await hass.config_entries.async_reload(own.entry.entry_id)
+            except Exception:
+                pass
+            connection.send_error(msg["id"], "creation_failed", "Tracker creation reverted")
+            return
+        entity_id = _managed_tracker_entity_id(hass, own.entry.entry_id, source_id)
+        if not entity_id or hass.states.get(entity_id) is None:
+            # A user-disabled/renamed entity may exist in the registry while its
+            # state is unavailable. Never report success as a live tracker.
+            connection.send_result(msg["id"], {
+                "created": True, "ready": False, "entityId": entity_id,
+                "suggestedEntityId": "device_tracker.gewitterradar_" + slug,
+                "message": "Tracker registered; verify entity enabled in Home Assistant",
+            })
+            return
+        connection.send_result(msg["id"], {
+            "created": True, "ready": True, "entityId": entity_id,
+            "suggestedEntityId": "device_tracker.gewitterradar_" + slug,
+        })
+
+
 def _counter_source_binding(hass: HomeAssistant) -> dict[str, Any]:
     """Resolve stable HA registry ID to today's entity ID even after area renames."""
     try:
@@ -637,6 +739,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, _ws_data_sources)
     websocket_api.async_register_command(hass, _ws_source_binding)
     websocket_api.async_register_command(hass, _ws_blitzortung_assign)
+    websocket_api.async_register_command(hass, _ws_blitzortung_tracker_create)
     websocket_api.async_register_command(hass, ws_setup_status)
     register_settings_vault(hass)
 
