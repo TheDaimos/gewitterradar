@@ -15,7 +15,7 @@ assert.match(native,/async_reload\(own\.entry\.entry_id\)/);
 assert.match(native,/async_update_entry\(own\.entry, options=old_options\)/);
 assert.match(native,/registry\.async_get_entity_id\(/);
 assert.match(native,/CONF_BLITZORTUNG_COUNTER_BINDINGS/);
-assert.match(native,/str\(getattr\(entity, "unique_id", ""\)\)\.endswith\("-lightning_counter"\)/);
+assert.match(native,/str\(getattr\(entity, "unique_id", ""\)\)\.endswith\(\("-lightning_counter", "-counter"\)\)/);
 assert.match(native,/"managedTrackerEntityId": managed_ids\.get\(item\.entry_id\)/);
 assert.match(native,/"counterBindings": configured\["bindings"\]/);
 assert.match(native,/"referenceCoordinates"/);

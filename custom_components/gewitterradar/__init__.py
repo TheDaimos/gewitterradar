@@ -23,6 +23,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 
+from .tracker_catalog import tracker_catalog
 from .const import (
     BLITZORTUNG_DOMAIN,
     BLITZORTUNG_LOCATION_ENTITY_KEY,
@@ -435,10 +436,11 @@ def _ws_data_sources(
             state = hass.states.get(entity.entity_id)
             sensors.append({
                 "entityId": entity.entity_id,
+                "name": entity.name or (state.attributes.get("friendly_name") if state else None) or entity.original_name or "Blitzortung-Sensor",
                 "state": state.state if state is not None else None,
                 "available": state is not None and state.state not in ("unknown", "unavailable"),
                 "disabled": entity.disabled_by is not None,
-                "isLightningCounter": str(getattr(entity, "unique_id", "")).endswith("-lightning_counter"),
+                "isLightningCounter": str(getattr(entity, "unique_id", "")).endswith(("-lightning_counter", "-counter")),
             })
         options = item.options
         remote.append({
@@ -474,11 +476,15 @@ def _ws_data_sources(
         })
     connection.send_result(msg["id"], {
         "schema": "gewitterradar.data-sources.v1",
+        "trackerCatalog": tracker_catalog(
+            hass.config_entries.async_entries(), registry.entities.values(),
+            {state.entity_id: state for domain in ("device_tracker", "person", "zone")
+             for state in hass.states.async_all(domain)}, managed_ids),
         "integration": "blitzortung",
         "integrationInstalled": bool(remote),
         "entries": remote,
         "referenceTrackers": trackers,
-        "trackerCandidates": _available_reference_trackers(hass),
+        "trackerCandidates": _available_reference_trackers(hass, include_other=True),
         "selectedCounterEntity": configured["counterEntityId"],
         "selectedSourceEntryId": configured["entryId"],
         "counterBindings": configured["bindings"],
@@ -496,10 +502,11 @@ def _ws_data_sources(
     })
 
 
-def _available_reference_trackers(hass: HomeAssistant) -> list[str]:
+def _available_reference_trackers(hass: HomeAssistant, *, include_other: bool = False) -> list[str]:
     """Current registered device trackers with valid coordinates, not guessed names."""
     result = []
-    for state in hass.states.async_all("device_tracker"):
+    domains = ("device_tracker", "person", "zone") if include_other else ("device_tracker",)
+    for state in (state for domain in domains for state in hass.states.async_all(domain)):
         lat = state.attributes.get("latitude")
         lon = state.attributes.get("longitude")
         if (
@@ -697,8 +704,9 @@ async def _ws_blitzortung_assign(
     tracker_state = hass.states.get(tracker_id)
     if (
         not isinstance(tracker_id, str)
-        or not valid_entity_id(tracker_id) or not tracker_id.startswith("device_tracker.")
-        or tracker_state is None or tracker_id not in _available_reference_trackers(hass)
+        or not valid_entity_id(tracker_id) or not tracker_id.startswith(("device_tracker.", "person.", "zone."))
+        or tracker_state is None or tracker_state.state in ("unknown", "unavailable")
+        or tracker_id not in _available_reference_trackers(hass, include_other=True)
     ):
         connection.send_error(msg["id"], "invalid_tracker", "Tracker not available with coordinates")
         return
@@ -717,7 +725,7 @@ async def _ws_blitzortung_assign(
         stable_counter = next((
             entity.id for entity in er.async_entries_for_config_entry(registry, entry_id)
             if entity.domain == "sensor" and entity.disabled_by is None
-            and str(getattr(entity, "unique_id", "")).endswith("-lightning_counter")
+            and str(getattr(entity, "unique_id", "")).endswith(("-lightning_counter", "-counter"))
         ), "")
     old_options = dict(own.entry.options)
     # First ensure foreign update works; never claim it persisted without a successful reload.
@@ -742,7 +750,7 @@ async def _ws_blitzortung_assign(
         stable_counter = next((
             entity.id for entity in er.async_entries_for_config_entry(registry, entry_id)
             if entity.domain == "sensor" and entity.disabled_by is None
-            and str(getattr(entity, "unique_id", "")).endswith("-lightning_counter")
+            and str(getattr(entity, "unique_id", "")).endswith(("-lightning_counter", "-counter"))
         ), "")
     current_bindings = old_options.get(CONF_BLITZORTUNG_COUNTER_BINDINGS, {})
     current_bindings = dict(current_bindings) if isinstance(current_bindings, dict) else {}

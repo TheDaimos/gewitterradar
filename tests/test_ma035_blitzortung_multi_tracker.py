@@ -174,6 +174,22 @@ class MultiTrackerTests(unittest.IsolatedAsyncioTestCase):
         return dict({"id":1,"entry_id":"remote","latitude":53.55,"longitude":10.01,
                      "label":"Hamburg","use_primary_name":False},**change)
 
+    async def test_person_zone_and_current_counter_keys(self):
+        for reference in ("person.chris", "zone.garden"):
+            hass=HA();conn=Connection()
+            hass.states.items[reference]=State(reference)
+            hass.registry.items[0].unique_id="remote-counter"
+            msg={"id":1,"entry_id":"remote","tracker_entity_id":reference,
+                 "expected_location_entity":"device_tracker.old","counter_entity_id":"","auto_counter":True}
+            await assign(hass,conn,msg)
+            self.assertTrue(conn.out["saved"])
+            self.assertEqual(hass.config_entries.remotes["remote"].data["location_entity"],reference)
+            self.assertEqual(resolve(hass)["counterEntityId"],"sensor.lightning_count")
+            hass.states.items[reference].state="unavailable"
+            msg["expected_location_entity"]=reference
+            await assign(hass,conn,msg)
+            self.assertEqual(conn.out["error"],"invalid_tracker")
+
     async def test_real_native_entity_created_and_ready(self):
         hass=HA();conn=Connection()
         await create(hass,conn,self.message())

@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {normalizeFilter,visibleTrackers,readTrackerFilter,FILTER_KEY} from '../frontend/modules/monitored-areas/tracker-filter.js';
+import {profileLabels} from '../frontend/modules/monitored-areas/profile-copy.js';
+assert.deepEqual(normalizeFilter(null),['blitzortung']);
+assert.deepEqual(normalizeFilter(['devices','persons','devices','bad']),['devices','persons']);
+assert.deepEqual(normalizeFilter([]),[]);
+const rows=[{entityId:'a',category:'blitzortung'},{entityId:'b',category:'devices'},{entityId:'b',category:'devices'}];
+assert.deepEqual(visibleTrackers(rows,['blitzortung']).map(r=>r.entityId),['a']);
+assert.deepEqual(visibleTrackers(rows,['blitzortung'],'b').map(r=>r.entityId),['a','b']);
+assert.deepEqual(visibleTrackers(rows,[],'b').map(r=>r.entityId),['b']);
+const stored=new Map([[FILTER_KEY,'["persons","places"]']]);
+assert.deepEqual(readTrackerFilter({_settingsVault:{getItem:k=>stored.get(k)}}),['persons','places']);
+const labels=profileLabels([{id:'user-secret',name:'Chris',profiles:[{id:'secret-a',name:'Familie'},{id:'secret-b',name:'Familie'},{id:'secret-c',name:''}]}]);
+assert.deepEqual(labels.map(p=>p.label),['Familie (Chris) · 1','Familie (Chris) · 2','Unbenanntes Profil (Chris)']);
+assert.ok(labels.every(p=>!p.label.includes('secret')));
+console.log('PASS MA-039 default/multi/empty filters, preserved hidden selection, profile persistence and readable duplicates');

@@ -242,6 +242,7 @@ MAP_MODE = choice("standard", "large", "fullscreen")
 BIT = choice("0", "1")
 MAP_VISIBILITY = choice("0", "1", "false", "true")
 JSON_SETTINGS = {
+    "gewitterradar:tracker-filter:v1": sequence(choice("blitzortung", "gewitterradar", "devices", "persons", "places", "other"), 6),
     "gewitterradar:legend-hub:v1": fields({
         "schema": choice(1), "icon": choice(1, 2),
         "direction": choice("dynamic", "left", "right", "up", "down", "horizontal", "vertical"),

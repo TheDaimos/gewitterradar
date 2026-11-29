@@ -44,6 +44,10 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
   };
   return Object.freeze({
     get mode(){return mode;},
+    async copyProfile(payload,commit=false){
+      return request(commit?'profile_copy_commit':'profile_copy_preview',payload,
+        commit?{request_id:crypto.randomUUID()}:{});
+    },
     // An arbitrary browser flag cannot declare the DB authoritative. The
     // backend must report db_active after a verified MA-020 finalization.
     async reconcileMode(){

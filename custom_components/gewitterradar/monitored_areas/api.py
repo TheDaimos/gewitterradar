@@ -21,6 +21,7 @@ from .storage.errors import StorageError
 
 PREFIX = "gewitterradar/monitored_areas/"
 OPS = (
+    "profile_copy_preview", "profile_copy_commit",
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
@@ -98,6 +99,10 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
     disappeared. Check on the worker in the same transaction as receipt reading.
     """
     payload = request.get("payload", {})
+    if op == "profile_copy_commit":
+        if is_admin is not True:
+            raise ApiError("forbidden")
+        return
     if ((op == "history_reset_commit" or
          (op == "links_remove" and payload.get("explicit_final") is True))
          and is_admin is not True):
@@ -144,6 +149,8 @@ class Api:
         self._repo = sql.Repositories(database)
         self._links = Links(self._repo, vault)
         self._protect = Protection(self._repo)
+        from .profile_copy import ProfileCopy
+        self._profile_copy = ProfileCopy()
         self._target_active = target_user_active
         self._migration = (MigrationPreview(self._repo,self._links,fetch_legacy_items)
                            if callable(fetch_legacy_items) else None)
@@ -210,6 +217,42 @@ class Api:
                 "migration_finalize":self._finalizer is not None}}
         profile=request.get("profile_id")
         await self._links.require_profile(actor_user_id,profile)
+        if op in {"profile_copy_preview", "profile_copy_commit"}:
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            payload = _payload(request, {"source_user_id", "source_profile_id", "target_user_id", "target_profile_id", "mode", "nonce", "explicit_final"})
+            required = {"source_user_id", "source_profile_id", "target_user_id", "target_profile_id", "mode"}
+            if set(payload) != required | ({"nonce", "explicit_final"} if op == "profile_copy_commit" else set()):
+                raise ApiError("invalid_request")
+            source = (payload["source_user_id"], payload["source_profile_id"])
+            target = (payload["target_user_id"], payload["target_profile_id"])
+            if source == target:
+                raise ApiError("target_is_source")
+            if payload["mode"] not in ("append", "replace"):
+                raise ApiError("invalid_request")
+            for user_id, profile_id in (source, target):
+                if not isinstance(user_id, str) or not 0 < len(user_id) <= 128:
+                    raise ApiError("invalid_request")
+                if self._target_active is None or await self._target_active(user_id) is not True:
+                    raise ApiError("profile_not_found")
+                await self._links.require_profile(user_id, profile_id)
+            def checked(c, commit=False):
+                if c.execute("SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1").fetchone() is None:
+                    raise ApiError("migration_pending")
+                if not commit:
+                    return self._profile_copy.preview(c, actor_user_id, profile, source, target, payload["mode"])
+                return self._profile_copy.commit(c, actor_user_id, profile, source, target, payload["mode"], payload["nonce"], payload["explicit_final"], ApiError)
+            if op == "profile_copy_preview":
+                return await self._repo._db.async_execute(checked, kind="read")
+            if not isinstance(payload["nonce"], str) or type(payload["explicit_final"]) is not bool:
+                raise ApiError("invalid_request")
+            guard = getattr(self._links._vault, "async_profile_transaction", None)
+            if not callable(guard):
+                raise ApiError("profile_not_found")
+            # Serialize against Vault deletion until SQL links and receipt commit.
+            # _write never calls Vault, so the lock order cannot recurse.
+            return await guard(((actor_user_id, profile), source, target),
+                               lambda: self._write(actor_user_id, op, request, lambda c: checked(c, True), is_admin=True))
         payload=_payload(request, {
             "location_id","link_id","name","lat","lon","monitor_enabled","paused",
             "record_enabled","mode","record_radius_m","alarm_radius_linked",

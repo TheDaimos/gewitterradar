@@ -10,8 +10,8 @@ class TestBlitzortungInventory(unittest.TestCase):
         entries=[E(domain="blitzortung",entry_id="bo-1",title="Hamburg",data={"secret":"X"}),
                  E(domain="sun",entry_id="sun-1",title="private"),
                  E(domain="blitzortung_org",entry_id="bo-2",title="Havanna")]
-        entities={"bo-1":[E(entity_id="sensor.hamburg_lightning_counter"),
-                          E(entity_id="sensor.hamburg_distance"),
+        entities={"bo-1":[E(entity_id="sensor.hamburg_lightning_counter",unique_id="bo-1-lightning_counter"),
+                          E(entity_id="sensor.hamburg_distance",unique_id="bo-1-lightning_distance"),
                           E(entity_id="device_tracker.hamburg")],
                   "bo-2":[E(entity_id="sensor.havanna_blitz"),
                           E(entity_id="sensor.bad-name!")]}

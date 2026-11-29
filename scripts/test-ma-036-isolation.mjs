@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 const base='bfd0aef81ca4d71e51aaa96a791c37988a098152';
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:20*1024*1024});
 const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=DELIVERY')
@@ -16,16 +17,29 @@ const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=
  .replace(/^export const FRAMELESS_CLOSE_STYLES=.*;\n/gm,'')
  .replace(/style\.textContent\+=FRAMELESS_CLOSE_STYLES;/g,'')
  .replace(/((?:export\s+)?const\s+MODULE_META\s*=\s*Object\.freeze\(\{[\s\S]*?\b["']?version["']?\s*:\s*["'])[^"']+(["'])/, '$1DELIVERY$2');
+// MA-039 authorized functionality is locked by reviewed normalized file hashes.
+// Compare the earlier body to the historical guard; never bless a newer HEAD as
+// an operator-approved reference. New behavior has separate SQLite/browser gates.
+const approved=JSON.parse(readFileSync(new URL('../tests/fixtures/ma039-reviewed-changes.json',import.meta.url),'utf8'));
+const hash=text=>createHash('sha256').update(normalize(text)).digest('hex');
+const reviewed=(path,current)=>{
+ const record=approved.files[path];if(!record)return current;
+ const prior=git('show',approved.baseline+':'+path);
+ assert.equal(hash(prior),record.before,path+' review baseline');
+ assert.equal(hash(current),record.after,path+' unreviewed change outside the MA-039 implementation');
+ return prior;
+};
 const files=git('ls-tree','-r','--name-only',base,'frontend/modules').trim().split('\n');
 let checked=0;
 for(const path of files){
  if(path.startsWith('frontend/modules/monitored-areas/'))continue;
- assert.equal(normalize(readFileSync(path,'utf8')),normalize(git('show',base+':'+path)),path+' independent behavior changed');
+ assert.equal(normalize(reviewed(path,readFileSync(path,'utf8'))),normalize(git('show',base+':'+path)),path+' independent behavior changed');
  checked++;
 }
 for(const dir of ['custom_components/gewitterradar/monitored_areas','custom_components/gewitterradar/settings_vault.py']){
  for(const path of git('ls-tree','-r','--name-only',base,dir).trim().split('\n')){
-  assert.equal(readFileSync(path,'utf8').replace(/\r\n/g,'\n'),git('show',base+':'+path).replace(/\r\n/g,'\n'),path+' persistence or permission contract changed');checked++;
+  assert.equal(reviewed(path,readFileSync(path,'utf8')).replace(/\r\n/g,'\n'),git('show',base+':'+path).replace(/\r\n/g,'\n'),path+' persistence or permission contract changed');checked++;
  }
 }
-console.log('PASS MA-036 isolation:',checked,'independent frontend/backend files identical after delivery identity normalization');
+for(const path of ['custom_components/gewitterradar/__init__.py','custom_components/gewitterradar/vault_schema.py'])reviewed(path,readFileSync(path,'utf8'));
+console.log('PASS MA-036/039 isolation:',checked,'independent frontend/backend files identical after delivery identity normalization');

@@ -1,7 +1,7 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41438r1';
-import {createLocationPort} from '../monitored-areas/location-port.js?v=41435r1';
-import {openLocationManager} from '../monitored-areas/location-manager.js?v=41438r1';
-import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41438r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41439r1';
+import {createLocationPort} from '../monitored-areas/location-port.js?v=41439r1';
+import {openLocationManager} from '../monitored-areas/location-manager.js?v=41439r1';
+import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41439r1';
 import { defineModule } from "../core/runtime.js?v=41132r1";
 // One menu tree drives both presentations. Existing controls remain single DOM instances.
 export const SETTINGS_MENU_TREE=Object.freeze([
@@ -21,7 +21,7 @@ export const SETTINGS_MENU_TREE=Object.freeze([
 ].map(Object.freeze));
 export const MODULE_META=Object.freeze({
   "id": "ui.controls",
-  "version": "1.1.99",
+  "version": "1.1.100",
   "group": "Oberfläche",
   "function": "Bedienbindungen",
   "subfunctions": [
@@ -1787,7 +1787,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               };
               const guarded=async (operation,...args)=>{
                 const port=await ensurePort();
-                if(!admin||!['listShareTargets','listAdminPlaces','adminGrant'].includes(operation)){
+                if(!admin||!['listShareTargets','listAdminPlaces','adminGrant','copyProfile'].includes(operation)){
                   if(port.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
                 }
                 if(typeof port[operation]!=='function')throw new Error('MA_LINK_UNAVAILABLE');
@@ -1795,7 +1795,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
                 return response;
               };
-              const module=await import('../monitored-areas/profile-sharing.js?v=41438r1');
+              const module=await import('../monitored-areas/profile-sharing.js?v=41439r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return module.openProfileSharing(this,{
                 mode:profileMode,places,initialLocationIds,admin,
@@ -1804,6 +1804,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 listAdminPlaces:(query,cursor)=>guarded('listAdminPlaces',query,cursor),
                 adminGrant:(id,user,profile,revision,requestId)=>
                   guarded('adminGrant',id,user,profile,revision,requestId),
+                copyProfile:(payload,commit)=>guarded('copyProfile',payload,commit),
                 listShareTargets:userId=>guarded('listShareTargets',userId),
                 listLinks:id=>guarded('listLinks',id),
                 getPreferences:id=>guarded('getPreferences',id),
@@ -1827,7 +1828,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               // occluded by an MA dialog or its fullscreen host on mobile.
               // Present those *real* provider results in the MA window layer.
               const inspector=this.shadow.getElementById('weather-temperature-point');
-              const popup=await import('../monitored-areas/geopoint-window.js?v=41438r1');
+              const popup=await import('../monitored-areas/geopoint-window.js?v=41439r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const dialog=popup.openGeoPointWindow(this,{
                 source:inspector,verifyContext:sameProfile
@@ -1878,7 +1879,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               if (!sameProfile()) throw new Error('MA_PROFILE_CHANGED');
               const port=await v407MonitoredAreasPort();
               if (port?.mode!=='migration_pending') throw new Error('MA_MODE_CHANGED');
-              const module=await import('../monitored-areas/migration-wizard.js?v=41438r1');
+              const module=await import('../monitored-areas/migration-wizard.js?v=41439r1');
               if (!sameProfile()) throw new Error('MA_PROFILE_CHANGED');
               await module.openMigrationWizard(this);
             } : undefined,
@@ -2003,7 +2004,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
           await v407LoadSavedPlaces({force:true});
           if(!same())throw Error('MA_PROFILE_CHANGED');
           const entries=[...(this._v407SavedPlaces||[])];
-          const module=await import('../monitored-areas/tracker-settings.js?v=41438r1');
+          const module=await import('../monitored-areas/tracker-settings.js?v=41439r1');
           if(!same())throw Error('MA_PROFILE_CHANGED');
           module.openTrackerSettings(this,{
             locations:entries,

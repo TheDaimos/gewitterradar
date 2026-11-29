@@ -14,6 +14,10 @@ on:
       - 'tests/test_ma036_behavior.mjs'
       - 'tests/test_ma037_header_close.mjs'
       - 'tests/test_ma038_frameless_close.mjs'
+      - 'tests/test_ma039_filters_profiles.mjs'
+      - 'tests/fixtures/ma039-reviewed-changes.json'
+      - 'scripts/test-ma-039.py'
+      - 'custom_components/gewitterradar/tracker_catalog.py'
       - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'
       - 'docs/GR_4148_MA_ANDROID_UUID_HOTFIX_2026-11-27.md'
       - 'frontend/version.js'
@@ -99,8 +103,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA038-Chromium-evidence-${{ github.sha }}
-          path: .task41438/browser/
+          name: MA039-Chromium-evidence-${{ github.sha }}
+          path: .task41439/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -173,6 +177,7 @@ jobs:
           python -m unittest discover -s tests -p test_ma_v4146_optin_contract.py -v
       - name: Frontend source and MA module regressions
         run: |
+          python scripts/test-ma-039.py
           node scripts/test-ma-036-isolation.mjs
           node --check frontend/modules/monitored-areas/index.js
           node --check frontend/modules/monitored-areas/migration-wizard.js
@@ -202,6 +207,7 @@ jobs:
           node tests/test_ma036_behavior.mjs
           node tests/test_ma037_header_close.mjs
           node tests/test_ma038_frameless_close.mjs
+          node tests/test_ma039_filters_profiles.mjs
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           python tests/test_ma035_blitzortung_multi_tracker.py
           python -m py_compile custom_components/gewitterradar/device_tracker.py
@@ -259,14 +265,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.38"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.39"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41438" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41438" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41439" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41439" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.38-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41438/
+          name: GR-V4.14.39-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41439/
           if-no-files-found: error
           retention-days: 30

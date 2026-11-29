@@ -61,6 +61,59 @@ def patch(profile, key, value):
                    changes={key: {"before": before, "after": json.dumps(value)}})
 
 
+async def test_sql_profile_transaction_serializes_profile_deletion_and_rechecks_identity():
+    links = set()
+    async def count(user, profile):
+        return int((user, profile) in links)
+    vault = SettingsVault(FakeDisk(), profile_link_count=count)
+    source = await create(vault, user="alice")
+    await create(vault, user="bob")
+    target = await create(vault, user="bob")
+    entered, release = asyncio.Event(), asyncio.Event()
+    async def sql_commit():
+        entered.set()
+        await release.wait()
+        links.add(("bob", target["id"]))
+        return "committed"
+    copy = asyncio.create_task(vault.async_profile_transaction(
+        (("alice", source["id"]), ("bob", target["id"]), ("alice", source["id"])), sql_commit))
+    await entered.wait()
+    delete = asyncio.create_task(vault.dispatch("bob", "delete", request(
+        profileId=target["id"], revision=target["revision"], name=target["name"], explicit=True)))
+    await asyncio.sleep(0)
+    assert not delete.done()
+    release.set()
+    assert await copy == "committed"
+    with pytest.raises(VaultError, match="linked to SQLite locations"):
+        await delete
+    links.clear()
+    await vault.dispatch("bob", "delete", request(
+        profileId=target["id"], revision=target["revision"], name=target["name"], explicit=True))
+    ran = False
+    async def forbidden_sql():
+        nonlocal ran
+        ran = True
+    with pytest.raises(VaultError, match="Profile not found"):
+        await vault.async_profile_transaction((("bob", target["id"]),), forbidden_sql)
+    assert not ran
+
+
+async def test_tracker_filter_persists_only_in_selected_profile():
+    disk = FakeDisk()
+    vault = SettingsVault(disk)
+    first = await create(vault)
+    other = await create(vault)
+    key = "gewitterradar:tracker-filter:v1"
+    await vault.dispatch("user-1", "patch", patch(first, key, ["persons", "places"]))
+    restarted = SettingsVault(disk)
+    saved = await restarted.dispatch("user-1", "get", {"profileId": first["id"]})
+    untouched = await restarted.dispatch("user-1", "get", {"profileId": other["id"]})
+    assert saved["profile"]["settings"][key] == ["persons", "places"]
+    assert key not in untouched["profile"]["settings"]
+    with pytest.raises(VaultError):
+        await restarted.dispatch("user-1", "patch", patch(saved["profile"], key, ["unknown-provider"]))
+
+
 async def test_profile_delete_requires_empty_sqlite_links_and_explicit_confirmation():
     links = set()
 

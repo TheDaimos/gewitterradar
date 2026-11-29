@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41438','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41439','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -13,9 +13,9 @@ const roundClose=async locator=>{
  const check=async state=>{
   const style=await button.evaluate(b=>{
    const s=getComputedStyle(b);return {border:s.borderTopWidth,outline:s.outlineStyle,
-    shadow:s.boxShadow,background:s.backgroundColor,image:s.backgroundImage};
+    radius:s.borderRadius,shadow:s.boxShadow,background:s.backgroundColor,image:s.backgroundImage};
   });
-  assert.deepEqual(style,{border:'0px',outline:'none',shadow:'none',background:'rgba(0, 0, 0, 0)',image:'none'},'frameless close: '+state);
+  assert.equal(style.border,'0px');assert.equal(style.outline,'none');assert.equal(style.radius,'50%');assert.match(style.shadow,/inset/);assert.equal(style.background,'rgba(0, 0, 0, 0)');assert.equal(style.image,'none');
  };
  try{
   await check('initial');
@@ -54,7 +54,7 @@ const server=http.createServer((req,res)=>{
  browser=await chromium.launch({headless:true});
  const evidence=[];
  for(const viewport of [{width:1440,height:1000},{width:1024,height:768},{width:390,height:844},{width:740,height:360}]){
-  const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage();
+  const context=await browser.newContext({viewport,reducedMotion:'reduce',hasTouch:viewport.width<800}),page=await context.newPage();
   page.setDefaultTimeout(12000);
   console.log('Checking viewport',viewport.width,viewport.height);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -213,16 +213,78 @@ const server=http.createServer((req,res)=>{
    f.openSource=type=>SourceFixture.prototype._weatherEngineOpenSourceDialog.call(f.owner,type);
   });
   assert.equal(await page.evaluate(()=>f.sharedCloseWidth),1254);
+  await page.evaluate(()=>{
+   const storage=new Map();f.owner._settingsVault.getItem=k=>storage.get(k);f.owner._settingsVault.setItem=(k,v)=>storage.set(k,v);
+   f.owner._hass={user:{id:'alice',is_admin:true},connection:{connected:true},states:{
+    'device_tracker.home':{state:'home',attributes:{friendly_name:'Zuhause'}},
+    'device_tracker.phone':{state:'home',attributes:{friendly_name:'Telefon'}}}};
+   f.owner._blitzortungSourceSnapshot=()=>({installed:true,entries:[{entryId:'source-a',name:'Zuhause',configType:'entity',locationEntity:'device_tracker.home',sensors:[]},{entryId:'source-b',name:'Garten',configType:'coordinates',coordinates:{latitude:0,longitude:0},sensors:[]}],trackerCandidates:['device_tracker.home','device_tracker.phone'],selectedSourceEntryId:'source-a',trackerCatalog:{candidates:[
+    {entityId:'device_tracker.home',name:'Zuhause',label:'Zuhause · Blitzortung',category:'blitzortung',available:true,selectable:true},
+    {entityId:'device_tracker.phone',name:'Telefon',label:'Telefon · Mobilgerät',category:'devices',available:true,selectable:true}
+   ]}});
+  });
   for(const type of ['blitzortung','weatherRouter']){
    await page.evaluate(type=>f.openSource(type),type);
    const source=page.locator('#gr-weather-source-popup');await source.waitFor();
    await roundClose(source.locator('.close img'));
+   if(type==='blitzortung'){
+    const picker=source.locator('select').nth(1);
+    assert.equal(await picker.locator('option').count(),2);
+    const filter=source.getByRole('button',{name:'Tracker-Filter öffnen'});if(viewport.width<800)await filter.tap();else await filter.click();
+    const modal=page.getByRole('dialog',{name:'Tracker-Filter',exact:true});await modal.waitFor();
+    assert.equal(await modal.getByRole('checkbox').first().isChecked(),true);
+    assert.equal(await modal.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(n.getRootNode().elementFromPoint(r.x+r.width/2,r.y+20));}),true,'filter is hit-testable above parent');
+    const titleBox=await modal.locator('header strong').boundingBox(),backBox=await modal.getByRole('button',{name:'Zurück',exact:true}).boundingBox();assert.ok(backBox.y>=titleBox.y+titleBox.height);
+    await roundClose(modal.locator('.gr-ma-topic-close img'));
+    await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-tracker-filter.png')});
+    assert.equal(await modal.getByRole('checkbox').nth(2).isChecked(),false);
+    await modal.getByRole('checkbox').nth(2).check();
+    await modal.getByRole('button',{name:'Filterauswahl übernehmen'}).click();
+    await modal.waitFor({state:'detached'});assert.equal(await filter.evaluate(e=>e.getRootNode().activeElement===e),true);
+    assert.equal(await picker.locator('option').count(),3);
+    await picker.selectOption('device_tracker.phone');
+    await filter.click();assert.equal(await modal.getByRole('checkbox').nth(2).isChecked(),true);await modal.getByRole('button',{name:'Standard wiederherstellen'}).click();
+    await modal.getByRole('button',{name:'Filterauswahl übernehmen'}).click();
+    assert.equal(await picker.inputValue(),'device_tracker.phone');
+    assert.match(await picker.locator('option:checked').innerText(),/ausgewählt \(ausgefiltert\)/);
+    await filter.click();await page.keyboard.press('Escape');await modal.waitFor({state:'detached'});
+    assert.equal(await source.isVisible(),true);
+    await filter.click();await modal.getByRole('button',{name:'Zurück',exact:true}).click();await modal.waitFor({state:'detached'});
+    await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-tracker-filter-return.png')});
+   }
    const title=await source.locator('.head strong').boundingBox(),back=await source.locator('.gr-source-back').boundingBox();
    assert.ok(back.y>=title.y+title.height-1,'Source Back must be below title');
    await page.keyboard.press('Tab');await source.locator('.close').focus();
    await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-'+type+'.png')});
    await page.keyboard.press('Escape');await source.waitFor({state:'detached'});
   }
+
+  await page.evaluate(async()=>{
+   const {openProfileCopy}=await import('/frontend/modules/monitored-areas/profile-copy.js');
+   f.copyCalls=[];
+   await openProfileCopy(f.owner,{anchor:f.owner.shadow.querySelector('.gr-ma-close'),valid:()=>true,
+    listShareTargets:async id=>id?[{id:id==='alice'?'profile-a':'profile-b',name:'Familie'}]:[{id:'alice',name:'Chris'},{id:'bob',name:'Alex'}],
+    copyProfile:async(data,commit)=>{f.copyCalls.push({data,commit});return commit?{added:1,removed:data.mode==='replace'?1:0}:{nonce:'preview',add:[{name:'Zuhause'}],remove:data.mode==='replace'?[{name:'Garten'}]:[],blocked:[]};}
+   });
+  });
+  const copy=page.getByRole('dialog',{name:'Berechtigungen kopieren',exact:true});
+  assert.equal(await copy.locator('select').count(),2);
+  await copy.locator('select').last().selectOption('0');assert.equal(await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).isDisabled(),true);
+  await copy.locator('select').last().selectOption('1');
+  assert.match(await copy.locator('select').first().innerText(),/Familie \(Chris\)/);
+  await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).click();
+  await copy.getByRole('button',{name:'Berechtigungen ergänzen',exact:true}).click();
+  await page.waitForFunction(()=>f.copyCalls.some(c=>c.commit));
+  assert.equal(await page.evaluate(()=>f.copyCalls.at(-1).data.mode),'append');
+  await copy.locator('summary').click();await copy.getByRole('checkbox').first().check();
+  await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).click();
+  assert.equal(await copy.getByRole('button',{name:'Berechtigungen ersetzen',exact:true}).isDisabled(),true);
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-copy-preview.png')});
+  await copy.getByRole('checkbox').last().check();
+  await copy.getByRole('button',{name:'Berechtigungen ersetzen',exact:true}).click();
+  await page.waitForFunction(()=>f.copyCalls.some(c=>c.commit&&c.data.mode==='replace'&&c.data.explicit_final));
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-copy.png')});
+  await page.keyboard.press('Escape');await copy.waitFor({state:'detached'});
   await filter.fill('gibt es nicht');assert.equal(await panel.locator('.gr-ma-row').count(),0);
   assert.match(await panel.innerText(),/Keine passenden Standorte/);
   await filter.fill('179');assert.equal(await panel.locator('.gr-ma-row').count(),1);
@@ -233,6 +295,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036/037/038 Chromium: four viewports; frameless initial/focus/hover/pointer-down/pressed close controls; stacked headers, both sources and location workflows; mocked HA/Vault');
+ console.log('PASS MA-036/037/038/039 Chromium: four viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

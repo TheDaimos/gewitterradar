@@ -1,7 +1,8 @@
+import {openTrackerFilter,readTrackerFilter,visibleTrackers} from '../monitored-areas/tracker-filter.js?v=41439r1';
 import {buildRasterMosaicV2Request} from './p7-010/raster-mosaic-consumer.js?v=411229r1';
 import {validateRasterMosaicV2} from './p7-010/raster-mosaic-contract.js?v=411229r1';
 import { defineModule } from '../core/runtime.js?v=41109r1';
-export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.28',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
+export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.29',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
 /* WeatherRouter Consumer V1 – independent, read-only adapter.
  * No provider binding, no internal WeatherRouter import, no implicit HA/home location.
  * WeatherRouter is optional; this client never touches the existing Blitzortung pipeline.
@@ -1227,9 +1228,10 @@ _weatherEngineDiagnosticPayload(){
       @media(max-width:450px){#gr-weather-source-popup .facts{grid-template-columns:94px minmax(0,1fr)}}
 
 /* GR-038 CLOSE START */
-:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}
+:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px #d6b56c70!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}
 :is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}
 :is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action="close"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}
+:is(button.settings-close-premium,button.gr-premium-action[data-premium-action="close"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}
 /* GR-038 CLOSE END */
     `;
     overlay.addEventListener('click',event=>{
@@ -1305,19 +1307,27 @@ _weatherEngineDiagnosticPayload(){
         const counter=snapshot.counter||{};
         writeFacts([[t.ha,haStatus],[t.integration,installed],
           [t.entries,Array.isArray(snapshot.entries)?snapshot.entries.length:t.unknown],
-          [t.counter,[counter.entityId,counter.state].filter(Boolean).join(' · ')||t.unknown],
+          [t.counter,[this._hass?.states?.[counter.entityId]?.attributes?.friendly_name,counter.state].filter(Boolean).join(' · ')||t.unknown],
           [t.checked,summary?.checkedAt||snapshot.checkedAt||t.unknown]]);
         extra.replaceChildren();
-        const entries=(snapshot.entries||[]).filter(row=>['entity','coordinates'].includes(row.configType)&&typeof row.entryId==='string');
-        const eligible=(snapshot.trackerCandidates||[]).filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
+        const entries=(snapshot.entries||[]).filter(row=>typeof row.entryId==='string');
+        const eligible=(snapshot.trackerCandidates||[]).filter(id=>/^(device_tracker|person|zone)\.[a-z0-9_]+$/.test(id));
         const ids=[...new Set(eligible)];
         if(!entries.length){
           extra.append(node('p',t.noSources));
+          const setup=node('a','Blitzortung in Home Assistant einrichten');setup.href='/config/integrations';setup.target='_blank';setup.rel='noopener';setup.style.color='#edce8c';
+          const filter=node('button','Filter · erweiterte Suche');filter.type='button';
+          const results=node('p');results.setAttribute('role','status');
+          const show=()=>{const rows=visibleTrackers(snapshot.trackerCatalog?.candidates||[],readTrackerFilter(this));results.textContent=rows.length?rows.map(r=>r.label||r.name).join(' · '):'Keine passenden Standortreferenzen. Filter erweitern oder eine Blitzortung-Location in Home Assistant einrichten.';};
+          const user=this._hass?.user?.id,profile=this._settingsVault?.profile?.id;
+          filter.onclick=()=>openTrackerFilter(this,{anchor:filter,onApply:show,valid:()=>overlay.isConnected&&this._hass?.user?.id===user&&this._settingsVault?.profile?.id===profile});
+          extra.append(setup,filter,results);show();
         }else{
           const sourceLabel=node('label',t.location),sourcePicker=node('select');
           for(const entry of entries){
             const modeLabel=entry.configType==='coordinates'?' · GPS':'';
-            const option=node('option',entry.name+' · '+(entry.locationEntity||t.unknown)+modeLabel);
+            const duplicate=entries.filter(e=>e.name===entry.name).length>1;
+            const option=node('option',(entry.name||'Unbenannte Blitzortung-Location')+modeLabel+(duplicate?' · '+(entries.indexOf(entry)+1):''));
             option.value=entry.entryId;sourcePicker.append(option);
           }
           sourcePicker.value=entries.some(e=>e.entryId===snapshot.selectedSourceEntryId)
@@ -1325,8 +1335,31 @@ _weatherEngineDiagnosticPayload(){
           sourceLabel.append(sourcePicker);
           const trackerLabel=node('label',t.select),trackerPicker=node('select');
           const unset=node('option',t.noTrackers);unset.value='';trackerPicker.append(unset);
-          for(const id of ids){const option=node('option',id);option.value=id;trackerPicker.append(option);}
-          trackerLabel.append(trackerPicker);
+          let categories=readTrackerFilter(this);
+          const catalog=snapshot.trackerCatalog?.candidates||[];
+          const friendly=id=>this._hass?.states?.[id]?.attributes?.friendly_name||'Gespeicherte Standortreferenz';
+          const fillTrackers=saved=>{
+            trackerPicker.replaceChildren(unset);
+            const known=catalog.some(r=>r.entityId===saved);
+            const rows=known||!saved?catalog:[...catalog,{entityId:saved,label:friendly(saved),category:'other',selectable:/^(device_tracker|person|zone)\./.test(saved),available:!!this._hass?.states?.[saved]}];
+            for(const row of visibleTrackers(rows,categories,saved)){
+              const suffix=(row.entityId===saved&&!categories.includes(row.category)?(saved===(currentEntry()?.locationEntity||currentEntry()?.managedTrackerEntityId)?' · gespeichert (ausgefiltert)':' · ausgewählt (ausgefiltert)'):'')+(row.available?'':' · nicht verfügbar');
+              const option=node('option',(row.label||row.name||friendly(row.entityId))+suffix);
+              option.value=row.entityId;option.disabled=row.selectable===false;trackerPicker.append(option);
+            }
+            trackerPicker.value=saved||'';
+          };
+          const filterButton=node('button','Filter');filterButton.type='button';filterButton.setAttribute('aria-label','Tracker-Filter öffnen');
+          filterButton.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M8 3v6M16 9v6M10 15v6"/></svg> Filter';
+          const filterHint=node('p');filterHint.className='gr-source-filter-hint';
+          const filterValid=()=>overlay.isConnected&&this._hass?.user?.id===userId&&this._settingsVault?.profile?.id===filterProfile;
+          const filterProfile=this._settingsVault?.profile?.id;
+          filterButton.onclick=()=>openTrackerFilter(this,{anchor:filterButton,valid:filterValid,onApply:next=>{categories=next;fillTrackers(trackerPicker.value);updateFilterHint();stateRow();}});
+          const updateFilterHint=()=>{filterHint.textContent=!catalog.some(r=>r.category==='blitzortung')?'Keine Blitzortung-Standortgeräte gefunden. Locations mit festen Koordinaten oder Personen-/Ortsreferenz bleiben oben auswählbar. Mit Filter weitere Quellen suchen oder unten ein Standortgerät einrichten.':!visibleTrackers(catalog,categories).length?'Keine Treffer. Filter erweitern; gespeicherte Zuordnungen bleiben erhalten.':'Filter betrifft nur die Auswahl. Der Blitzempfang bleibt unverändert.';};
+          updateFilterHint();
+          const trackerRow=node('div');trackerRow.style.cssText='display:flex;gap:8px;align-items:center;min-width:0';
+          trackerPicker.style.cssText='flex:1;min-width:0;width:0';filterButton.style.cssText='flex:0 0 auto;display:flex;align-items:center;gap:6px;white-space:nowrap';
+          trackerRow.append(trackerPicker,filterButton);trackerLabel.append(trackerRow);
           const counterLabel=node('label',t.counterChoice),counterPicker=node('select');
           counterLabel.append(counterPicker);
           const selected=node('p');selected.className='gr-source-tracker-state';
@@ -1359,23 +1392,21 @@ _weatherEngineDiagnosticPayload(){
             const entry=currentEntry(),chosen=trackerPicker.value;
             const current=this._hass?.states?.[chosen];
             const matched=entry?.locationEntity===chosen;
-            const valid=!!current&&ids.includes(chosen);
+            const valid=!!current&&!['unknown','unavailable'].includes(current.state)&&ids.includes(chosen);
             selected.dataset.level=matched&&valid?'ok':valid?'warning':'error';
-            selected.textContent=t.trackerState+': '+(chosen||t.missing)+' · '+
+            selected.textContent=t.trackerState+': '+(chosen?friendly(chosen):t.missing)+' · '+
               (current?.state||t.unknown)+(matched&&valid?' · '+t.yes:' · '+t.no);
             save.disabled=!isAdmin||!valid;
           };
           const renderEntry=()=>{
             const entry=currentEntry();
             if(!entry)return;
-            trackerPicker.value=ids.includes(entry.locationEntity)?entry.locationEntity:
-              ids.includes(entry.managedTrackerEntityId)?entry.managedTrackerEntityId:
-              ids.includes(snapshot.referenceTrackers?.[0])?snapshot.referenceTrackers[0]:'';
+            fillTrackers(entry.locationEntity||entry.managedTrackerEntityId||'');
             counterPicker.replaceChildren();
             const auto=node('option','—');auto.value='';counterPicker.append(auto);
             const sensors=(entry.sensors||[]).filter(s=>/^sensor\.[a-z0-9_]+$/.test(s.entityId)&&!s.disabled);
-            for(const sensor of sensors){
-              const option=node('option',sensor.entityId+(sensor.available?'':' · unavailable'));
+            for(const [sensorIndex,sensor] of sensors.entries()){
+              const option=node('option',(sensor.name||this._hass?.states?.[sensor.entityId]?.attributes?.friendly_name||'Blitzortung-Sensor')+(sensors.length>1?' · '+(sensorIndex+1):'')+(sensor.available?'':' · nicht verfügbar'));
               option.value=sensor.entityId;counterPicker.append(option);
             }
             counterPicker.value=effectiveCounter(entry)?.entityId||'';
@@ -1429,7 +1460,7 @@ _weatherEngineDiagnosticPayload(){
               .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,39)||'location';
             const primary=ids.length===0;
             const proposed=primary?'device_tracker.gewitterradar':'device_tracker.gewitterradar_'+slug;
-            const message=t.confirmCreate.replace('{tracker}',proposed)+
+            const message=t.confirmCreate.replace('{tracker}',name)+
               (entry.configType==='coordinates'?' '+t.convertMode:'');
             if(!await confirmPremium(t.createTitle,message))return;
             create.disabled=true;createNotice.textContent=t.checking;
@@ -1441,7 +1472,7 @@ _weatherEngineDiagnosticPayload(){
               });
               if(!creation?.created&&!creation?.alreadyExists)throw Error(t.error);
               if(!creation?.ready||!creation.entityId){
-                createNotice.textContent=t.createPending+' · '+(creation.entityId||proposed);
+                createNotice.textContent=t.createPending;
                 return;
               }
               const mapped=await this._hass.callWS({
@@ -1457,12 +1488,13 @@ _weatherEngineDiagnosticPayload(){
               await this._blitzortungEnsureBinding?.({force:true});
               await this._refreshBlitzortungSources?.();
               if(!overlay.isConnected)return;
-              render();state.textContent=t.createSuccess+' · '+creation.entityId;
+              render();state.textContent=t.createSuccess+' · '+name;
             }catch(error){
               if(overlay.isConnected)createNotice.textContent=t.error+' · '+String(error?.message||error);
             }finally{if(create.isConnected)create.disabled=false;}
           });
-          extra.append(sourceLabel,trackerLabel,counterLabel,selected,save,createFields,node('p',t.preview));
+          const technical=node('details'),technicalTitle=node('summary','Technische Details');technical.append(technicalTitle,node('p',JSON.stringify({entry:currentEntry()?.entryId,tracker:currentEntry()?.locationEntity,counter:counterPicker.value})));
+          extra.append(sourceLabel,trackerLabel,filterHint,counterLabel,selected,save,createFields,node('p',t.preview),technical);
           if(!isAdmin)extra.append(node('p',t.pending));
         }
       }else{

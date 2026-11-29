@@ -48,6 +48,7 @@ export async function expectedPayload(){
   if(Number(patch)>=224)support.push('modules/ui/presentation-locales.js');
   if(Number(patch)>=227)support.push('modules/weather/p7-010/dwd-frame-mask.js');
   if(series==='414')support.push('modules/monitored-areas/migration-wizard.js','modules/monitored-areas/location-port.js',...(Number(releasePatch)>=5?['modules/monitored-areas/location-manager.js']:[]),...(Number(releasePatch)>=21?['modules/monitored-areas/profile-sharing.js']:[]),...(Number(releasePatch)>=23?['modules/monitored-areas/tracker-settings.js']:[]),...(Number(releasePatch)>=24?['modules/monitored-areas/location-overview.js','modules/monitored-areas/location-create.js']:[]),...(Number(releasePatch)>=26?['modules/monitored-areas/geopoint-window.js']:[]));
+  if(series==='414'&&Number(releasePatch)>=39)support.push('modules/monitored-areas/premium-dialog.js','modules/monitored-areas/profile-copy.js','modules/monitored-areas/tracker-filter.js');
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('V4.11.165 module inventory mismatch');
   const runtimeVersions=new Map(runtime.modules.map(item=>[item.id,item.version]));

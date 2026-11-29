@@ -1,0 +1,33 @@
+{
+  "head": "883022d960c28f5d9ac9fffca9a791fbc88aadc2",
+  "files": {
+    "custom_components/gewitterradar/__init__.py": "b20b2ec7f836d3b5280f252ce25c71eac0e86d8885687ea907dd27ccfb7bc6ba",
+    "custom_components/gewitterradar/monitored_areas/api.py": "53b20ff3a6da2b8596381eaa871890092071ee4643665ac0ebe891adabafac5e",
+    "custom_components/gewitterradar/monitored_areas/blitzortung_inventory.py": "acd2a69706b859c2199e5bf79eb9fe716bd7025a1562e144f88681063a41a2c2",
+    "custom_components/gewitterradar/vault_schema.py": "adcbb0a29780a6d65ec64f7b296a108c758029ca54d5919e8d9d54aaecab1575",
+    "frontend/modules/monitored-areas/geopoint-window.js": "066bceeebb7f0339034078c51a0ccdb71a7b848c7c9110a283864494830c4971",
+    "frontend/modules/monitored-areas/index.js": "36b2ee4a488d32f18ad6e7cc48604e874941602612eb78f0c9bcd682b1a4d8a6",
+    "frontend/modules/monitored-areas/location-create.js": "bde5f5b055469e01cf1dbd78fe85b01114b281d814878f0df34f2c9d4f4b57a5",
+    "frontend/modules/monitored-areas/location-manager.js": "db80ce0d58bbe8924c4d10942becd5f49e59b7d6e67d2c68d2faf1f02a86ce3d",
+    "frontend/modules/monitored-areas/location-overview.js": "20ea69e3bfbb33b1923c9e5e3fcfe370ce0a737f41b679bbc4560b0bbab35c62",
+    "frontend/modules/monitored-areas/location-port.js": "acde5d679b8d141c928d327a64d4e89e9121529816d91586485adc23fb0dd7e0",
+    "frontend/modules/monitored-areas/migration-wizard.js": "10e880199bfd8bfadb1e4a2d5e921ef0b02e6e9141c21a46802f9defb4389a12",
+    "frontend/modules/monitored-areas/profile-sharing.js": "5e2a247b4029511a716a81a6570760efb48acf2ffaf51ea36d8838208bcd90bb",
+    "frontend/modules/monitored-areas/tracker-settings.js": "b35e715e3e85e61b8727d63e2caf7384aeb09158ba762bb95f3b1b93825a4927",
+    "frontend/modules/sources/blitzortung.js": "60cbf365251e4d3a5d3f20462ef43c9894efaf5e74efef96ba3dde42a8b5884e",
+    "frontend/modules/ui/controls.js": "63cba63329a8f90191e55a1ae2f5cee4d03b2a7772484bf0595f5544787fa241",
+    "frontend/modules/ui/skeleton.js": "0f155f0818db3a5af18a349bb2c0b044023208b860711c36dc0db3862523f6ee",
+    "frontend/modules/weather/consumer-client.js": "7789c6c0098937cdb27f57290d256be40b266b5cbd3985935540f2a1d25967af",
+    "frontend/modules/weather/premium-ui.js": "388262e80f13b2a529063d8b7e29b8f3a4c2645bb3032195c5cf3db229528785",
+    "scripts/test-ma-036-browser.cjs": "42fefa00c82cc830b4aa5b9c218342756154a92480a4988d4588a739a5ca9c36",
+    "tests/test_ma022_profile_sharing.mjs": "ae71804a679ff1e0c53468177e939f2b6ac2b7782f88ce37a9e57d633c0cba1b",
+    "tests/test_ma038_frameless_close.mjs": "1df49fad5a0b207cc802fbe3cdd461cc4ea81e4f661404d678178fef98aa5ee2",
+    "custom_components/gewitterradar/monitored_areas/profile_copy.py": "41d4bac4f5782e5c54566d14f904b50a7764cf2f17aa8a4e662170aa996c14c6",
+    "custom_components/gewitterradar/tracker_catalog.py": "40568e042b2e6d0986a181b03dba948745ed59b3d0e364103b1deaf241c66e68",
+    "frontend/modules/monitored-areas/premium-dialog.js": "a245e0538e90c186b915a59ab7bc67045f1ef21ede10a0339726033e096ac69a",
+    "frontend/modules/monitored-areas/profile-copy.js": "6083e1ea7918b7aef9f43827749e51153cfb2fcbcbe745cd3f5217ed2ba296ad",
+    "frontend/modules/monitored-areas/tracker-filter.js": "93dd7e87433dece8abf082d7b65081bc060fa0d66a8eaa5e8a3ff3114c28685e",
+    "scripts/test-ma-039.py": "f4d939d78958c4b1f54ed042e935df3bbed6a2b62c9eb8b7f1837eb3a08de599",
+    "tests/test_ma039_filters_profiles.mjs": "5054ceeacd0975f9c5c93ec02481afb9974dd29b3e21fe2cdb8c1e21434b1f85"
+  }
+}

@@ -1,3 +1,4 @@
+import {openProfileCopy} from './profile-copy.js?v=41439r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -20,7 +21,7 @@ const LANG={
  pending:"SQLite noch nicht aktiviert – keine Freigabe und keine Übertragung möglich.",
  filter:"Standorte suchen",selectVisible:"Sichtbare auswählen",clear:"Auswahl aufheben",
  selected:"ausgewählt",none:"Keine passenden Standorte",active:"Aktiv",archived:"Archiviert",
- targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",
+ targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Profilverzeichnis nicht verfügbar. Verbindung prüfen; manuelle Zuordnung unter Technische Details.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",
  myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",
  targetInfo:"Administratoren können Benutzer und ihre aktiven Vault-Profile auswählen. Ohne Verzeichniszugriff sind manuelle IDs erforderlich.",
  adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",adminPending:"SQL-Import noch nicht vollständig finalisiert: nur Vorschau, keine Freigabe. Bitte MA-020 abschließen.",
@@ -80,7 +81,7 @@ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==null&&
 const button=(txt,fn)=>{const n=el("button",txt,"gr-ma022-button");n.type="button";n.addEventListener("click",fn);return n};
 const message=(err,t)=>{const code=String(err?.code||err?.message||err);return /profile_not_found|MA_INVALID_TARGET|target_is_source/.test(code)?t.profileError:/revision_conflict/.test(code)?t.conflict:t.failed+" ("+code.slice(0,90)+")"};
 export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getPreferences,
- shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
+ shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,copyProfile,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
  if(!owner?.shadow||typeof verifyContext!=="function")return null;
  owner.shadow.getElementById("gr-ma022-overlay")?.__dispose?.();
  const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||"Deutsch")?LANG.de:LANG.en;
@@ -94,6 +95,11 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  exit.append(img);head.append(headCopy,exit);
  const scroll=el("div",null,"gr-ma022-scroll");
  scroll.append(el("p",mode==="db_active"?t.note:t.pending,"gr-ma022-hint"));
+ if(admin&&typeof copyProfile==='function'){
+  const copyButton=button('Berechtigungen kopieren',()=>void openProfileCopy(owner,{
+   anchor:copyButton,listShareTargets,copyProfile,valid:verifyContext,refresh
+  }));scroll.append(copyButton);
+ }
  const grid=el("div",null,"gr-ma022-grid"),left=el("section",null,"gr-ma022-card");
  left.append(el("h3",t.selected));
  const filterWrap=el("div",null,"gr-ma022-field"),filter=el("input");
@@ -130,7 +136,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   ownSelect.replaceChildren();const blank=el("option",t.ownProfiles);blank.value="";ownSelect.append(blank);
   for(const entry of own&&Array.isArray(owner._settingsVault?.profiles)?owner._settingsVault.profiles:[]){
    if(!PROFILE.test(String(entry?.id||"")))continue;
-   const o=el("option",entry.name||entry.id);o.value=entry.id;ownSelect.append(o);
+   const o=el("option",entry.name||'Unbenanntes Profil');o.value=entry.id;ownSelect.append(o);
   }ownBox.hidden=!own||ownSelect.options.length<=1;
  };
  ownSelect.addEventListener("change",()=>{if(ownSelect.value)profile.value=ownSelect.value});
@@ -172,7 +178,8 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   }
  }
  user.addEventListener("input",syncOwnProfiles);
- target.append(directoryUserBox,directoryProfileBox,userWrap,profileWrap,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
+ const technical=el('details');technical.append(el('summary','Technische Details'),userWrap,profileWrap);
+ target.append(directoryUserBox,directoryProfileBox,technical,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
  const adminSelected=new Map();
  let adminRows=[],adminCursor=null,adminLoading=false,adminCutoverVerified=false,adminReloadPending=false;
  const adminSection=el("section",null,"gr-ma022-card gr-ma022-admin");
@@ -247,8 +254,8 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
    let targetId;
    try{targetId=ma022Target(user.value,profile.value);}catch{return setStatus(t.invalidTarget,true);}
    const chosen=[...adminSelected.values()];
-   const targetLabel=(directoryUsers.find(x=>x.id===targetId.user)?.name||targetId.user)+
-     " / "+(directoryProfile.selectedOptions?.[0]?.textContent||targetId.profile);
+   const targetLabel=(directoryUsers.find(x=>x.id===targetId.user)?.name||'Home Assistant')+
+     " / "+(directoryProfile.selectedOptions?.[0]?.textContent||'GR-Profil');
    const question=t.adminConfirm+"\n"+chosen.map(x=>x.name).join(", ").slice(0,480)+"\n"+targetLabel;
    if(!globalThis.confirm?.(question))return;
    setBusy(true);adminGrantButton.disabled=true;setStatus(t.busy);
@@ -281,7 +288,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const footBtns=el("div",null,"gr-ma022-row"),shareBtn=button(t.share,()=>void execute(false));
  const transferBtn=button(t.transfer,()=>void execute(true));transferBtn.dataset.danger="true";
  footBtns.append(shareBtn,transferBtn);foot.append(status,footBtns);
- panel.append(head,scroll,foot);overlay.append(el("style",CSS+ADMIN_STYLE+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n/* GR-038 CLOSE END */\n"),panel);
+ panel.append(head,scroll,foot);overlay.append(el("style",CSS+ADMIN_STYLE+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;border-radius:50%!important;box-shadow:inset 0 0 0 1px #d6b56c70!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n"),panel);
  const fullscreen=owner.shadow.getElementById("map-fullscreen-dialog");
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
@@ -317,7 +324,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   setBusy(true);setStatus(t.busy);const n=++seq;
   try{const response=await listLinks(place.uid);
    if(permitted()&&overlay.isConnected&&n===seq)
-    setStatus(t.own+": "+response.own_link_id+" · "+t.links+": "+response.shared_link_count);
+    setStatus(t.own+": ✓ · "+t.links+": "+response.shared_link_count);
   }catch(e){setStatus(message(e,t),true)}finally{setBusy(false);render()}
  }
  async function loadPrefs(){

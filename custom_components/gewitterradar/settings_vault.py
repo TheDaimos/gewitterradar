@@ -2,6 +2,7 @@
 
 import asyncio
 from collections import defaultdict
+from contextlib import AsyncExitStack
 from copy import deepcopy
 from datetime import datetime, timezone
 import logging
@@ -502,6 +503,25 @@ class SettingsVault:
                         for p in document["profiles"].values()][:100]
         except (VaultError, ValueError, TypeError, KeyError):
             return []
+
+    async def async_profile_transaction(self, identities, action):
+        """Keep verified profiles alive until a linked SQL transaction finishes.
+
+        Profile deletion uses the same per-user locks and checks SQL links.
+        Sorted lock order also permits source and target on the same account.
+        The callback must not call back into Vault while these locks are held.
+        """
+        if not identities or any(not isinstance(user, str) or not user for user, _ in identities):
+            raise VaultError("settings_not_found", "Profile not found")
+        async with AsyncExitStack() as stack:
+            for user in sorted({user for user, _ in identities}):
+                await stack.enter_async_context(self._locks[user])
+            for user, profile_id in identities:
+                uid(profile_id)
+                document, recovery = await self._load(user)
+                if recovery or profile_id not in document["profiles"]:
+                    raise VaultError("settings_not_found", "Profile not found")
+            return await action()
 
     async def async_profile_belongs_to(self, user, profile_id):
         """Read-only server-side ownership check for other native HA modules.

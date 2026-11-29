@@ -33,7 +33,7 @@ assert.match(native,/hass\.config_entries\.async_update_entry\(remote, data=old_
 assert.match(native,/entity\.id == registry_id/);
 assert.match(native,/entity\.domain == "sensor"/);
 assert.match(native,/result\["counterEntityId"\] = result\["bindings"\]\.get\(/); // source resolves current entity by stable UUID
-assert.match(native,/"trackerCandidates": _available_reference_trackers\(hass\)/);
+assert.match(native,/"trackerCandidates": _available_reference_trackers\(hass, include_other=True\)/);
 assert.match(access,/__blitzortungBindingCounterEntity \|\| this\._config\.counter_entity/);
 assert.match(setter,/_blitzortungEnsureBinding/);
 assert.match(sources,/hass\.callWS\(\{type:"gewitterradar\/source_binding"\}\)/);
