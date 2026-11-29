@@ -666,6 +666,7 @@ def _ws_source_binding(
     vol.Required("expected_location_entity"): cv.string,
     vol.Optional("counter_entity_id", default=""): cv.string,
     vol.Optional("auto_counter", default=False): cv.boolean,
+    vol.Optional("allow_coordinates_conversion", default=False): cv.boolean,
 })
 @websocket_api.async_response
 async def _ws_blitzortung_assign(
@@ -681,9 +682,14 @@ async def _ws_blitzortung_assign(
         return
     old_data = dict(remote.data)
     old_location = old_data.get(BLITZORTUNG_LOCATION_ENTITY_KEY, "")
-    # Never silently convert a coordinates-mode location into entity mode.
-    if old_data.get("config_type", "entity") != "entity" or not isinstance(old_location, str):
-        connection.send_error(msg["id"], "not_entity_mode", "This Blitzortung location is not tracker-based")
+    old_mode = old_data.get("config_type", "entity")
+    # Converting a coordinate-based entry is allowed only after an explicit
+    # premium confirmation and admin-authorized allow_coordinates_conversion.
+    if old_mode not in ("entity", "coordinates") or not isinstance(old_location, str):
+        connection.send_error(msg["id"], "not_entity_mode", "Blitzortung configuration mode unsupported")
+        return
+    if old_mode == "coordinates" and msg.get("allow_coordinates_conversion", False) is not True:
+        connection.send_error(msg["id"], "conversion_required", "Confirm tracker mode conversion first")
         return
     if old_location != expected:
         connection.send_error(msg["id"], "stale_binding", "Blitzortung location changed; refresh first")
@@ -715,11 +721,12 @@ async def _ws_blitzortung_assign(
         ), "")
     old_options = dict(own.entry.options)
     # First ensure foreign update works; never claim it persisted without a successful reload.
-    changed = tracker_id != old_location
+    changed = tracker_id != old_location or old_mode == "coordinates"
     if changed:
         try:
             hass.config_entries.async_update_entry(
-                remote, data={**old_data, BLITZORTUNG_LOCATION_ENTITY_KEY: tracker_id})
+                remote, data={**old_data, "config_type": "entity",
+                              BLITZORTUNG_LOCATION_ENTITY_KEY: tracker_id})
             if await hass.config_entries.async_reload(entry_id) is False:
                 raise RuntimeError("Blitzortung reload refused")
         except Exception:
