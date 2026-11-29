@@ -47,10 +47,14 @@ SERVICE_FIELD_LONGITUDE: Final = "longitude"
 SERVICE_FIELD_NAME: Final = "name"
 SIGNAL_REFERENCE_COORDINATES_UPDATED: Final = f"{DOMAIN}_reference_coordinates_updated"
 
-# Blitzortung is inspected read-only. Gewitterradar never mutates another
-# integration's ConfigEntry or Home Assistant's .storage data.
+# V4.14.33: optional admin-confirmed repair of a stale Blitzortung location
+# reference via Home Assistant's supported ConfigEntry API. No .storage edits,
+# automatic foreign writes, or arbitrary new trackers. The selected counter is
+# kept in the GewitterRadar ConfigEntry by stable entity-registry ID.
 BLITZORTUNG_DOMAIN: Final = "blitzortung"
 BLITZORTUNG_LOCATION_ENTITY_KEY: Final = "location_entity"
+CONF_BLITZORTUNG_COUNTER_REGISTRY_ID: Final = "blitzortung_counter_registry_id"
+CONF_BLITZORTUNG_SOURCE_ENTRY_ID: Final = "blitzortung_source_entry_id"
 
 # Native direct-access panel. Its route intentionally differs from the
 # /gewitterradar static asset path.
