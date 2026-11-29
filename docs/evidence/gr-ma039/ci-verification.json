@@ -1,0 +1,59 @@
+{
+  "sourceCommit": "fef8a897291e6a40874d5963a67a52edbf176542",
+  "buildEvidenceCommit": "dc5230a69fad2aa84fb0ece0e6474d00e121edef",
+  "integrationTree": "dc60f6db8d72e7ad24c0e9887ecfce889eff1dab",
+  "version": "4.14.39",
+  "integrationVersion": "0.25.225",
+  "runtimeRevision": "41439r1",
+  "ci": {
+    "build": {
+      "run": 46313478384,
+      "conclusion": "success"
+    },
+    "consolidated": {
+      "run": 46313478155,
+      "conclusion": "success"
+    },
+    "generalIntegration": {
+      "run": 46313478220,
+      "conclusion": "success"
+    },
+    "sharedFrontend": {
+      "run": 46313478362,
+      "conclusion": "success"
+    },
+    "registration": {
+      "run": 46313478406,
+      "conclusion": "success"
+    },
+    "journalAndReminder": {
+      "run": 46313478200,
+      "conclusion": "success"
+    }
+  },
+  "nativeHomeAssistant": {
+    "focusedTestsPassed": 17,
+    "generalTestsPassed": 128,
+    "generalSubtestsPassed": 21
+  },
+  "packageArtifact": {
+    "id": 15331380302,
+    "sizeBytes": 121087202,
+    "digest": "sha256:13cc7190c43c29111df7e0361ecca72326525c53801e89b1116623ac59998dee",
+    "downloadSucceeded": true
+  },
+  "browserArtifact": {
+    "id": 15330653821,
+    "sizeBytes": 8283577
+  },
+  "remoteBlobs": {
+    "version": "04757eb61b304fcc7105c2c0cb2c014c337276ea",
+    "trackerFilter": "b4ed9338eae6e4e54d76c76e3f8707486469b22d",
+    "profileCopy": "250617282e013d7164de557c83054fd47bfee7a3",
+    "premiumUI": "082e25c7dd71f7749411caa299c7d7e13ca58cf5"
+  },
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed",
+  "productionChanged": false,
+  "allTriggeredWorkflowsSucceeded": 20
+}
