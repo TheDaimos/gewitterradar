@@ -1,6 +1,6 @@
 import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
-  id:"sources.blitzortung",version:"0.1.1",group:"Datenquellen & Verbindungen",
+  id:"sources.blitzortung",version:"0.1.2",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
   subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Dauerhafte Zählerbindung","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"
@@ -24,6 +24,9 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
       trackerCandidates:cached?.trackerCandidates||[],
       selectedSourceEntryId:cached?.selectedSourceEntryId||null,
       selectedCounterEntity:cached?.selectedCounterEntity||null,
+      counterBindings:cached?.counterBindings||{},
+      managedTrackerEntityIds:cached?.managedTrackerEntityIds||{},
+      referenceCoordinates:cached?.referenceCoordinates||null,
       linkedEntries:cached?.linkedEntries??null,
       geoLocationEntities:cached?.geoLocationEntities??null,
       counter:{entityId:configured,state:counter?.state??null,exists:!!counter,
