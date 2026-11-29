@@ -485,7 +485,7 @@ def _available_reference_trackers(hass: HomeAssistant) -> list[str]:
             and isfinite(lat) and isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180
         ):
             result.append(state.entity_id)
-    return sorted(set(result))[:300]
+    return sorted(set(result))
 
 
 def _counter_source_binding(hass: HomeAssistant) -> dict[str, Any]:
@@ -594,6 +594,10 @@ async def _ws_blitzortung_assign(
         _validate_options(new_options)
         hass.config_entries.async_update_entry(own.entry, options=new_options)
     except Exception:
+        try:
+            hass.config_entries.async_update_entry(own.entry, options=old_options)
+        except Exception:
+            pass
         if changed:
             hass.config_entries.async_update_entry(remote, data=old_data)
             try:
