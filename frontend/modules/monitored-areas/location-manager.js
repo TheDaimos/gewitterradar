@@ -520,8 +520,24 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(copyCoordinates.pending)return;
       copyCoordinates.pending=true;
       try{
-        if(!globalThis.navigator?.clipboard?.writeText)throw Error('clipboard_unavailable');
-        await globalThis.navigator.clipboard.writeText(data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
+        const coordinates=data.latitude.toFixed(6)+', '+data.longitude.toFixed(6);
+        let copied=false;
+        if(globalThis.navigator?.clipboard?.writeText){
+          try{await globalThis.navigator.clipboard.writeText(coordinates);copied=true;}
+          catch{/* Local HA over http:// may not expose the secure Clipboard API. */}
+        }
+        if(!copied){
+          const temporary=document.createElement('textarea');temporary.value=coordinates;
+          temporary.setAttribute('readonly','');temporary.setAttribute('aria-hidden','true');
+          temporary.style.cssText='position:fixed;left:-9999px;top:0;opacity:0;';
+          root.append(temporary);
+          try{
+            temporary.focus();temporary.select();
+            temporary.setSelectionRange?.(0,coordinates.length);
+            copied=document.execCommand?.('copy')===true;
+          }finally{temporary.remove();copyIcon?.focus?.({preventScroll:true});}
+        }
+        if(!copied)throw Error('clipboard_unavailable');
         copyNotice.textContent=t.detailCopied;copyNotice.dataset.error='false';
       }catch{copyNotice.textContent=t.detailNoCopy;copyNotice.dataset.error='true';}
       finally{
