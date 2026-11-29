@@ -1,6 +1,6 @@
 import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
-  id:"sources.blitzortung",version:"0.1.0",group:"Datenquellen & Verbindungen",
+  id:"sources.blitzortung",version:"0.1.1",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
   subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Einstellungen (Nur Lesen)","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"
@@ -21,6 +21,9 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
       installed:cached?.integrationInstalled??null,
       entries:cached?.entries||[],
       referenceTrackers:cached?.referenceTrackers||[],
+      trackerCandidates:cached?.trackerCandidates||[],
+      selectedSourceEntryId:cached?.selectedSourceEntryId||null,
+      selectedCounterEntity:cached?.selectedCounterEntity||null,
       linkedEntries:cached?.linkedEntries??null,
       geoLocationEntities:cached?.geoLocationEntities??null,
       counter:{entityId:configured,state:counter?.state??null,exists:!!counter,
@@ -28,6 +31,27 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
       savedLocations:{entityId:optionsId,selected:chooser?.state||null,options:locations},
       note:"Installations-, Kopplungs- und Sensorstatus sind getrennte Informationen. Keine Blitzereignisse sind kein Fehler."
     };
+  },
+  async _blitzortungEnsureBinding({force=false}={}){
+    const hass=this._hass,user=hass?.user?.id;
+    if(!user||typeof hass?.callWS!=="function")return null;
+    if(this.__blitzortungBindingPromise)return this.__blitzortungBindingPromise;
+    const now=Date.now();
+    if(!force&&this.__blitzortungBindingUser===user&&now-(this.__blitzortungBindingCheckedAt||0)<300000)return this.__blitzortungBinding||null;
+    this.__blitzortungBindingCheckedAt=now;
+    this.__blitzortungBindingPromise=(async()=>{
+      try{
+        const reply=await hass.callWS({type:"gewitterradar/source_binding"});
+        if(reply?.schema!=="gewitterradar.source-binding.v1"||hass!==this._hass)return null;
+        this.__blitzortungBindingUser=user;
+        this.__blitzortungBinding=reply;
+        this.__blitzortungBindingCounterEntity=/^sensor\.[a-z0-9_]+$/.test(reply.counterEntityId||"")?reply.counterEntityId:null;
+        this._renderLightningSourceStatus?.();
+        return reply;
+      }catch(_err){return null;}
+      finally{this.__blitzortungBindingPromise=null;}
+    })();
+    return this.__blitzortungBindingPromise;
   },
   async _refreshBlitzortungSources(){
     if(this.__blitzortungSourceRequest)return this.__blitzortungSourceRequest;
@@ -41,6 +65,9 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
         if(response?.schema!=="gewitterradar.data-sources.v1"||!Array.isArray(response.entries))throw Error("Unerwartete Datenquellen-Antwort");
         this.__blitzortungSourceResult=response;
         this.__blitzortungSourceError=null;
+        if(typeof response.selectedCounterEntity==="string"){
+          this.__blitzortungBindingCounterEntity=/^sensor\.[a-z0-9_]+$/.test(response.selectedCounterEntity)?response.selectedCounterEntity:null;
+        }
       }catch(error){
         this.__blitzortungSourceError=String(error?.message||error);
         // A missing native backend must never be misreported as an absent integration.

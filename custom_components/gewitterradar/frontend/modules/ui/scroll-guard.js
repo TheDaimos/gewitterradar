@@ -669,6 +669,12 @@ export const installScrollGuard=defineModule(MODULE_META,(deps)=>{const { CARD_V
       // _ingestStrikes und _render laufen wieder bei jedem HA-Update;
       // der Auto-Scroll-Fix sitzt ausschließlich in der stabilen Recent-DOM-Aktualisierung.
       this._hass = hass;
+      if(this.__blitzortungBindingUser&&this.__blitzortungBindingUser!==hass?.user?.id){
+        this.__blitzortungBindingUser=null;this.__blitzortungBindingCounterEntity=null;
+      }
+      if(!this.__blitzortungBindingCounterEntity||!hass?.states?.[this.__blitzortungBindingCounterEntity]){
+        if(Date.now()-(this.__blitzortungBindingCheckedAt||0)>30000)void this._blitzortungEnsureBinding?.({force:true});
+      }else void this._blitzortungEnsureBinding?.();
       const confirmedLanguage = String(hass?.states?.[this._languageEntity()]?.state || '').trim();
       if (this._languagePreview && confirmedLanguage === this._languagePreview) this._languagePreview = null;
       const confirmedDistanceUnit = String(hass?.states?.[this._distanceUnitEntity()]?.state || '').trim().toUpperCase();
