@@ -78,7 +78,22 @@ jobs:
       # version; test the canonical regenerated candidate without committing it.
       # The separate build workflow publishes and hashes the exact mirrors.
       - name: Regenerate transient DEV frontend for source regression
-        run: node scripts/build-frontend.mjs
+        run: |
+          # Runtime metadata is a real hashed asset. Keep the transient
+          # inventory consistent before building, as the canonical job does.
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const path='frontend/assets.json';
+          const rows=JSON.parse(fs.readFileSync(path,'utf8'));
+          const asset=rows.find(x=>x.file==='assets/gewitterradar-runtime-manifest.json');
+          if(!asset)throw Error('Missing runtime manifest asset');
+          const bytes=fs.readFileSync('frontend/'+asset.file);
+          asset.sha256=createHash('sha256').update(bytes).digest('hex');
+          asset.sizeBytes=bytes.length;
+          fs.writeFileSync(path,JSON.stringify(rows,null,2)+'\n');
+          JS
+          node scripts/build-frontend.mjs
       - name: Every MA targeted contract, same commit
         shell: bash
         run: |
