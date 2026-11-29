@@ -7437,6 +7437,17 @@ export const installSkeleton=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                     </button>
                   </div>
 
+                  <div class="settings-row" id="gr-ma-detail-presentation-setting">
+                    <div class="settings-row-label">
+                      <div>Standortdetails · Darstellung</div>
+                      <span class="settings-row-note">Aufgeräumt oder detailliert · jederzeit direkt im Standortfenster umschaltbar</span>
+                    </div>
+                    <select class="settings-control" id="gr-ma-detail-view-select" aria-label="Ansicht der Standortdetails"
+                            style="min-height:44px;max-width:100%;border:1px solid #aa874b;border-radius:9px;padding:8px 12px;background:#122938;color:#f1d7a8">
+                      <option value="clean">Aufgeräumt</option>
+                      <option value="detailed">Detailliert</option>
+                    </select>
+                  </div>
                   <div class="settings-row">
                     <div class="settings-row-label">
                       Standortwahl in Hauptansicht anzeigen
