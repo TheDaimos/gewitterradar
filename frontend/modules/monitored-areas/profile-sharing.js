@@ -174,7 +174,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  user.addEventListener("input",syncOwnProfiles);
  target.append(directoryUserBox,directoryProfileBox,userWrap,profileWrap,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
  const adminSelected=new Map();
- let adminRows=[],adminCursor=null,adminLoading=false,adminCutoverVerified=false;
+ let adminRows=[],adminCursor=null,adminLoading=false,adminCutoverVerified=false,adminReloadPending=false;
  const adminSection=el("section",null,"gr-ma022-card gr-ma022-admin");
  const adminHeading=el("h3",t.adminTitle),adminHint=el("p",t.adminHint,"gr-ma022-hint");
  const adminSearch=el("input");adminSearch.type="search";adminSearch.placeholder=t.filter;
@@ -220,7 +220,8 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
    adminReload.disabled=busy||adminLoading;
  }
  async function loadAdminPlaces(next=false){
-   if(!admin||!permitted()||typeof listAdminPlaces!=="function"||adminLoading)return;
+   if(!admin||!permitted()||typeof listAdminPlaces!=="function")return;
+   if(adminLoading){if(!next)adminReloadPending=true;return;}
    adminLoading=true;
    const cursor=next?adminCursor:null;
    if(!next){adminSelected.clear();adminRows=[];adminCursor=null;adminCutoverVerified=false;}
@@ -233,7 +234,13 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
      adminCutoverVerified=response.cutover_verified===true;
      adminHint.textContent=(adminCutoverVerified?t.adminHint:t.adminPending)+" · "+adminRows.length+" "+t.adminLoaded;
    }catch(error){if(overlay.isConnected)setStatus(message(error,t),true);}
-   finally{adminLoading=false;if(overlay.isConnected)renderAdmin();}
+   finally{
+     adminLoading=false;
+     if(overlay.isConnected){
+       renderAdmin();
+       if(adminReloadPending){adminReloadPending=false;void loadAdminPlaces();}
+     }
+   }
  }
  async function grantAdminPlaces(){
    if(!admin||busy||!permitted()||!adminCutoverVerified||!adminSelected.size||typeof adminGrant!=="function")return;
