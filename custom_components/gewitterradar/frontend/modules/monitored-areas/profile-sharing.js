@@ -23,7 +23,7 @@ const LANG={
  targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",
  myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",
  targetInfo:"Administratoren können Benutzer und ihre aktiven Vault-Profile auswählen. Ohne Verzeichniszugriff sind manuelle IDs erforderlich.",
- adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",
+ adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",adminPending:"SQL-Import noch nicht vollständig finalisiert: nur Vorschau, keine Freigabe. Bitte MA-020 abschließen.",
  share:"Auswahl freigeben",transfer:"Auswahl übertragen",
  confirmShare:"Ausgewählte Standorte wirklich freigeben?",
  confirmTransfer:"Ausgewählte Standorte übertragen? Der Zugriff dieses Vault-Profils wird dadurch entfernt.",
@@ -49,7 +49,7 @@ const LANG={
  targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",userPick:"Choose HA user",profilePick:"Choose Vault profile",directoryWait:"Loading users …",directoryFallback:"User directory unavailable – enter IDs manually.",noProfiles:"No active Vault profiles for this user",
  myAccount:"My HA account",ownProfiles:"Choose my Vault profile",
  targetInfo:"Other users' profiles remain private. Enter the HA user ID and 32-character Vault profile ID.",
- adminTitle:"SQLite locations · Admin assignment",adminHint:"Verified central SQLite locations, including those not linked to this profile. Explicit approval required.",adminRefresh:"Load SQL locations",adminMore:"More locations",adminGrant:"Grant selected locations to target profile",adminConfirm:"Grant these SQLite locations to the selected profile?",adminLinks:"links",adminLinked:"Already linked to this profile",adminUnlinked:"Not linked to this profile",adminEmpty:"No verified locations found",adminLoaded:"locations loaded",adminDone:"Grants confirmed · reload the view to verify.",
+ adminTitle:"SQLite locations · Admin assignment",adminHint:"Verified central SQLite locations, including those not linked to this profile. Explicit approval required.",adminRefresh:"Load SQL locations",adminMore:"More locations",adminGrant:"Grant selected locations to target profile",adminConfirm:"Grant these SQLite locations to the selected profile?",adminLinks:"links",adminLinked:"Already linked to this profile",adminUnlinked:"Not linked to this profile",adminEmpty:"No verified locations found",adminLoaded:"locations loaded",adminDone:"Grants confirmed · reload the view to verify.",adminPending:"SQLite import not fully finalized: preview only, no grants. Complete MA-020 first.",
  share:"Share selection",transfer:"Transfer selection",
  confirmShare:"Really share the selected locations?",
  confirmTransfer:"Transfer the selected locations? Access for this Vault profile will be removed.",
@@ -174,7 +174,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  user.addEventListener("input",syncOwnProfiles);
  target.append(directoryUserBox,directoryProfileBox,userWrap,profileWrap,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
  const adminSelected=new Map();
- let adminRows=[],adminCursor=null,adminLoading=false;
+ let adminRows=[],adminCursor=null,adminLoading=false,adminCutoverVerified=false,adminReloadPending=false;
  const adminSection=el("section",null,"gr-ma022-card gr-ma022-admin");
  const adminHeading=el("h3",t.adminTitle),adminHint=el("p",t.adminHint,"gr-ma022-hint");
  const adminSearch=el("input");adminSearch.type="search";adminSearch.placeholder=t.filter;
@@ -214,28 +214,36 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
      label.append(checkbox,title);adminList.append(label);
    }
    if(!adminRows.length)adminList.append(el("p",t.adminEmpty,"gr-ma022-hint"));
-   adminGrantButton.disabled=busy||adminLoading||!adminSelected.size;
+   adminGrantButton.disabled=busy||adminLoading||!adminCutoverVerified||!adminSelected.size;
    adminMore.hidden=!adminCursor;
    adminMore.disabled=busy||adminLoading;
    adminReload.disabled=busy||adminLoading;
  }
  async function loadAdminPlaces(next=false){
-   if(!admin||!permitted()||typeof listAdminPlaces!=="function"||adminLoading)return;
+   if(!admin||!permitted()||typeof listAdminPlaces!=="function")return;
+   if(adminLoading){if(!next)adminReloadPending=true;return;}
    adminLoading=true;
    const cursor=next?adminCursor:null;
-   if(!next){adminSelected.clear();adminRows=[];adminCursor=null;}
+   if(!next){adminSelected.clear();adminRows=[];adminCursor=null;adminCutoverVerified=false;}
    renderAdmin();
    try{
      const response=await listAdminPlaces(adminSearch.value,cursor);
      if(!overlay.isConnected||!permitted())return;
      adminRows=next?[...adminRows,...response.places]:response.places;
      adminCursor=response.next_cursor;
-     adminHint.textContent=t.adminHint+" · "+adminRows.length+" "+t.adminLoaded;
+     adminCutoverVerified=response.cutover_verified===true;
+     adminHint.textContent=(adminCutoverVerified?t.adminHint:t.adminPending)+" · "+adminRows.length+" "+t.adminLoaded;
    }catch(error){if(overlay.isConnected)setStatus(message(error,t),true);}
-   finally{adminLoading=false;if(overlay.isConnected)renderAdmin();}
+   finally{
+     adminLoading=false;
+     if(overlay.isConnected){
+       renderAdmin();
+       if(adminReloadPending){adminReloadPending=false;void loadAdminPlaces();}
+     }
+   }
  }
  async function grantAdminPlaces(){
-   if(!admin||busy||!permitted()||!adminSelected.size||typeof adminGrant!=="function")return;
+   if(!admin||busy||!permitted()||!adminCutoverVerified||!adminSelected.size||typeof adminGrant!=="function")return;
    let targetId;
    try{targetId=ma022Target(user.value,profile.value);}catch{return setStatus(t.invalidTarget,true);}
    const chosen=[...adminSelected.values()];

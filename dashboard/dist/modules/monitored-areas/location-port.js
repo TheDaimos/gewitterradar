@@ -105,7 +105,7 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       if(typeof query!=="string"||query.length>120||cursor!==null&&!uuidV4(cursor))
         throw new TypeError("MA_INVALID_REQUEST");
       const result=await request("admin_places_list",{query,cursor,limit:100});
-      if(!result||result.read_only!==true||!Array.isArray(result.places)||result.places.length>100||
+      if(!result||result.read_only!==true||typeof result.cutover_verified!=="boolean"||!Array.isArray(result.places)||result.places.length>100||
         typeof result.has_more!=="boolean"||
         (result.next_cursor!==null&&!uuidV4(result.next_cursor))||
         result.places.some(p=>!p||!uuidV4(p.location_id)||typeof p.name!=="string"||
