@@ -1827,6 +1827,16 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             },
             // MA-021: server-scoped metadata; only after verified db_active.
             // Profile/user identity must still match when the read resolves.
+            updateMonitoring:loaded && mode==='db_active' ? async (place,patch,revision)=>{
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              const port=await v407MonitoredAreasPort();
+              if(port?.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
+              const result=await port.updateMonitoring(place.uid,patch,revision,migrationRequestUUID());
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              // Authoritative ACK; do not activate any monitoring/notifications here.
+              place.revision=result.revision;
+              return result;
+            } : undefined,
             readDetails:loaded && mode==='db_active' ? async place=>{
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const port=await v407MonitoredAreasPort();
