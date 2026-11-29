@@ -122,6 +122,7 @@ jobs:
           node tests/test_ma024_location_create.mjs
           node tests/test_ma024_location_wiring.mjs
           node tests/test_ma025_mobile_layout.mjs
+          node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma026_navigation_geopoint.mjs
           python -m unittest discover -s tests -p 'test_ma023_tracker_name.py' -v
           python -m unittest discover -s tests -p 'test_ma025_blitzortung_inventory.py' -v
