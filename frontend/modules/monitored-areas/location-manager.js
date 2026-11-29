@@ -486,8 +486,35 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const intro=node('div','', 'gr-ma-detail-intro');
     let latestLocation=null;
     const plate=(title,value)=>{const box=node('div','', 'gr-ma-detail-plate');
-      box.append(node('small',title),node('strong',value));intro.append(box);};
-    plate(t.coordinates,data.latitude.toFixed(5)+'°, '+data.longitude.toFixed(5)+'°');
+      box.append(node('small',title),node('strong',value));intro.append(box);return box;};
+    const coordinatePlate=plate(t.coordinates,data.latitude.toFixed(5)+'°, '+data.longitude.toFixed(5)+'°');
+    const coordinateStrong=coordinatePlate.querySelector('strong');
+    const coordinateLine=node('div','', 'gr-ma-coordinate-line');
+    coordinateStrong.replaceWith(coordinateLine);coordinateLine.append(coordinateStrong);
+    const copyNotice=node('span','', 'gr-ma-coordinate-feedback');copyNotice.setAttribute('role','status');
+    copyNotice.setAttribute('aria-live','polite');
+    let copyNoticeTimer=null;
+    const copyCoordinates=async()=>{
+      if(copyCoordinates.pending)return;
+      copyCoordinates.pending=true;
+      try{
+        if(!globalThis.navigator?.clipboard?.writeText)throw Error('clipboard_unavailable');
+        await globalThis.navigator.clipboard.writeText(data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
+        copyNotice.textContent=t.detailCopied;copyNotice.dataset.error='false';
+      }catch{copyNotice.textContent=t.detailNoCopy;copyNotice.dataset.error='true';}
+      finally{
+        copyCoordinates.pending=false;
+        if(copyNoticeTimer)clearTimeout(copyNoticeTimer);
+        copyNoticeTimer=setTimeout(()=>{if(copyNotice.isConnected)copyNotice.textContent='';},2800);
+      }
+    };
+    const copyIcon=button('',()=>void copyCoordinates());
+    copyIcon.className='gr-ma-coordinate-copy';copyIcon.dataset.maCopy='coordinates';
+    copyIcon.setAttribute('aria-label',t.detailCopy);copyIcon.title=t.detailCopy;
+    const scrollIcon=document.createElement('img');
+    scrollIcon.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;
+    scrollIcon.alt='';scrollIcon.draggable=false;copyIcon.append(scrollIcon);
+    coordinateLine.append(copyIcon);coordinatePlate.append(copyNotice);
     plate(t.detailState,data.archived?t.detailArchived:t.detailActive);
     content.append(hero,intro);
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
@@ -521,7 +548,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const themes=node('div','', 'gr-ma-detail-themes');
     const addTheme=(label,note,kind)=>{
       const action=button('',()=>void openTheme(kind,action));
-      action.className='gr-ma-detail-theme';action.append(node('strong',label),node('small',note));
+      action.className='gr-ma-detail-theme';action.setAttribute('aria-haspopup','dialog');
+      action.setAttribute('aria-label',label+' · '+note);
+      const arrow=node('span','', 'gr-ma-detail-theme-arrow');arrow.setAttribute('aria-hidden','true');
+      action.append(node('strong',label),node('small',note),arrow);
       themes.append(action);
     };
     addTheme(t.themeLocation||'Standort',t.themeLocationNote||'Koordinaten & Hauptkarte','location');
@@ -562,14 +592,6 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       }).catch(()=>{if(widget.isConnected&&detailWindow===widget)message.textContent=t.detailNoData;});
     }
     const actions=node('div','', 'gr-ma-detail-actions');
-    const copy=button(t.detailCopy,async()=>{
-      try{
-        if(!globalThis.navigator?.clipboard?.writeText)throw Error('clipboard_unavailable');
-        await globalThis.navigator.clipboard.writeText(data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
-        message.textContent=t.detailCopied;
-      }catch{message.textContent=t.detailNoCopy;}
-    });
-    actions.append(copy);
     if(typeof focus==='function')actions.append(button(t.focus,()=>{
       focus({latitude:data.latitude,longitude:data.longitude});
     }));
@@ -632,7 +654,6 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(kind==='location'){
         line(t.coordinates,data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
         line(t.detailState,data.archived?t.detailArchived:t.detailActive);
-        action(t.detailCopy,()=>void copy.click());
         if(typeof focus==='function')
           action(t.focus,()=>{focus({latitude:data.latitude,longitude:data.longitude});closeTopic();});
         if(state.mode==='db_active'&&!data.archived&&typeof rename==='function')
