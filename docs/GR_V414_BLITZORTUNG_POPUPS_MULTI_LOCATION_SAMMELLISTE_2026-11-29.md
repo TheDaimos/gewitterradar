@@ -47,3 +47,7 @@ Referenz: Betreiber-Screenshot des Popups „Blitzortung.org · Status“ vom 29
 - Die Quell-Integration `mrk-its/homeassistant-blitzortung` stellt den Blitzzähler über ihre Sensorplattform/CounterSensor bereit. Dies ist fachlich vom GR-Referenztracker zu trennen.
 
 **Arbeitsmodus:** Anforderungen bleiben in dieser Sammelliste, bis der Betreiber mit „umsetzen“, „leg los“ o. Ä. die Implementierung freigibt. Nicht als neue DEV-Version ausgeben.
+
+## Verknüpfte UI-Sammellisten
+
+- [Standortdetails: Premium-Funktionskacheln, kompakte Unterfenster, Chevron-Zurück, Schriftrollen-Kopiericon und Tast-/Klick-Feedback](GR_V414_STANDORTDETAILS_UI_FEINSCHLIFF_SAMMELLISTE_2026-11-29.md) – Betreiber-Screenshots vom 29.11.2026; getrennt von der Blitzortung-Backend-Reparatur gesammelt, bislang nicht implementiert.
