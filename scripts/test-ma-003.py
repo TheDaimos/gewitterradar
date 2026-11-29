@@ -6,6 +6,7 @@ import importlib
 from pathlib import Path
 import sys
 import types
+import tempfile
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -28,6 +29,14 @@ class NoHA:
 
 
 class LifecycleTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.hass = types.SimpleNamespace(
+            config=types.SimpleNamespace(config_dir=self.temp.name,
+                path=lambda *parts: str(Path(self.temp.name).joinpath(*parts))),
+            data={}, bus=types.SimpleNamespace(async_listen_once=lambda *args: lambda: None))
+
     async def test_off(self):
         for options in ({}, {config.CONF_MONITORED_AREAS_ENABLED: False},
                         {config.CONF_MONITORED_AREAS_ENABLED: 1},
@@ -45,27 +54,23 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
                     spy.assert_not_called()
             self.assertEqual(options, before)
 
-    async def test_on_inert_restart(self):
+    async def test_on_database_restart(self):
         entry = types.SimpleNamespace(options={config.CONF_MONITORED_AREAS_ENABLED: True})
-        with patch("builtins.open", side_effect=AssertionError), \
-             patch("sqlite3.connect", side_effect=AssertionError), \
-             patch("asyncio.create_task", side_effect=AssertionError), \
-             self.assertNoLogs(ma._LOGGER, level="ERROR"):
-            before = asyncio.all_tasks()
-            runtime = await ma.async_setup_monitored_areas(NoHA(), entry)
-            self.assertEqual(runtime.status, contracts.LifecycleStatus.READY)
-            await runtime.async_start()
-            await ma.async_unload_monitored_areas(runtime)
-            await ma.async_unload_monitored_areas(runtime)
-            self.assertEqual(runtime.status, contracts.LifecycleStatus.STOPPED)
-            await runtime.async_start()
-            self.assertEqual(runtime.status, contracts.LifecycleStatus.READY)
-            await runtime.async_stop()
-            self.assertEqual(asyncio.all_tasks(), before)
+        before = asyncio.all_tasks()
+        runtime = await ma.async_setup_monitored_areas(self.hass, entry)
+        self.assertEqual(runtime.status, contracts.LifecycleStatus.READY)
+        await runtime.async_start()
+        await ma.async_unload_monitored_areas(runtime)
+        await ma.async_unload_monitored_areas(runtime)
+        self.assertEqual(runtime.status, contracts.LifecycleStatus.STOPPED)
+        await runtime.async_start()
+        self.assertEqual(runtime.status, contracts.LifecycleStatus.READY)
+        await runtime.async_stop()
+        self.assertEqual(asyncio.all_tasks(), before)
 
     async def test_failure_isolated(self):
         entry = types.SimpleNamespace(options={config.CONF_MONITORED_AREAS_ENABLED: True})
-        runtime = ma.MonitoredAreasRuntime()
+        runtime = ma.MonitoredAreasRuntime(self.hass)
         with patch.object(ma, "MonitoredAreasRuntime", return_value=runtime), \
              patch.object(runtime, "async_start", new=AsyncMock(side_effect=RuntimeError("injected"))), \
              patch.object(runtime, "async_stop", new=AsyncMock(wraps=runtime.async_stop)) as stop, \
@@ -110,8 +115,9 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
             "async_unload_monitored_areas": ma.async_unload_monitored_areas,
         }
         exec(compile(ast.Module(body=hooks, type_ignores=[]), str(GR / "__init__.py"), "exec"), ns)
-        hass = types.SimpleNamespace(config_entries=types.SimpleNamespace(
-            async_forward_entry_setups=forward, async_unload_platforms=unload))
+        hass = self.hass
+        hass.config_entries = types.SimpleNamespace(
+            async_forward_entry_setups=forward, async_unload_platforms=unload)
         for enabled in (False, True):
             entry = types.SimpleNamespace(data={"lat": 1, "lon": 2, "name": "GR", "legacy": 1},
                 options={"language_initialized": True, "sidebar": False,

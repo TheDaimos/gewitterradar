@@ -92,6 +92,19 @@ export const validateLocationRename=(input,current)=>{
   return {name,valid:name.length>0&&name.length<=120,unchanged:name===String(current??'')};
 };
 export const countSelectedLocations=(places,selected)=>places.reduce((count,place)=>count+(selected.has(place.uid)?1:0),0);
+const searchKey=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase();
+export const locationInitial=place=>{
+  const first=searchKey(String(place?.name||place?.summary||'').trim()).slice(0,1).toLocaleUpperCase();
+  return /^[A-Z]$/.test(first)?first:'#';
+};
+export const locationMatches=(place,query='',initial='')=>
+  searchKey(place?.name||place?.summary||'').includes(searchKey(query).trim())&&(!initial||locationInitial(place)===initial);
+export const locationLetters=(places,query='')=>[...new Set(places.filter(p=>locationMatches(p,query)).map(locationInitial))].sort();
+export const radiusMeters=value=>{
+  if(String(value??'').trim()==='')return NaN;
+  const km=Number(value);
+  return Number.isFinite(km)&&km>=0&&km<=50?Math.round(km*1000):NaN;
+};
 const COPY={
  de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',
   pending:'Migration ausstehend · Local To-do bleibt maßgeblich',
@@ -100,7 +113,7 @@ const COPY={
   archived:'Archivierte Orte',empty:'Keine passenden Standorte',details:'Details',back:'Zurück',
   focus:'Auf Karte zeigen',rename:'Umbenennen',archive:'Archivieren',restore:'Wiederherstellen',
   profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Neuer Standort',overviewHint:'Standorte geografisch ansehen',
-  coordinates:'Koordinaten',revision:'Revision',detailHint:'Überwachungs- und Freigabeoptionen folgen in den nächsten MA-Modulen.',
+  coordinates:'Koordinaten',revision:'Revision',detailHint:'Einstellungen werden von Home Assistant bestätigt. Automatische Überwachung und Benachrichtigungen sind noch nicht aktiv.',
   detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',
   viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',viewUnsaved:'Ansicht nur für diese Sitzung geändert · Einstellungen nicht gespeichert',
   themeLocation:'Standort',themeLocationNote:'Koordinaten & Hauptkarte',
@@ -124,7 +137,7 @@ const COPY={
   archived:'Archived places',empty:'No matching locations',details:'Details',back:'Back',
   focus:'Show on map',rename:'Rename',archive:'Archive',restore:'Restore',
   profiles:'Profiles & sharing',overview:'Overview',createNew:'New location',overviewHint:'View locations geographically',
-  coordinates:'Coordinates',revision:'Revision',detailHint:'Monitoring and sharing controls follow in the next MA modules.',
+  coordinates:'Coordinates',revision:'Revision',detailHint:'Settings are acknowledged by Home Assistant. Automatic monitoring and notifications are not yet active.',
   detailTitle:'Location details',detailOrigin:'Origin',detailState:'Status',
   viewClean:'Switch to clean view',viewDetailed:'Switch to detailed view',viewUnsaved:'View changed for this session only · preference not saved',
   themeLocation:'Location',themeLocationNote:'Coordinates & main map',
@@ -243,6 +256,7 @@ const MANAGER_LAYOUT_STYLES="\n/* MA V4.14.31: compact manager controls and trut
 const MOBILE_USABILITY_STYLES="\n/* MA 4.14.25: mobile location controls, locally scoped. */\n.gr-ma-panel .gr-ma-row > input[type=\"checkbox\"]{appearance:auto!important;display:block!important;position:static!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px!important;max-height:18px!important;flex:0 0 18px!important;padding:0!important;margin:3px 0 0!important;transform:none!important;align-self:flex-start;border-radius:4px;box-shadow:none!important;accent-color:#c3a15e}\n@media(max-width:540px){\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:start;gap:8px 9px}\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable > div:first-of-type{grid-column:2;min-width:0}\n.gr-ma-panel .gr-ma-row .gr-ma-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}\n.gr-ma-panel .gr-ma-row.gr-ma-row-selectable > .gr-ma-actions{grid-column:1 / -1}\n.gr-ma-panel .gr-ma-row .gr-ma-actions button{width:100%;min-width:0;min-height:44px;padding:7px 6px;font-size:13px;line-height:1.25;white-space:normal;overflow-wrap:normal}\n.gr-ma-panel .gr-ma-batch-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}\n.gr-ma-panel .gr-ma-batch-toolbar > span{grid-column:1 / -1}\n.gr-ma-panel .gr-ma-batch-toolbar > button{width:100%;min-width:0;min-height:44px;padding:7px 5px;font-size:12px;line-height:1.3;white-space:normal}\n.gr-ma-panel .gr-ma-tools{gap:7px}\n.gr-ma-panel .gr-ma-tools button{min-height:44px;padding:7px 9px;font-size:13px}\n.gr-ma-detail-grid.gr-ma-detail-grid-long{grid-template-columns:minmax(0,1fr);gap:3px}\n.gr-ma-detail-grid.gr-ma-detail-grid-long small{white-space:normal;overflow-wrap:normal}\n}\n";
 const RESPONSIVE_DETAIL_STYLES="\n/* MA-021 responsive Havanna extension: broad desktop and iPad landscape layouts. */\n.gr-ma-detail{width:min(920px,calc(100vw - 48px));min-width:0}\n.gr-ma-detail-head{padding:16px 16px 13px 22px;gap:14px}\n.gr-ma-detail-head strong{font-size:clamp(21px,2.4vw,27px);line-height:1.15}\n.gr-ma-detail-head-copy{min-width:0;display:flex;flex-direction:column;gap:4px}\n.gr-ma-detail-head-copy small{color:#d6b57d;font-size:12px;letter-spacing:.035em}\n.gr-ma-detail-state{align-self:flex-start;border:1px solid #a68a5780;border-radius:20px;padding:3px 10px;\n background:linear-gradient(180deg,#394a52,#14232c);color:#e9cf9b;font-size:12px;font-weight:650}\n.gr-ma-detail-details{padding:14px 22px 18px}\n.gr-ma-detail-intro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;\n margin-bottom:12px}\n.gr-ma-detail-plate{border:1px solid #9777498c;border-radius:13px;\n background:linear-gradient(160deg,#2c3f4b,#122330 72%,#14232d);\n box-shadow:inset 0 1px #fff3,0 6px 12px #0005;padding:12px 14px;min-width:0}\n.gr-ma-detail-plate small{display:block;color:#abc2d1;letter-spacing:.035em;font-size:11px}\n.gr-ma-detail-plate strong{display:block;color:#f5dcad;margin-top:3px;\n font-size:clamp(14px,1.7vw,18px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}\n.gr-ma-detail-details details{border:1px solid #896d4388;border-radius:12px;\n background:linear-gradient(180deg,#122533,#091924);overflow:hidden}\n.gr-ma-detail-details summary{padding:12px 16px;min-height:44px;box-sizing:border-box;\n background:linear-gradient(180deg,#293641,#12212d);border-bottom:1px solid transparent}\n.gr-ma-detail-details details[open]>summary{border-bottom-color:#96774a77}\n.gr-ma-detail-grid-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;padding:8px 14px}\n.gr-ma-detail-grid{grid-template-columns:110px minmax(0,1fr);align-content:start}\n.gr-ma-detail-actions{padding:4px 14px 14px;margin-top:4px}\n.gr-ma-detail-message{margin:0;padding:0 14px 12px}\n.gr-ma-detail-hint{margin:0;padding:0 14px 14px;color:#b8c8d2;font-size:12px}\n.gr-ma-detail-head:focus-visible,.gr-ma-detail-details summary:focus-visible{outline:2px solid #f5ce83;outline-offset:-3px}\n@media(min-width:680px) and (max-width:1179px){\n .gr-ma-detail{width:min(810px,calc(100vw - 32px))}\n .gr-ma-detail-head{padding-inline:19px}\n .gr-ma-detail-details{padding-inline:18px}\n .gr-ma-detail-grid-wrap{gap:0 10px}\n}\n@media(max-width:679px){\n .gr-ma-detail{width:calc(100vw - 20px)}\n .gr-ma-detail-head{padding:10px 10px 10px 14px}\n .gr-ma-detail-head strong{font-size:21px}\n .gr-ma-detail-details{padding:10px 12px 13px}\n .gr-ma-detail-intro{grid-template-columns:minmax(0,1fr);gap:8px}\n .gr-ma-detail-plate{padding:9px 11px}\n .gr-ma-detail-grid-wrap{grid-template-columns:minmax(0,1fr);padding:4px 10px}\n .gr-ma-detail-grid{grid-template-columns:95px minmax(0,1fr)}\n .gr-ma-detail-actions{padding-inline:10px}\n}\n@media(max-height:500px){\n .gr-ma-detail-head{padding-block:7px}\n .gr-ma-detail-details{padding-block:7px}\n .gr-ma-detail-intro{gap:6px;margin-bottom:6px}\n .gr-ma-detail-plate{padding-block:7px}\n}\n";
 const node=(tag,value,cls)=>{const x=document.createElement(tag);x.textContent=String(value??'');if(cls)x.className=cls;return x;};
+const MA_FILTER_STYLES='\n.gr-ma-alphabet{display:flex;gap:5px;flex-wrap:nowrap;overflow-x:auto;width:100%;padding-block:3px;scrollbar-width:thin}.gr-ma-alphabet button{flex-shrink:0}\n.gr-ma-panel .gr-ma-alphabet button{min-width:36px;min-height:44px;padding:5px 9px;border-color:#8c744e;background:linear-gradient(#263640,#10212c);color:#e6d3ad}\n.gr-ma-panel .gr-ma-alphabet button[aria-pressed=true]{border-color:#f0d497;background:linear-gradient(#655438,#342c22);color:#fff1cc;box-shadow:inset 0 1px #ffeac04d}\n.gr-ma-panel select{font:inherit;min-height:44px;box-sizing:border-box;border:1px solid #8c744e;border-radius:9px;padding:8px 11px;background:#132734;color:#f4dfb6;color-scheme:dark}.gr-ma-panel select:focus-visible{outline:2px solid #ffe6af;outline-offset:2px}.gr-ma-alphabet[hidden]{display:none}\n@media(max-height:540px){.gr-ma-panel{height:calc(100dvh - 24px);display:block;overflow-y:auto}.gr-ma-panel>header{position:sticky;top:0;z-index:4;background:#141e29}.gr-ma-panel>.gr-ma-list{overflow:visible;contain:none}}\n';
 const button=(text,handler)=>{const x=node('button',text);x.type='button';x.addEventListener('click',handler);return x;};
 const backNavigation=(caption,handler)=>{
   const control=button('',handler);control.className='gr-ma-nav-back';
@@ -257,7 +271,7 @@ const bindPremiumModalKeys=(container,close)=>{
       event.preventDefault();event.stopPropagation();close();return;
     }
     if(event.key!=='Tab')return;
-    const available=[...container.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')]
+    const available=[...container.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),a[href],summary,[tabindex="0"]')]
       .filter(el=>el.getClientRects().length>0);
     if(!available.length){event.preventDefault();return;}
     const first=available[0],last=available.at(-1);
@@ -272,14 +286,17 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   if(previous){previous.__dispose?.();previous.remove();}
   const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?COPY.de:COPY.en;
   const root=document.createElement('div');root.id='gr-ma-location-manager';root.className='gr-ma-manager';
-  const style=document.createElement('style');style.textContent=STYLES+MANAGER_LAYOUT_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_PREMIUM_LOCATION_STYLES;
+  const style=document.createElement('style');style.textContent=STYLES+MANAGER_LAYOUT_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_FILTER_STYLES;
   const panel=document.createElement('section');panel.className='gr-ma-panel';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  let detailWindow=null,disposeDetail=()=>{};
+  let detailWindow=null,disposeDetail=()=>{},cancelRename=null;
+  const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
+    owner.shadow.getElementById('gr-ma-geopoint-window')?.__dispose?.();
     owner.shadow.getElementById('gr-ma-location-overview')?.remove();
     owner.shadow.getElementById('gr-ma-location-create')?.remove();
-    disposeDetail();detailWindow?.remove();detailWindow=null;root.remove();
+    cancelRename?.();disposeDetail();detailWindow?.remove();detailWindow=null;root.remove();
+    if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});
   };
   root.__dispose=close;
   // A short tactile tail also makes fast touch taps visible after :active ends.
@@ -303,6 +320,9 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const option=node('option',label);option.value=key;sorter.append(option);
   }
   filterRow.append(filter,sorter);actionRow.append(reloadButton);
+  const alphabet=node('nav','', 'gr-ma-alphabet');
+  alphabet.setAttribute('aria-label',t.filter+' · A–Z');tools.append(alphabet);
+  let initial='';
   const overviewButton=button(t.overview,()=>void openOverview());
   overviewButton.title=t.overviewHint;
   const createButton=button(t.createNew,()=>void openCreator());
@@ -338,8 +358,8 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const host=fullscreen?.open ? fullscreen : owner.shadow;
   host.append(root);
   root.addEventListener('click',e=>{if(e.target===root)close();});
-  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close();}});
-  const state={enabled,mode,places,removed,busy:false};
+  bindPremiumModalKeys(root,close);
+  const state={enabled,mode:planLocations({enabled,mode}).mode,places,removed,busy:false};
   const selected=new Set();
   const selectionToolbar=node('div','', 'gr-ma-batch-toolbar');
   const selectVisibleButton=button(t.selectAll,()=>{for(const place of visibleRows())selected.add(place.uid);render();});
@@ -349,15 +369,29 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   selectionToolbar.append(selectVisibleButton,clearSelectionButton,archiveSelectedButton,restoreSelectedButton);
   panel.insertBefore(selectionToolbar,list);
   const visibleRows=()=>{
-    const p=planLocations(state),q=filter.value.trim().toLocaleLowerCase();
+    const p=planLocations(state),q=filter.value;
     return [...(expanded.active?p.active:[]),...(expanded.archived?p.archived:[])].filter(item=>
-      String(item.name||item.summary||'').toLocaleLowerCase().includes(q));
+      locationMatches(item,q,initial));
   };
   const expanded={active:true,archived:false};
   const notice=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle('gr-ma-error',error);};
   const render=()=>{
     if(!root.isConnected)return;
-    const plan=planLocations(state),term=filter.value.trim().toLocaleLowerCase();
+    const plan=planLocations(state),term=filter.value;
+    const letters=locationLetters([...plan.active,...plan.archived],term);
+    if(initial&&!letters.includes(initial))initial='';
+    const alphabetFocus=alphabet.contains(owner.shadow.activeElement||document.activeElement)
+      ?(owner.shadow.activeElement||document.activeElement)?.dataset?.initial:null;
+    alphabet.replaceChildren();
+    for(const letter of ['',...letters]){
+      const b=button(letter||'A–Z',()=>{initial=letter;render();});
+      b.dataset.initial=letter;b.setAttribute('aria-pressed',String(initial===letter));
+      b.disabled=state.busy;alphabet.append(b);
+    }
+    alphabet.hidden=letters.length<2&&!initial;
+    if(alphabetFocus!==null)[...alphabet.children].find(b=>b.dataset.initial===alphabetFocus)?.focus({preventScroll:true});
+    const focused=owner.shadow.activeElement||document.activeElement;
+    const focusedUid=list.contains(focused)?focused?.closest?.('[data-location-id]')?.dataset.locationId:null;
     const availableIds=new Set([...plan.active,...plan.archived].map(p=>p.uid));
     for(const id of selected)if(!availableIds.has(id))selected.delete(id);
     const selectionActive=plan.mode==='db_active';
@@ -371,17 +405,17 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       state.enabled?t.legacy:t.off;
     status.setAttribute('aria-label',status.title);
     migrationButton.hidden=!(plan.mode==='migration_pending'&&typeof migrate==='function');
-    profileButton.disabled=state.busy||(plan.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function';
+    profileButton.disabled=state.busy||!state.enabled||(plan.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function';
     overviewButton.disabled=state.busy||![...plan.active,...plan.archived].length;
     createButton.disabled=state.busy||plan.mode!=='db_active'||typeof createPlace!=='function';
     profileButton.title=profileButton.disabled?t.pending||t.legacyHint:t.profiles;
     if(!migrationButton.hidden&&!migrationButton.parentNode)actionRow.append(migrationButton);
     list.replaceChildren();
     const addGroup=(title,records)=>{
-      const filtered=sortedLocations(records.filter(p=>String(p.name||p.summary||'').toLocaleLowerCase().includes(term)),sorter.value);
+      const filtered=sortedLocations(records.filter(p=>locationMatches(p,term,initial)),sorter.value);
       const key=records===plan.active?'active':'archived';
       const section=document.createElement('details');section.className='gr-ma-accordion';section.open=expanded[key];
-      section.addEventListener('toggle',()=>{if(section.isConnected)expanded[key]=section.open;});
+      section.addEventListener('toggle',()=>{if(section.isConnected){expanded[key]=section.open;selectVisibleButton.disabled=state.busy||!visibleRows().length;}});
       const summary=node('summary');
       const groupLabel=node('span',title+' · '+filtered.length,'gr-ma-group-label');
       summary.append(groupLabel);
@@ -394,6 +428,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(!filtered.length)content.append(node('p',t.empty));
       for(const place of filtered){
         const row=node('div','', 'gr-ma-row'),copy=document.createElement('div');
+        row.dataset.locationId=place.uid;
         if(selectionActive){
           row.classList.add('gr-ma-row-selectable');
           const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(place.uid);
@@ -417,6 +452,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       section.append(content);list.append(section);
     };
     addGroup(t.active,plan.active);addGroup(t.archived,plan.archived);
+    if(focusedUid)[...list.querySelectorAll('[data-location-id]')].find(row=>row.dataset.locationId===focusedUid)?.querySelector('input')?.focus({preventScroll:true});
     if(!list.children.length)list.append(node('p',t.empty));
     if(!feedback.textContent)notice(!state.enabled?t.setupHint:plan.canRename?t.dbHint:t.legacyHint);
   };
@@ -424,12 +460,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41424r1');
+    const module=await import('./location-overview.js?v=41436r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
+      bindKeys:bindPremiumModalKeys,
+      getPlaces:()=>{const current=planLocations(state);return [...current.active,...current.archived];},
       places:[...before.active,...before.archived],
       verifyContext:()=>root.isConnected&&verifyContext()&&String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
-      onDetails:place=>showDetails(place),
+      onDetails:(place,onBack)=>showDetails(place,onBack),
       onMap:place=>{
         if(typeof focus==='function'){focus({latitude:place.latitude,longitude:place.longitude});close();}
       },
@@ -441,9 +479,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const openCreator=async()=>{
     if(state.busy||state.mode!=='db_active'||typeof createPlace!=='function'||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
-    const module=await import('./location-create.js?v=41424r1');
+    const module=await import('./location-create.js?v=41436r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationCreate(owner,{
+      bindKeys:bindPremiumModalKeys,
       places:[...planLocations(state).active,...planLocations(state).archived],
       verifyContext:()=>root.isConnected&&!state.busy&&state.mode==='db_active'&&verifyContext()&&
         String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
@@ -455,10 +494,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       onCreated:reload
     });
   };
-  const showDetails=place=>{
+  const showDetails=(place,onBack)=>{
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     const data=detailLocation(place);
     const widget=document.createElement('section');widget.className='gr-ma-detail';
+    widget.__onBack=onBack;
+    const detailTrigger=owner.shadow.activeElement||document.activeElement;
+    const closeDetails=()=>{disposeDetail();widget.remove();detailWindow=null;onBack?.();
+      if(detailTrigger?.isConnected)detailTrigger.focus?.({preventScroll:true});};
     widget.setAttribute('role','dialog');widget.setAttribute('aria-modal','false');
     widget.setAttribute('aria-label',t.detailTitle+': '+data.name);
     widget.tabIndex=-1;
@@ -484,14 +527,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     viewSwitch.setAttribute('type','button');
     const headActions=node('div','', 'gr-ma-detail-head-actions');
     const stateBadge=node('span',data.archived?t.detailArchived:t.detailActive,'gr-ma-detail-state');
-    const exit=button('',()=>{disposeDetail();widget.remove();detailWindow=null;});
+    const exit=button('',closeDetails);
     exit.className='gr-ma-detail-x';exit.setAttribute('aria-label',t.close);
     const icon=document.createElement('img');
     icon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||maPremiumClose();
     icon.alt='';icon.draggable=false;exit.append(icon);
     headActions.append(viewSwitch,exit);heading.append(headCopy,headActions);
     heading.tabIndex=0;heading.setAttribute('role','toolbar');
-    const detailBack=backNavigation(t.back,()=>{disposeDetail();widget.remove();detailWindow=null;});
+    const detailBack=backNavigation(t.back,()=>{closeDetails();});
     detailBack.classList.add('gr-ma-detail-back');
     const navigation=node('div','', 'gr-ma-detail-nav');navigation.append(detailBack,stateBadge);
     const content=document.createElement('div');content.className='gr-ma-detail-details';
@@ -562,14 +605,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
     if(typeof openGeoPoint==='function'){
       const geoButton=button(t.detailGeo,async()=>{
-        if(geoButton.disabled)return;
-        geoButton.disabled=true;
+        if(geoButton.getAttribute('aria-busy')==='true')return;
+        geoButton.setAttribute('aria-busy','true');
         try{
           await openGeoPoint({latitude:data.latitude,longitude:data.longitude});
           // Keep this detail behind the visible GeoPoint result so Back
           // returns here, not to an unrelated map or tracker.
         }catch{message.textContent=t.detailGeoError;}
-        finally{if(geoButton.isConnected)geoButton.disabled=false;}
+        finally{if(geoButton.isConnected)geoButton.setAttribute('aria-busy','false');}
       });
       geoButton.dataset.maGeopoint='true';
       shortcuts.append(geoButton);
@@ -607,10 +650,22 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     accordion.append(summary);
     const gridWrap=node('div','', 'gr-ma-detail-grid-wrap');
     accordion.append(gridWrap);
+    const detailFields=new Map();
     const add=(label,value)=>{
+      if(detailFields.has(label)){detailFields.get(label).textContent=String(value);return;}
       const line=node('div','', 'gr-ma-detail-grid');
       if(label===t.detailRadius)line.classList.add('gr-ma-detail-grid-long');
-      line.append(node('small',label),node('span',value));gridWrap.append(line);
+      const fieldValue=node('span',value);detailFields.set(label,fieldValue);
+      line.append(node('small',label),fieldValue);gridWrap.append(line);
+    };
+    const reflectMonitoring=server=>{
+      const bool=v=>v===true||v===1?t.detailOn:t.detailOff;
+      add(t.revision,server.revision);
+      add(t.detailMonitoring,bool(server.monitor_enabled));add(t.detailPaused,bool(server.paused));
+      add(t.detailRecording,bool(server.record_enabled));
+      if(typeof server.mode==='string')add(t.detailMode,server.mode);
+      if(Number.isFinite(server.record_radius_m))add(t.detailRadius,(server.record_radius_m/1000).toFixed(1)+' km');
+      if(Number.isFinite(server.alarm_radius_m))add(t.detailAlarmRadius,(server.alarm_radius_m/1000).toFixed(1)+' km');
     };
     add(t.coordinates,data.latitude.toFixed(6)+', '+data.longitude.toFixed(6));
     add(t.detailState,data.archived?t.detailArchived:t.detailActive);
@@ -623,14 +678,8 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
            String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRead)return;
         if(!server||server.location_id!==place.uid||
            server.name!==data.name||server.lat!==data.latitude||server.lon!==data.longitude)return;
-        latestLocation=server;
-        const bool=v=>v===true||v===1?t.detailOn:t.detailOff;
-        add(t.detailMonitoring,bool(server.monitor_enabled));
-        add(t.detailPaused,bool(server.paused));
-        add(t.detailRecording,bool(server.record_enabled));
-        if(typeof server.mode==='string')add(t.detailMode,server.mode);
-        if(Number.isFinite(server.record_radius_m))add(t.detailRadius,(server.record_radius_m/1000).toFixed(1)+' km');
-        if(Number.isFinite(server.alarm_radius_m))add(t.detailAlarmRadius,(server.alarm_radius_m/1000).toFixed(1)+' km');
+        if(latestLocation&&server.revision<latestLocation.revision)return;
+        latestLocation=server;reflectMonitoring(server);
       }).catch(()=>{if(widget.isConnected&&detailWindow===widget)message.textContent=t.detailNoData;});
     }
     const actions=node('div','', 'gr-ma-detail-actions');
@@ -658,21 +707,6 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     };
     async function openTheme(kind,trigger){
       if(topicWindow||!Object.hasOwn(topicTitles,kind)||!widget.isConnected)return;
-      const profileAtRequest=String(owner._settingsVault?.profile?.id||'legacy');
-      if(kind==='monitoring'&&!latestLocation&&typeof readDetails==='function'&&state.mode==='db_active'){
-        try{
-          const received=await readDetails(place);
-          if(received?.location_id===place.uid&&received.name===data.name&&
-             received.lat===data.latitude&&received.lon===data.longitude)
-            latestLocation=received;
-        }catch{/* retained read-only fallback */}
-      }
-      let journalRows=null;
-      if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
-        try{journalRows=await listJournal(place);}catch{journalRows=null;}
-      }
-      if(!widget.isConnected||detailWindow!==widget||
-         String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
       const topic=node('div','', 'gr-ma-topic-overlay');
       const topicPanel=node('section','', 'gr-ma-topic-panel');
       topicPanel.setAttribute('role','dialog');topicPanel.setAttribute('aria-modal','true');
@@ -688,6 +722,27 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       const closeImg=document.createElement('img');closeImg.src=icon.src;closeImg.alt='';closeImg.draggable=false;
       close.append(closeImg);head.append(back,node('strong',topicTitles[kind]),close);
       const body=node('div','', 'gr-ma-topic-body');
+      topicPanel.append(head,body);topic.append(topicPanel);
+      root.append(topic);topicWindow=topic;back.focus({preventScroll:true});
+      body.setAttribute('aria-busy','true');body.append(node('p',t.busy));
+      const profileAtRequest=String(owner._settingsVault?.profile?.id||'legacy');
+      if(kind==='monitoring'&&!latestLocation&&typeof readDetails==='function'&&state.mode==='db_active'){
+        try{
+          const received=await readDetails(place);
+          if(received?.location_id===place.uid&&received.name===data.name&&
+             received.lat===data.latitude&&received.lon===data.longitude)
+            latestLocation=received;
+        }catch{/* retained read-only fallback */}
+      }
+      let journalRows=null;
+      if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
+        try{journalRows=await listJournal(place);}catch{journalRows=null;}
+      }
+      if(!widget.isConnected||detailWindow!==widget||topicWindow!==topic||!topic.isConnected||
+         String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest){
+        if(topic.isConnected)closeTopic();return;
+      }
+      body.replaceChildren();body.setAttribute('aria-busy','false');
       const line=(label,value)=>{
         const row=node('div','', 'gr-ma-detail-grid');
         row.append(node('small',label),node('span',String(value??'–')));
@@ -722,6 +777,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         }
       }else if(kind==='monitoring'){
         const source=latestLocation;
+        let monitoringRevision=source?.revision;
         if(!source){
           body.append(node('p',t.detailNoData)); 
         }else{
@@ -759,11 +815,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           const save=action(t.saveSettings||'Einstellungen speichern',async()=>{
             if(save.disabled||!widget.isConnected||detailWindow!==widget)return;
             if(typeof updateMonitoring!=='function'||state.mode!=='db_active'||data.archived)return;
-            const km=(input)=>{
-              const num=Number(input.value);
-              if(!Number.isFinite(num)||num<0||num>50)return NaN;
-              return Math.round(num*1000);
-            };
+            const km=input=>radiusMeters(input.value);
             const recordMeters=km(radius);
             const alarmMeters=linked.checked?recordMeters:km(alarm);
             if(!Number.isInteger(recordMeters)||!Number.isInteger(alarmMeters)){
@@ -778,22 +830,21 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             };
             save.disabled=true;feedback.textContent=t.busy;
             try{
-              const response=await updateMonitoring(place,patch,latestLocation.revision);
+              const response=await updateMonitoring(place,patch,monitoringRevision);
               if(!widget.isConnected||detailWindow!==widget||!topic.isConnected||
                  String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
-              latestLocation=response;place.revision=response.revision;
+              latestLocation=response;monitoringRevision=response.revision;place.revision=response.revision;reflectMonitoring(response);
               feedback.textContent=t.savedNotActive||
                 'Einstellungen von Home Assistant bestätigt. Überwachung und Benachrichtigungen sind noch nicht aktiv.';
             }catch{if(topic.isConnected)feedback.textContent=t.error;}
             finally{if(save.isConnected)save.disabled=false;}
           });
+          radius.addEventListener('input',()=>{if(linked.checked)alarm.value=radius.value;});
           save.disabled=typeof updateMonitoring!=='function'||state.mode!=='db_active'||data.archived;
           if(save.disabled)feedback.textContent=t.detailNoData;
           body.append(feedback);
         }
       }
-      topicPanel.append(head,body);topic.append(topicPanel);
-      root.append(topic);topicWindow=topic;back.focus({preventScroll:true});
     }
     applyDetailView(detailView);
     content.append(accordion,message);widget.append(stylesheet,heading,navigation,content);
@@ -887,16 +938,20 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     widget.addEventListener('keydown',event=>{if(event.key==='Escape'){
       event.preventDefault();event.stopPropagation();
       if(topicWindow)topicWindow.querySelector('.gr-ma-nav-back')?.click();
-      else{disposeDetail();widget.remove();detailWindow=null;}
+      else{closeDetails();}
     }});
     widget.focus({preventScroll:true});
   };
   const consume=next=>{if(!root.isConnected)return;
+    cancelRename?.();
     // Never leave stale details visible after a profile/mode/list reload.
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
-    state.places=next.places;state.removed=next.removed;state.mode=next.mode;selected.clear();notice('');render();};
+    state.places=next.places;state.removed=next.removed;
+    state.mode=planLocations({enabled:state.enabled,mode:next.mode}).mode;selected.clear();notice('');render();};
   const premiumRename=place=>new Promise(resolve=>{
     if(!root.isConnected){resolve(null);return;}
+    if(cancelRename){resolve(null);return;}
+    const renameTrigger=owner.shadow.activeElement||document.activeElement;
     const current=String(place.name||place.summary||'');
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const overlay=node('div','', 'gr-ma-rename-overlay');
@@ -906,12 +961,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const head=node('header','', 'gr-ma-rename-head');
     let closed=false;
     const finish=value=>{
-      if(closed)return;closed=true;overlay.remove();
-      detailWindow?.focus?.({preventScroll:true});resolve(value);
+      if(closed)return;closed=true;overlay.remove();cancelRename=null;
+      if(renameTrigger?.isConnected)renameTrigger.focus?.({preventScroll:true});
+      else detailWindow?.focus?.({preventScroll:true});resolve(value);
     };
-    const back=backNavigation(t.back,()=>finish(null));
+    cancelRename=()=>finish(null);
+    const back=backNavigation(t.back,()=>{if(!state.busy)finish(null);});
     const title=node('strong',t.renameTitle||t.rename);
-    const exit=button('',()=>finish(null));exit.className='gr-ma-topic-close';
+    const exit=button('',()=>{if(!state.busy)finish(null);});exit.className='gr-ma-topic-close';
     exit.setAttribute('aria-label',t.close);
     const exitIcon=document.createElement('img');exitIcon.src=maPremiumClose();
     exitIcon.alt='';exitIcon.draggable=false;exit.append(exitIcon);
@@ -921,40 +978,54 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const input=document.createElement('input');input.type='text';input.name='name';
     input.autocomplete='off';input.maxLength=120;input.required=true;
     input.value=current;label.append(input);
+    input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');message.textContent='';});
     const message=node('p','', 'gr-ma-rename-feedback');message.setAttribute('role','alert');
     const actions=node('div','', 'gr-ma-rename-actions');
-    const cancel=button(t.renameCancel||'Abbrechen',()=>finish(null));
+    const cancel=button(t.renameCancel||'Abbrechen',()=>{if(!state.busy)finish(null);});
     const submit=node('button',t.renameSave||'Speichern');submit.type='submit';
     actions.append(cancel,submit);
     body.append(label,message,actions);form.append(head,body);overlay.append(form);
-    overlay.addEventListener('click',event=>{if(event.target===overlay)finish(null);});
-    bindPremiumModalKeys(overlay,()=>finish(null));
-    form.addEventListener('submit',event=>{
+    overlay.addEventListener('click',event=>{if(event.target===overlay&&!state.busy)finish(null);});
+    bindPremiumModalKeys(overlay,()=>{if(!state.busy)finish(null);});
+    form.addEventListener('submit',async event=>{
       event.preventDefault();
+      if(state.busy)return;
       if(!root.isConnected||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen){
         finish(null);return;
       }
       const check=validateLocationRename(input.value,current);
-      if(!check.valid){message.textContent=t.error;input.focus();return;}
+      if(!check.valid){message.textContent=t.renameHint;input.setAttribute('aria-invalid','true');input.focus();return;}
       if(check.unchanged){finish(null);return;}
-      finish(check.name);
+      state.busy=true;filter.disabled=true;reloadButton.disabled=true;
+      for(const control of [submit,cancel,exit,back,input])control.disabled=true;
+      form.setAttribute('aria-busy','true');message.textContent=t.busy;render();
+      try{
+        await rename(place,check.name);
+        const next=await refresh();
+        if(!overlay.isConnected||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
+        const hadDetail=!!detailWindow,backTo=detailWindow?.__onBack;
+        finish(check.name);consume(next);
+        if(hadDetail){const updated=next.places.find(p=>p.uid===place.uid);if(updated)showDetails(updated,backTo);}
+      }catch{
+        if(overlay.isConnected){message.textContent=t.error;input.focus({preventScroll:true});}
+      }finally{
+        state.busy=false;filter.disabled=false;reloadButton.disabled=false;
+        for(const control of [submit,cancel,exit,back,input])control.disabled=false;
+        form.setAttribute('aria-busy','false');render();
+        if(overlay.isConnected)input.focus({preventScroll:true});
+      }
     });
     root.append(overlay);input.focus({preventScroll:true});input.select();
   });
   const mutate=async(kind,place)=>{
     if(state.busy)return;
     if(kind==='rename'&&state.mode!=='db_active')return;
-    let name=null;
     if(kind==='rename'){
-      name=await premiumRename(place);
-      if(name===null||!root.isConnected||state.busy||state.mode!=='db_active')return;
-      if(!name||name.length>120)return notice(t.error,true);
-      if(name===place.name)return;
+      await premiumRename(place);return;
     }else if(kind==='archive'&&!window.confirm(t.archiveConfirm))return;
     state.busy=true;filter.disabled=true;reloadButton.disabled=true;notice(t.busy);render();
     try{
-      if(kind==='rename')await rename(place,name);
-      else if(kind==='archive')await archive(place);
+      if(kind==='archive')await archive(place);
       else await restore(place);
       consume(await refresh());
     }catch(error){notice(t.error,true);}
@@ -991,7 +1062,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     state.busy=true;reloadButton.disabled=true;notice(t.busy);
     try{consume(await refresh());}
     catch(error){notice(t.error,true);}
-    finally{state.busy=false;reloadButton.disabled=false;}
+    finally{state.busy=false;reloadButton.disabled=false;render();}
   };
   filter.addEventListener('input',render);sorter.addEventListener('change',render);render();filter.focus({preventScroll:true});return root;
 }

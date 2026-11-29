@@ -28,7 +28,7 @@ export function overviewInventory(places=[],query='',scope='active'){
     (scope==='all'||scope==='archived'&&p.archived===true||scope==='active'&&p.archived!==true)&&
     String(p.name||p.summary||'').toLocaleLowerCase().includes(q));
 }
-export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint,verifyContext}={}){
+export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint,verifyContext,bindKeys,getPlaces}={}){
   if(!owner?.shadow||typeof verifyContext!=='function')return null;
   owner.shadow.getElementById('gr-ma-location-overview')?.remove();
   const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
@@ -47,10 +47,10 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
     unselected:'Select a location',origin:'Origin',coords:'Coordinates',noMap:'Map unavailable',
     noGeo:'GeoPoint unavailable',readOnly:'Read-only overview – no location or tracker edits'
   };
-  const clean=places.filter(p=>p&&typeof p.uid==='string'&&projectLocation(p)!==null);
+  let clean=places.filter(p=>p&&typeof p.uid==='string'&&projectLocation(p)!==null);
   const root=node('div');root.id='gr-ma-location-overview';
   const style=node('style');style.textContent=`#gr-ma-location-overview{position:fixed;inset:0;z-index:2147483608;background:#02070be6;display:grid;place-items:center;padding:12px;box-sizing:border-box;backdrop-filter:blur(8px)}
-#gr-ma-location-overview .panel{width:min(1060px,100%);height:min(740px,80dvh);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:15px;box-sizing:border-box;color:#f2e8d2;font:14px/1.5 system-ui;border:2px solid #cba35c;border-radius:22px;background:linear-gradient(155deg,#253645,#091722 72%);box-shadow:0 28px 80px #000b}
+#gr-ma-location-overview[hidden]{display:none}\n#gr-ma-location-overview .panel{width:min(1060px,100%);height:min(740px,80dvh);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:15px;box-sizing:border-box;color:#f2e8d2;font:14px/1.5 system-ui;border:2px solid #cba35c;border-radius:22px;background:linear-gradient(155deg,#253645,#091722 72%);box-shadow:0 28px 80px #000b}
 #gr-ma-location-overview header{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #b08a4d80;padding-bottom:10px}
 #gr-ma-location-overview header strong{font:clamp(20px,3vw,27px) Georgia,serif;color:#f5dcad}
 #gr-ma-location-overview header small{display:block;color:#a8becb}
@@ -75,12 +75,14 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
 @media(max-width:700px){#gr-ma-location-overview .panel{height:min(740px,90dvh)}#gr-ma-location-overview .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(180px,1fr) minmax(175px,1fr)}#gr-ma-location-overview .sidebar{min-height:0}#gr-ma-location-overview .results{min-height:70px}#gr-ma-location-overview .details{padding:7px}}
 `;
   const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  const header=node('header'),heading=node('div'),exit=button('',()=>root.remove());
+  const returnFocus=owner.shadow.activeElement||document.activeElement;
+  const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
+  const header=node('header'),heading=node('div'),exit=button('',close);
   exit.setAttribute('aria-label',t.close);exit.className='close-premium';
   const closeIcon=node('img');closeIcon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
   closeIcon.alt='';closeIcon.draggable=false;exit.append(closeIcon);
   heading.append(node('strong',t.title),node('small',t.subtitle));header.append(heading,exit);
-  const back=button('',()=>root.remove());back.className='ma-back';back.setAttribute('aria-label',t.back);
+  const back=button('',close);back.className='ma-back';back.setAttribute('aria-label',t.back);
   const chevron=node('span');chevron.setAttribute('aria-hidden','true');back.append(chevron,node('span',t.back));
   const toolbar=node('div');toolbar.className='toolbar';
   const filter=node('input');filter.type='search';filter.placeholder=t.filter;filter.setAttribute('aria-label',t.filter);
@@ -123,7 +125,16 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
       node('p',(selected.archived?t.archived:t.active)+' · '+t.origin+': '+String(selected.location_origin||selected.provider||'unknown')));
     if(duplicates.some(group=>group.includes(selected)))detail.append(node('p',t.doubles));
     const actions=node('div');actions.className='actions';
-    if(typeof onDetails==='function')actions.append(button(t.details,()=>{if(!verifyContext())return;onDetails(selected);root.remove();}));
+    if(typeof onDetails==='function')actions.append(button(t.details,()=>{
+      if(!verifyContext())return;
+      root.hidden=true;
+      onDetails(selected,()=>{
+        if(root.isConnected&&verifyContext()){
+          if(typeof getPlaces==='function')clean=getPlaces().filter(p=>p&&typeof p.uid==='string'&&projectLocation(p)!==null);
+          root.hidden=false;render();back.focus({preventScroll:true});
+        }else close();
+      });
+    }));
     if(typeof onMap==='function')actions.append(button(t.map,()=>{if(!verifyContext())return;onMap(selected);root.remove();}));
     if(typeof onGeoPoint==='function')actions.append(button(t.inspector,async()=>{if(!verifyContext())return;try{await onGeoPoint(selected);}catch{footer.textContent=t.noGeo;}}));
     detail.append(actions);
@@ -131,7 +142,8 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   };
   svg.addEventListener('click',event=>{const id=event.target?.getAttribute?.('data-location-id');if(id){current=id;render();}});
   filter.addEventListener('input',render);scope.addEventListener('change',render);
-  root.addEventListener('click',e=>{if(e.target===root)root.remove();});
-  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();root.remove();}});
+  root.addEventListener('click',e=>{if(e.target===root)close();});
+  if(bindKeys)bindKeys(root,close);
+  else root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
   render();exit.focus({preventScroll:true});return root;
 }

@@ -29,7 +29,7 @@ assert.match(manager,/viewSwitch\.setAttribute\('aria-pressed'/);
 assert.match(manager,/applyDetailView\(next\)/);
 assert.match(manager,/t\.themeMonitoring/);
 assert.match(manager,/function openTheme\(kind,trigger\)/);
-assert.match(manager,/updateMonitoring\(place,patch,latestLocation\.revision\)/);
+assert.match(manager,/updateMonitoring\(place,patch,monitoringRevision\)/);
 assert.match(manager,/savedNotActive/);
 assert.match(manager,/\.gr-ma-detail\{max-height:min\(760px,88dvh\)\}/);
 assert.match(manager,/@media\(min-width:1180px\)/);

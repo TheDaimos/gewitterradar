@@ -59,7 +59,7 @@ assert.match(source,/await getPreferences\(place\.uid\)/);
 assert.match(source,/await updatePreferences\(link,patch,revision,makeRequestId\(\)\)/);
 assert.match(source,/prefsContent\.append\(el\("p",t\.disclaimer\)\)/); // No claim that notifications run
 assert.match(manager,/openProfiles:?\b|typeof openProfiles/);
-assert.match(manager,/profileButton\.disabled=state\.busy\|\|\(plan\.mode!=='db_active'&&!isAdmin\)/);
+assert.match(manager,/profileButton\.disabled=state\.busy\|\|!state\.enabled\|\|\(plan\.mode!=='db_active'&&!isAdmin\)/);
 assert.match(controls,/port\?\.mode!=='db_active'/);
 assert.match(controls,/module\.openProfileSharing\(this,/);
 assert.match(controls,/verifyContext:\(\)=>sameProfile\(\)&&\(admin\|\|this\._maSavedMode==='db_active'\)/);

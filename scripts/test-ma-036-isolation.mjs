@@ -1,0 +1,22 @@
+// MA changes must not alter independent module behavior. Cache URLs and module
+// metadata revisions are delivery identities, checked separately by the build.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+const base='bfd0aef81ca4d71e51aaa96a791c37988a098152';
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:20*1024*1024});
+const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=DELIVERY')
+ .replace(/((?:export\s+)?const\s+MODULE_META\s*=\s*Object\.freeze\(\{[\s\S]*?\b["']?version["']?\s*:\s*["'])[^"']+(["'])/, '$1DELIVERY$2');
+const files=git('ls-tree','-r','--name-only',base,'frontend/modules').trim().split('\n');
+let checked=0;
+for(const path of files){
+ if(path.startsWith('frontend/modules/monitored-areas/'))continue;
+ assert.equal(normalize(readFileSync(path,'utf8')),normalize(git('show',base+':'+path)),path+' independent behavior changed');
+ checked++;
+}
+for(const dir of ['custom_components/gewitterradar/monitored_areas','custom_components/gewitterradar/settings_vault.py']){
+ for(const path of git('ls-tree','-r','--name-only',base,dir).trim().split('\n')){
+  assert.equal(readFileSync(path,'utf8').replace(/\r\n/g,'\n'),git('show',base+':'+path).replace(/\r\n/g,'\n'),path+' persistence or permission contract changed');checked++;
+ }
+}
+console.log('PASS MA-036 isolation:',checked,'independent frontend/backend files identical after delivery identity normalization');

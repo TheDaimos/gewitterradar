@@ -1,4 +1,5 @@
 """MA-010 real worker transactions, conflict and consistent backup tests."""
+from contextlib import closing
 import asyncio
 import importlib
 from pathlib import Path
@@ -118,7 +119,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         expected=await self.r.update_location(self.loc,1,dict(name="changed",updated_at=2))
         backup=self.root/"test-backup.sqlite3"
         def snapshot(c):
-            with sqlite3.connect(backup) as target:
+            with closing(sqlite3.connect(backup)) as target, target:
                 c.backup(target)
         await self.db.async_execute(snapshot)
         await self.db.async_stop()
@@ -128,7 +129,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.r.get_location(self.loc),expected)
         await self.db.async_stop()
         def verify():
-            with sqlite3.connect(backup) as c:
+            with closing(sqlite3.connect(backup)) as c, c:
                 self.assertEqual(c.execute("PRAGMA integrity_check").fetchall(),[("ok",)])
                 self.assertEqual(c.execute("PRAGMA foreign_key_check").fetchall(),[])
                 self.assertEqual(c.execute("PRAGMA user_version").fetchone(),(9,))

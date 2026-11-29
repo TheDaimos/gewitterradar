@@ -1,6 +1,6 @@
-import {settingsStorage} from '../core/settings-vault.js?v=4134r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41436r1';
 import {createLocationPort} from '../monitored-areas/location-port.js?v=41435r1';
-import {openLocationManager} from '../monitored-areas/location-manager.js?v=41435r1';
+import {openLocationManager} from '../monitored-areas/location-manager.js?v=41436r1';
 import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41435r1';
 import { defineModule } from "../core/runtime.js?v=41132r1";
 // One menu tree drives both presentations. Existing controls remain single DOM instances.
@@ -21,7 +21,7 @@ export const SETTINGS_MENU_TREE=Object.freeze([
 ].map(Object.freeze));
 export const MODULE_META=Object.freeze({
   "id": "ui.controls",
-  "version": "1.1.96",
+  "version": "1.1.97",
   "group": "Oberfläche",
   "function": "Bedienbindungen",
   "subfunctions": [
@@ -1827,7 +1827,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               // occluded by an MA dialog or its fullscreen host on mobile.
               // Present those *real* provider results in the MA window layer.
               const inspector=this.shadow.getElementById('weather-temperature-point');
-              const popup=await import('../monitored-areas/geopoint-window.js?v=41435r1');
+              const popup=await import('../monitored-areas/geopoint-window.js?v=41436r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const dialog=popup.openGeoPointWindow(this,{
                 source:inspector,verifyContext:sameProfile

@@ -1,7 +1,7 @@
 // V4.14.33 actual HA entity ID mapping – not merely a read-only dropdown.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const ui=read('frontend/modules/weather/consumer-client.js');
 const native=read('custom_components/gewitterradar/__init__.py');
 const sources=read('frontend/modules/sources/blitzortung.js');

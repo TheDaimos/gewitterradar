@@ -1,4 +1,5 @@
 """P01 cross-boundary integration gate: real files, worker, repositories, restart."""
+from contextlib import closing
 import asyncio
 import importlib
 from pathlib import Path
@@ -86,7 +87,7 @@ class Gate(unittest.IsolatedAsyncioTestCase):
         for version in (1,2):
             def seed():
                 self.path.parent.mkdir(parents=True,exist_ok=True)
-                with sqlite3.connect(self.path) as c:
+                with closing(sqlite3.connect(self.path)) as c, c:
                     for stmt in schema.DDL_V1.values(): c.execute(stmt)
                     if version==2:
                         for stmt in schema.DDL_V2_ADDITIONS.values(): c.execute(stmt)
@@ -100,7 +101,7 @@ class Gate(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(sqlite3.DatabaseError): await self.store.async_start()
             self.assertIsNone(self.store._thread)
             def inspect():
-                with sqlite3.connect(self.path) as c:
+                with closing(sqlite3.connect(self.path)) as c, c:
                     return c.execute("PRAGMA user_version").fetchone(),c.execute("SELECT name FROM locations").fetchone()
             self.assertEqual(await asyncio.to_thread(inspect),((version,),("fixture",)))
             await self.store.async_start()
@@ -155,7 +156,7 @@ class Gate(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.store._thread)
         with self.assertRaises(db.DatabaseUnavailable): await self.r.get_location(self.loc)
         def repair_fixture():
-            with sqlite3.connect(self.path) as c: c.execute("PRAGMA user_version=9")
+            with closing(sqlite3.connect(self.path)) as c, c: c.execute("PRAGMA user_version=9")
         await asyncio.to_thread(repair_fixture)
         await self.store.async_start()
         self.assertEqual(await self.snapshot(),before)

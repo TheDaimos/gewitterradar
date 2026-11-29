@@ -1,4 +1,5 @@
 """MA-011: reproducible SQLite error codes and real temporary storage."""
+from contextlib import closing
 import asyncio
 import importlib
 from pathlib import Path
@@ -99,7 +100,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.store.status.code,"unsupported_schema")
         self.assertIsNone(self.store._thread)
         def verify():
-            with sqlite3.connect(self.path) as c:
+            with closing(sqlite3.connect(self.path)) as c, c:
                 return c.execute("PRAGMA user_version").fetchone()
         self.assertEqual(await asyncio.to_thread(verify),(99,))
 

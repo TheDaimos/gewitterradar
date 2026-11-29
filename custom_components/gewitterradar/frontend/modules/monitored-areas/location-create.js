@@ -11,7 +11,7 @@ export function validateManualLocation(name,coordinates){
   if(!clean||clean.length>120)throw new TypeError('MA_INVALID_NAME');
   return {name:clean,...parseCoordinates(coordinates)};
 }
-export function openLocationCreate(owner,{places=[],create,verifyContext,onCreated}={}){
+export function openLocationCreate(owner,{places=[],create,verifyContext,onCreated,bindKeys}={}){
   if(!owner?.shadow||typeof create!=='function'||typeof verifyContext!=='function')return null;
   owner.shadow.getElementById('gr-ma-location-create')?.remove();
   const de=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
@@ -38,11 +38,13 @@ export function openLocationCreate(owner,{places=[],create,verifyContext,onCreat
 #gr-ma-location-create .actions{display:flex;gap:8px;flex-wrap:wrap}#gr-ma-location-create p{margin:4px 0;overflow-wrap:anywhere}#gr-ma-location-create button:disabled{opacity:.45}
 `;
   const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  const head=node('header'),title=node('strong',t.title),exit=button('',()=>root.remove());
+  const returnFocus=owner.shadow.activeElement||document.activeElement;
+  const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
+  const head=node('header'),title=node('strong',t.title),exit=button('',close);
   exit.setAttribute('aria-label',t.close);exit.className='close-premium';
   const closeIcon=node('img');closeIcon.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;
   closeIcon.alt='';closeIcon.draggable=false;exit.append(closeIcon);head.append(title,exit);
-  const back=button('',()=>root.remove());back.className='ma-back';back.setAttribute('aria-label',t.back);
+  const back=button('',close);back.className='ma-back';back.setAttribute('aria-label',t.back);
   const chevron=node('span');chevron.setAttribute('aria-hidden','true');back.append(chevron,node('span',t.back));
   const body=node('div');body.className='body';
   const nameLabel=node('label',t.name),nameInput=node('input');nameInput.type='text';nameInput.maxLength=120;
@@ -86,7 +88,8 @@ export function openLocationCreate(owner,{places=[],create,verifyContext,onCreat
   panel.append(head,back,body);root.append(style,panel);
   const fullscreen=owner.shadow.getElementById('map-fullscreen-dialog');
   (fullscreen?.open?fullscreen:owner.shadow).append(root);
-  root.addEventListener('click',e=>{if(e.target===root)root.remove();});
-  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();root.remove();}});
+  root.addEventListener('click',e=>{if(e.target===root)close();});
+  if(bindKeys)bindKeys(root,close);
+  else root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
   nameInput.focus({preventScroll:true});return root;
 }

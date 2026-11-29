@@ -1,7 +1,7 @@
 // MA-035: real HA location tracker creation with confirmation and per-entry CounterSensor.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 const ui=get('frontend/modules/weather/consumer-client.js');
 const native=get('custom_components/gewitterradar/__init__.py');
 const tracker=get('custom_components/gewitterradar/device_tracker.py');

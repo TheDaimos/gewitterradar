@@ -9,6 +9,9 @@ on:
       - 'tests/test_ma_*.py'
       - 'scripts/build-frontend.mjs'
       - 'frontend/modules/monitored-areas/**'
+      - 'scripts/test-ma-036-browser.cjs'
+      - 'scripts/test-ma-036-isolation.mjs'
+      - 'tests/test_ma036_behavior.mjs'
       - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'
       - 'docs/GR_4148_MA_ANDROID_UUID_HOTFIX_2026-11-27.md'
       - 'frontend/version.js'
@@ -62,11 +65,48 @@ on:
 permissions:
   contents: read
 jobs:
+  native-ma:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install existing pinned HA test harness
+        run: |
+          python -m pip install pytest-homeassistant-custom-component==0.13.362
+          python -c "import importlib.metadata as m; assert 'homeassistant==2026.9.0b6' in m.requires('pytest-homeassistant-custom-component')"
+          python -m pip install --no-deps --force-reinstall homeassistant==2026.9.0
+      - name: Native HA feature flag, authenticated WebSocket and Vault persistence
+        run: python -m pytest -q tests/test_ma005_off.py tests/test_ma015_native_ws.py tests/test_settings_vault.py
+  browser-ma:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser runtime
+        run: |
+          npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1
+          /tmp/ma036-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Actual Chromium behavior at four viewports with mocked HA and Vault
+        run: NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-036-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MA036-Chromium-evidence-${{ github.sha }}
+          path: .task41436/browser/
+          include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -131,6 +171,7 @@ jobs:
           python -m unittest discover -s tests -p test_ma_v4146_optin_contract.py -v
       - name: Frontend source and MA module regressions
         run: |
+          node scripts/test-ma-036-isolation.mjs
           node --check frontend/modules/monitored-areas/index.js
           node --check frontend/modules/monitored-areas/migration-wizard.js
           node --check frontend/modules/monitored-areas/location-manager.js
@@ -156,6 +197,7 @@ jobs:
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
           node tests/test_ma034_location_premium_ui.mjs
+          node tests/test_ma036_behavior.mjs
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           python tests/test_ma035_blitzortung_multi_tracker.py
           python -m py_compile custom_components/gewitterradar/device_tracker.py
@@ -178,7 +220,7 @@ jobs:
           node scripts/verify-current-frontend.mjs
 
   dev-package:
-    needs: sqlite-and-api
+    needs: [sqlite-and-api, native-ma, browser-ma]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -213,14 +255,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.35"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.36"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41435" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41435" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41436" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41436" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.35-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41435/
+          name: GR-V4.14.36-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41436/
           if-no-files-found: error
           retention-days: 30

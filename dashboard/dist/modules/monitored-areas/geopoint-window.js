@@ -9,7 +9,9 @@ export function readGeoPointSnapshot(source){
 export function openGeoPointWindow(owner,{source,verifyContext}={}){
  if(!owner?.shadow||typeof verifyContext!=='function'||!verifyContext())return null;
  const data=readGeoPointSnapshot(source);if(!data)return null;
- owner.shadow.getElementById('gr-ma-geopoint-window')?.remove();
+ const previous=owner.shadow.getElementById('gr-ma-geopoint-window');
+ previous?.__dispose?.();previous?.remove();
+ const returnFocus=owner.shadow.activeElement||document.activeElement;
  const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
  const backText=german?'Zurück':'Back',closeText=german?'Schließen':'Close';
  const root=node('div');root.id='gr-ma-geopoint-window';
@@ -25,7 +27,9 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
 #gr-ma-geopoint-window .contents{min-height:0;overflow-y:auto;overscroll-behavior:contain;contain:paint;scrollbar-width:thin;padding:8px 0}
 #gr-ma-geopoint-window .contents p{margin:7px 0;padding:12px 14px;border:1px solid #94774780;border-radius:10px;background:linear-gradient(145deg,#172e3b,#0c1a28);overflow-wrap:anywhere;white-space:pre-wrap;font-variant-numeric:tabular-nums}`;
  const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',data.heading);
- const close=()=>root.remove(),button=(label)=>{const b=node('button');b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',close);return b;};
+ const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
+ root.__dispose=close;
+ const button=(label)=>{const b=node('button');b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',close);return b;};
  const header=node('header');header.append(node('strong',data.heading));
  const exit=button(closeText);exit.className='close-premium';const img=node('img');
  img.src=owner.shadow.getElementById('settings-close')?.querySelector('img')?.src||new URL('../../assets/gewitterradar-about-close-premium.webp',import.meta.url).href;img.alt='';img.draggable=false;exit.append(img);header.append(exit);
@@ -36,6 +40,12 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
  (fullscreen?.open?fullscreen:owner.shadow).append(root);
  source.hidden=true; // hide only the duplicate map-card visual
  root.addEventListener('click',e=>{if(e.target===root)close();});
- root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}});
+ root.addEventListener('keydown',e=>{
+   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+   if(e.key!=='Tab')return;
+   const active=owner.shadow.activeElement||document.activeElement;
+   if(e.shiftKey&&active===exit){e.preventDefault();back.focus();}
+   else if(!e.shiftKey&&active===back){e.preventDefault();exit.focus();}
+ });
  back.focus({preventScroll:true});return root;
 }
