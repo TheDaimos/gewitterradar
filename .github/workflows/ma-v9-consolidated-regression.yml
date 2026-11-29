@@ -78,6 +78,7 @@ jobs:
             scripts/test-ma-019.py \
             scripts/test-ma-020.py \
             scripts/test-ma-020-finalization.py \
+            scripts/test-ma-021-view-journal.py \
             scripts/test-ma-gate-p01.py \
             scripts/test-ma-gate-p02.py; do
             echo "::group::$script"
