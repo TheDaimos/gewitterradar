@@ -47,6 +47,8 @@ jobs:
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           node --check frontend/modules/monitored-areas/location-manager.js
           node --check frontend/modules/weather/consumer-client.js
+      - name: Preserve scoped read-only Blitzortung diagnostics contract
+        run: node scripts/test-v41169-data-sources.mjs
       - name: Syntax check location management and controls
         run: |
           for file in frontend/modules/monitored-areas/location-manager.js frontend/modules/ui/controls.js; do
