@@ -408,6 +408,8 @@ class Api:
                 return {"location":_location(c,location_id)}
             return await self._repo._db.async_execute(read,kind="read")
         if op=="journal_list":
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
             # MA-021: bounded, read-only lightning journal for the current
             # authenticated HA user + verified Vault profile, never cross-profile.
             if set(payload)!={"location_id"}:
