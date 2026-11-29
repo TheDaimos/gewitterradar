@@ -96,7 +96,7 @@ const COPY={
   profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Neuer Standort',overviewHint:'Standorte geografisch ansehen',
   coordinates:'Koordinaten',revision:'Revision',detailHint:'Überwachungs- und Freigabeoptionen folgen in den nächsten MA-Modulen.',
   detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',
-  viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',
+  viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',viewUnsaved:'Ansicht nur für diese Sitzung geändert · Einstellungen nicht gespeichert',
   themeLocation:'Standort',themeLocationNote:'Koordinaten & Hauptkarte',
   themeMonitoring:'Überwachung',themeMonitoringNote:'Radien & Aufzeichnung',
   themeJournal:'Blitzjournal',themeJournalNote:'Ereignisse & Verlauf',
@@ -120,7 +120,7 @@ const COPY={
   profiles:'Profiles & sharing',overview:'Overview',createNew:'New location',overviewHint:'View locations geographically',
   coordinates:'Coordinates',revision:'Revision',detailHint:'Monitoring and sharing controls follow in the next MA modules.',
   detailTitle:'Location details',detailOrigin:'Origin',detailState:'Status',
-  viewClean:'Switch to clean view',viewDetailed:'Switch to detailed view',
+  viewClean:'Switch to clean view',viewDetailed:'Switch to detailed view',viewUnsaved:'View changed for this session only · preference not saved',
   themeLocation:'Location',themeLocationNote:'Coordinates & main map',
   themeMonitoring:'Monitoring',themeMonitoringNote:'Radii & recording',
   themeJournal:'Lightning journal',themeJournalNote:'Events & history',
@@ -425,7 +425,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       try{
         if(typeof setDetailView==='function')setDetailView(next);
         applyDetailView(next);
-      }catch{message.textContent=t.error;}
+      }catch{
+        // View switching must work even when SettingsVault is temporarily offline.
+        applyDetailView(next);message.textContent=t.viewUnsaved||'Ansicht nur für diese Sitzung geändert';
+      }
     });
     viewSwitch.className='gr-ma-detail-view-toggle';
     viewSwitch.append(node('span','▤'));
