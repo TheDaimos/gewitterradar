@@ -30,9 +30,9 @@ assert.match(native,/entry_id, tracker_id = msg/);
 assert.match(native,/if old_location != expected:/);
 assert.match(native,/if await hass\.config_entries\.async_reload\(entry_id\) is False:/);
 assert.match(native,/hass\.config_entries\.async_update_entry\(remote, data=old_data\)/);
-assert.match(native,/candidate\.id == stable_id/);
-assert.match(native,/candidate\.domain == "sensor"/);
-assert.match(native,/result\["counterEntityId"\] = candidate\.entity_id/); // source resolved active entity
+assert.match(native,/entity\.id == registry_id/);
+assert.match(native,/entity\.domain == "sensor"/);
+assert.match(native,/result\["counterEntityId"\] = result\["bindings"\]\.get\(/); // source resolves current entity by stable UUID
 assert.match(native,/"trackerCandidates": _available_reference_trackers\(hass\)/);
 assert.match(access,/__blitzortungBindingCounterEntity \|\| this\._config\.counter_entity/);
 assert.match(setter,/_blitzortungEnsureBinding/);
