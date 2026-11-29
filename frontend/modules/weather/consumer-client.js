@@ -1138,6 +1138,7 @@ _weatherEngineDiagnosticPayload(){
       createPending:'Tracker registriert – in Home Assistant noch nicht aktiv',confirmCreate:'Darf GewitterRadar den Tracker {tracker} für diese Blitzortung-Location anlegen und zuordnen? HA kann den tatsächlichen Entity-Namen bei Kollisionen anpassen.',
       confirmYes:'Bestätigen',cancel:'Abbrechen',requiredCoordinates:'Gültige Koordinaten erforderlich',
       alreadyCreated:'Für diese Location ist bereits ein GR-Tracker angelegt. Prüfe seine Aktivierung in Home Assistant.',
+      convertMode:'Die Blitzortung-Location wird dabei von GPS-Koordinaten auf die verknüpfte Tracker-Entität umgestellt.',
       dataInfo:'Quellenstatus beschreibt den HA-/Consumer-Zugriff, nicht die tatsächliche Verfügbarkeit einzelner Blitze.',
       empty:'Noch keine verbindliche Statusprüfung verfügbar',error:'Statusprüfung fehlgeschlagen'
     }:{
@@ -1160,6 +1161,7 @@ _weatherEngineDiagnosticPayload(){
       createPending:'Tracker registered but not yet active in Home Assistant',confirmCreate:'May GewitterRadar create and bind {tracker} for this Blitzortung location? HA may change the actual entity ID if there is a collision.',
       confirmYes:'Confirm',cancel:'Cancel',requiredCoordinates:'Valid coordinates required',
       alreadyCreated:'A GR-owned tracker already exists for this location. Check whether it is enabled in Home Assistant.',
+      convertMode:'This changes the Blitzortung location from fixed GPS coordinates to the selected tracker entity.',
       dataInfo:'Source status reflects HA/Consumer access, not actual availability of individual lightning events.',
       empty:'No verified check available yet',error:'Status check failed'
     };
@@ -1282,7 +1284,7 @@ _weatherEngineDiagnosticPayload(){
           [t.counter,[counter.entityId,counter.state].filter(Boolean).join(' · ')||t.unknown],
           [t.checked,summary?.checkedAt||snapshot.checkedAt||t.unknown]]);
         extra.replaceChildren();
-        const entries=(snapshot.entries||[]).filter(row=>row.configType==='entity'&&typeof row.entryId==='string');
+        const entries=(snapshot.entries||[]).filter(row=>['entity','coordinates'].includes(row.configType)&&typeof row.entryId==='string');
         const eligible=(snapshot.trackerCandidates||[]).filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
         const ids=[...new Set(eligible)];
         if(!entries.length){
@@ -1290,7 +1292,8 @@ _weatherEngineDiagnosticPayload(){
         }else{
           const sourceLabel=node('label',t.location),sourcePicker=node('select');
           for(const entry of entries){
-            const option=node('option',entry.name+' · '+(entry.locationEntity||t.unknown));
+            const modeLabel=entry.configType==='coordinates'?' · GPS':'';
+            const option=node('option',entry.name+' · '+(entry.locationEntity||t.unknown)+modeLabel);
             option.value=entry.entryId;sourcePicker.append(option);
           }
           sourcePicker.value=entries.some(e=>e.entryId===snapshot.selectedSourceEntryId)
@@ -1369,13 +1372,17 @@ _weatherEngineDiagnosticPayload(){
           save.addEventListener('click',async()=>{
             if(save.disabled||this._hass?.user?.is_admin!==true||this._hass?.user?.id!==userId)return;
             const entry=currentEntry();
-            if(!entry||!ids.includes(trackerPicker.value)||!await confirmPremium(t.location,t.confirm))return;
+            if(!entry||!ids.includes(trackerPicker.value))return;
+            const changingMode=entry.configType==='coordinates';
+            const prompt=t.confirm+(changingMode?' '+t.convertMode:'');
+            if(!await confirmPremium(t.location,prompt))return;
             save.disabled=true;selected.textContent=t.checking;
             try{
               const response=await this._hass.callWS({
                 type:'gewitterradar/blitzortung_assign',entry_id:entry.entryId,
                 tracker_entity_id:trackerPicker.value,expected_location_entity:entry.locationEntity||'',
-                counter_entity_id:counterPicker.value,auto_counter:counterPicker.value===''
+                counter_entity_id:counterPicker.value,auto_counter:counterPicker.value==='',
+                allow_coordinates_conversion:changingMode
               });
               if(response?.saved!==true)throw Error(t.error);
               await this._blitzortungEnsureBinding?.({force:true});
@@ -1398,7 +1405,8 @@ _weatherEngineDiagnosticPayload(){
               .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,39)||'location';
             const primary=ids.length===0;
             const proposed=primary?'device_tracker.gewitterradar':'device_tracker.gewitterradar_'+slug;
-            const message=t.confirmCreate.replace('{tracker}',proposed);
+            const message=t.confirmCreate.replace('{tracker}',proposed)+
+              (entry.configType==='coordinates'?' '+t.convertMode:'');
             if(!await confirmPremium(t.createTitle,message))return;
             create.disabled=true;createNotice.textContent=t.checking;
             try{
@@ -1418,7 +1426,8 @@ _weatherEngineDiagnosticPayload(){
                 tracker_entity_id:creation.entityId,
                 expected_location_entity:entry.locationEntity||'',
                 counter_entity_id:effectiveCounter(entry)?.entityId||'',
-                auto_counter:true
+                auto_counter:true,
+                allow_coordinates_conversion:entry.configType==='coordinates'
               });
               if(mapped?.saved!==true)throw Error(t.error);
               await this._blitzortungEnsureBinding?.({force:true});
