@@ -1,0 +1,48 @@
+// MA-021: two user views, geographic premium preview and real HA-backed topic forms.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const root=new URL('../',import.meta.url);
+const file=path=>readFileSync(new URL(path,root),'utf8');
+const manager=file('frontend/modules/monitored-areas/location-manager.js');
+const controls=file('frontend/modules/ui/controls.js');
+const skeleton=file('frontend/modules/ui/skeleton.js');
+const port=file('frontend/modules/monitored-areas/location-port.js');
+const schema=file('custom_components/gewitterradar/vault_schema.py');
+const mod=await import('data:text/javascript;base64,'+Buffer.from(manager).toString('base64'));
+assert.equal(mod.normalizeDetailView('clean'),'clean');
+assert.equal(mod.normalizeDetailView('detailed'),'detailed');
+assert.equal(mod.normalizeDetailView('garbage'),'clean');
+for(const [lat,lon] of [[23.1136,-82.3666],[52.4,9.7],[85,179.9],[-85,-179.9],[0,180]]){
+ const plan=mod.previewTilePlan({lat,lon,width:390,height:155,zoom:10});
+ assert.ok(plan.length>0&&plan.length<=12);
+ assert.ok(plan.every(t=>t.z===10&&t.x>=0&&t.x<1024&&t.y>=0&&t.y<1024));
+ assert.ok(plan.some(t=>t.left<=195&&t.left+256>=195&&t.top<=77.5&&t.top+256>=77.5));
+}
+assert.throws(()=>mod.previewTilePlan({lat:100,lon:12}),/MA_INVALID_COORDINATES/);
+assert.throws(()=>mod.previewTilePlan({lat:23,lon:Infinity}),/MA_INVALID_COORDINATES/);
+assert.match(manager,/https:\/\/tile\.openstreetmap\.org\//);
+assert.match(manager,/© OpenStreetMap contributors/);
+assert.match(manager,/referrerPolicy='strict-origin-when-cross-origin'/);
+assert.match(manager,/heroTiles\.replaceChildren/);
+assert.match(manager,/tileResizeObserver\?\.disconnect/);
+assert.match(manager,/viewSwitch\.setAttribute\('aria-pressed'/);
+assert.match(manager,/applyDetailView\(next\)/);
+assert.match(manager,/t\.themeMonitoring/);
+assert.match(manager,/function openTheme\(kind,trigger\)/);
+assert.match(manager,/updateMonitoring\(place,patch,latestLocation\.revision\)/);
+assert.match(manager,/savedNotActive/);
+assert.match(manager,/\.gr-ma-detail\{max-height:min\(760px,88dvh\)\}/);
+assert.match(manager,/@media\(min-width:1180px\)/);
+assert.match(manager,/widget\.append\(stylesheet,heading,navigation,content\)/);
+assert.match(manager,/gr-ma-topic-overlay/);
+assert.doesNotMatch(manager,/innerHTML|callWS\(|todo\.remove_item|migration_commit|localStorage/);
+assert.match(port,/async updateMonitoring\(locationId,patch,expectedRevision,requestId\)/);
+assert.match(port,/request\("monitoring_update"/);
+assert.match(controls,/getDetailView:\(\)=>this\._maDetailPresentation\(\)/);
+assert.match(controls,/setDetailView:value=>this\._setMaDetailPresentation\(value\)/);
+assert.match(controls,/updateMonitoring:loaded && mode==='db_active'/);
+assert.match(controls,/this\._settingsVault\?\.getItem\?\.\('gewitterradar:ma:detail-presentation:v1'\)/);
+assert.match(controls,/vault\.setItem\('gewitterradar:ma:detail-presentation:v1',value\)/);
+assert.match(skeleton,/id="gr-ma-detail-view-select"/);
+assert.match(schema,/"gewitterradar:ma:detail-presentation:v1": choice\("clean", "detailed"\)/);
+console.log('PASS MA-021 real OSM tiles, clean/detailed view, Vault setting and topic editors');
