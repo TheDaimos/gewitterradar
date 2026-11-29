@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 safeguards retained; DEV VM109 V4.14.37: title above Chevron Back and original round gold hi-res close asset across MA and shared dialogs. NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 V4.14.37: title above Chevron Back and original round gold hi-res close asset across MA and shared dialogs. NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
