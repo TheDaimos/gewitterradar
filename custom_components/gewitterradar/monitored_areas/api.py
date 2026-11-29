@@ -844,8 +844,8 @@ def register_websocket_api(hass):
                         raise ApiError("invalid_request")
                     profile=req["profile_id"]
                     await api._links.require_profile(user.id,profile)
-                    if api._finalizer is None or await api._finalizer.mode(user.id,profile)!="db_active":
-                        raise ApiError("migration_pending")
+                    # Directory is read-only and must work before the new profile
+                    # gains its first link or finalizes its own migration.
                     target=req["payload"].get("target_user_id")
                     if target is None:
                         users=await hass.auth.async_get_users()
