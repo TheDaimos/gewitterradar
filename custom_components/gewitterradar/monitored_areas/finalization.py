@@ -158,6 +158,14 @@ class Finalizer:
                 "AND vault_profile_id=? LIMIT 1",(actor,profile)).fetchone()
             if not linked:
                 return False
+            # A profile with its own unfinished cutover must never become
+            # db_active merely because some other profile finalized.
+            unfinished=c.execute(
+                "SELECT 1 FROM migration_finalizations WHERE actor_user_id=? "
+                "AND vault_profile_id=? AND state<>'verified' LIMIT 1",
+                (actor,profile)).fetchone()
+            if unfinished:
+                return False
             return c.execute(
                 "SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1"
             ).fetchone() is not None
