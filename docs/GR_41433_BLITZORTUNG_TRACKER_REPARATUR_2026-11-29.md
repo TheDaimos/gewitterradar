@@ -38,6 +38,14 @@ Es ist nicht ausreichend, die gefundenen Tracker nur lesend im GR-Popup zu zeige
 - **CI-/DRA-Nachweis: PASS** – [MA_V41433_CI_PASS.md](MA_V41433_CI_PASS.md), Workflow `Build V4.14.33 MA opt-in and migration DEV mirrors`, Run `46249710220`, getesteter SHA `923603ed23afe4fd93379c1bccc6a69c6e35805f`. MA-020 bis MA-033-Regressionen einschließlich der echten Backend-Write-/Rollback-Mocks erfolgreich. Quelle und erzeugte Spiegel `custom_components/gewitterradar/frontend` sowie `dashboard/dist` wurden für die sechs maßgeblichen JS-Dateien byteidentisch verifiziert; V4.14.32 ist NICHT die Reparaturversion.
 - **Realtests VM109:** 1) Tracker in neuem HA-Bereich umbenennen; 2) Blitzortung-ConfigEntry zeigt alten `location_entity`; 3) Reparatur im Popup bestätigen; 4) ConfigEntry neu geladen, neuer Entity-Name gespeichert, GR-Events sichtbar; 5) Counter-Entity unter HA umbenennen, GR-Zähler folgt über Registry-ID; 6) simulierten Reload-Fehler und Rollback prüfen.
 
+## Abschließende CI- und Paketabnahme
+
+- **Build- und Mirror-Synchronisation PASS:** GitHub Actions [Run 46250112511](https://github.com/TheDaimos/gewitterradar/actions/runs/46250112511), Quell-SHA `dd8a3aaf44278e2bb345ea068847e2899afa94e0`.
+- **Konsolidierte Regression und DEV-Paket PASS:** [Run 46250112439](https://github.com/TheDaimos/gewitterradar/actions/runs/46250112439) auf demselben Quell-SHA; beide Jobs `sqlite-and-api` und `dev-package` erfolgreich.
+- **Verifiziertes Installationspaket:** GitHub Actions Artifact `GR-V4.14.33-DEV-verified-dd8a3aaf44278e2bb345ea068847e2899afa94e0` (ID `15306330009`), SHA256-/Paketprüfung bestanden.
+- **DRA-Buildstand:** `feature/v4.14-monitored-areas`, Version `4.14.33`, HA-Integration `0.25.219`; Native- und Dashboard-Spiegel sind byteidentisch. Kein öffentliches DEV-Release.
+- **Noch offen:** Installations-/Sichttest mit einem tatsächlich umbenannten Tracker in DEV VM109. Das Paket wurde erstellt und geprüft, aber der Betreiberinstallation/Live-Integrationstest kann nicht aus GitHub Actions abgeleitet werden.
+
 ## Sicherheit / Schutzregeln
 
 Der Schreibvorgang wird **nicht automatisch**, sondern nur vom bestätigenden HA-Administrator ausgeführt. Er beschränkt sich auf einen ausdrücklich gewählten Blitzortung-ConfigEntry und die eigene GR-Quellenbindung. Kein automatischer Tracker-Neubau, keine Änderung an MA-SQLite, keine heimliche Migration, keine Änderungen an WeatherRouter oder dem öffentlichen FINAL. Die Zuordnung für mehrere Blitzortung-Locations kann einzeln repariert werden; der aktive Zähler wird in GR installationsweit festgelegt.
