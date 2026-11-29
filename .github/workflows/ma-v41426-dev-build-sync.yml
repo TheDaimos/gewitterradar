@@ -1,4 +1,4 @@
-name: Build V4.14.31 MA opt-in and migration DEV mirrors
+name: Build V4.14.32 MA opt-in and migration DEV mirrors
 on:
   push:
     branches: [feature/v4.14-monitored-areas]
@@ -17,6 +17,10 @@ on:
       - 'docs/GR_41426_MA_NAVIGATION_GEOPOINT_2026-11-28.md'
       - 'tests/test_ma025_mobile_layout.mjs'
       - 'tests/test_ma031_manager_compact_layout.mjs'
+      - 'frontend/modules/weather/consumer-client.js'
+      - 'frontend/modules/weather/display-menu.js'
+      - 'frontend/modules/monitored-areas/tracker-settings.js'
+      - 'tests/test_ma032_weather_source_controls.mjs'
       - 'tests/test_ma_location_manager.mjs'
       - 'docs/GR_414_MA_MANAGER_COMPACT_LAYOUT_2026-11-29.md'
       - 'docs/GR_41426_MOBILE_LOCATION_UI_2026-11-28.md'
@@ -90,13 +94,13 @@ jobs:
           python-version: '3.13'
       - name: Confirm exact authorized DEV identity and new module
         run: |
-          grep -q 'version:"4.14.31"' frontend/version.js
-          grep -q 'BUILD_VERSION = "4.14.31"' custom_components/gewitterradar/build_info.py
+          grep -q 'version:"4.14.32"' frontend/version.js
+          grep -q 'BUILD_VERSION = "4.14.32"' custom_components/gewitterradar/build_info.py
           test -f frontend/modules/monitored-areas/location-manager.js
       - name: Reject stale previous-runtime imports
         run: |
           if grep -R -n 'v=41421r1' frontend --include='*.js'; then
-            echo "Stale V4.14.21 cache imports in V4.14.31 sources"
+            echo "Stale V4.14.21 cache imports in V4.14.32 sources"
             exit 1
           fi
       - name: Update runtime asset SHA and size from actual versioned source
@@ -141,6 +145,10 @@ jobs:
           node tests/test_ma024_location_wiring.mjs
           node tests/test_ma025_mobile_layout.mjs
           node tests/test_ma031_manager_compact_layout.mjs
+          node tests/test_ma032_weather_source_controls.mjs
+          node --check frontend/modules/weather/consumer-client.js
+          node --check frontend/modules/weather/display-menu.js
+          node --check frontend/modules/monitored-areas/tracker-settings.js
           node tests/test_ma026_navigation_geopoint.mjs
           node --check frontend/modules/monitored-areas/geopoint-window.js
           node --check frontend/modules/monitored-areas/location-overview.js
@@ -171,7 +179,7 @@ jobs:
         if: steps.regression.outcome == 'failure'
         run: |
           {
-            echo '# MA V4.14.31 CI regression diagnostics'
+            echo '# MA V4.14.32 CI regression diagnostics'
             echo
             echo 'Branch: feature/v4.14-monitored-areas'
             echo 'Workflow: ma-v41426-dev-build-sync.yml'
@@ -180,11 +188,11 @@ jobs:
             echo '~~~'
             tail -n 140 /tmp/ma-v41426-regression.log
             echo '~~~'
-          } > docs/MA_V41431_CI_DIAGNOSTICS.md
+          } > docs/MA_V41432_CI_DIAGNOSTICS.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/MA_V41431_CI_DIAGNOSTICS.md
-          git commit -m "test(MA-020): record V4.14.31 regression failure for correction"
+          git add docs/MA_V41432_CI_DIAGNOSTICS.md
+          git commit -m "test(MA-020): record V4.14.32 regression failure for correction"
           git restore -- frontend/assets.json dashboard/dist custom_components/gewitterradar/frontend SHA256SUMS_FRONTEND.txt
           git fetch origin feature/v4.14-monitored-areas
           git rebase origin/feature/v4.14-monitored-areas
@@ -202,25 +210,25 @@ jobs:
         if: steps.regression.outcome == 'success'
         run: |
           {
-            echo '# MA V4.14.31 strict regression PASS'
+            echo '# MA V4.14.32 strict regression PASS'
             echo
             echo "Workflow: ${GITHUB_WORKFLOW}"
             echo "Run ID: ${GITHUB_RUN_ID}"
             echo "Tested SHA: ${GITHUB_SHA}"
             echo "Branch: ${GITHUB_REF_NAME}"
             echo
-            echo 'MA-020/021/022/023/031 frontend and backend regression shell completed with exit code 0; set -e -o pipefail prevents hidden failures.'
+            echo 'MA-020/021/022/023/031/032 frontend and backend regression shell completed with exit code 0; set -e -o pipefail prevents hidden failures.'
             echo 'The canonical build and distribution mirrors are committed separately in this job.'
-          } > docs/MA_V41431_CI_PASS.md
+          } > docs/MA_V41432_CI_PASS.md
       - name: Commit only regenerated delivery files on isolated MA feature branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- frontend/assets.json dashboard/dist custom_components/gewitterradar/frontend SHA256SUMS_FRONTEND.txt docs/MA_V41431_CI_PASS.md
+          git add -A -- frontend/assets.json dashboard/dist custom_components/gewitterradar/frontend SHA256SUMS_FRONTEND.txt docs/MA_V41432_CI_PASS.md
           if git diff --cached --quiet; then
             echo "Delivery files already synchronized"
           else
-            git commit -m "build(gr): regenerate V4.14.31 SQLite opt-in and migration UI mirrors and SHA256"
+            git commit -m "build(gr): regenerate V4.14.32 SQLite opt-in and migration UI mirrors and SHA256"
             # GitHub contents-api edits can land while Actions build is running.
             # Rebase additive delivery-only commit; never force push.
             for attempt in 1 2 3; do
