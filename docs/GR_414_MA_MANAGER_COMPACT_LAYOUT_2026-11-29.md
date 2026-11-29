@@ -2,7 +2,7 @@
 
 Datum: 29.11.2026  
 Branch: `feature/v4.14-monitored-areas`  
-Status: Frontend-Quellcode implementiert; UI-/Regressionsprüfung und Build-Mirror/DEV-Abnahme separat verifizieren.
+Status: Frontend-Quellcode implementiert; CI-Regression und DEV-Build-Mirror bestätigt. Reale Betreiberabnahme auf DEV VM109 separat offen.
 
 ## Umsetzung
 
@@ -18,7 +18,8 @@ Status: Frontend-Quellcode implementiert; UI-/Regressionsprüfung und Build-Mirr
 - Angepasste bestehende Verträge: `tests/test_ma_sticky_dialog_layout.mjs` und `tests/test_ma025_mobile_layout.mjs`.
 - Die Regression ist in beiden Branch-CI-Workflows registriert: `ma-v41426-dev-build-sync.yml` und `ma-v9-consolidated-regression.yml`.
 - JavaScript-Parser und direkte pure-Funktionsprüfung: erfolgreich bei Quellstand `b3fcd757` (vier geprüfte Fälle).
-- **Noch nicht belegt:** finale CI-Ergebnisse am jüngsten Branch-HEAD, synchronisierte DRA-Version und visuelle T2-Abnahme auf VM109. Keine ungeprüfte Bereitstellungszusage.
+- **GitHub Actions PASS:** Workflow `Build V4.14.30 MA opt-in and migration DEV mirrors`, Run `46245782410`, getesteter SHA `31cb3bf1198a394489acb9836639573bcbc88761`. Regressionssätze MA-020/021/022/023 und neue MA-031-Prüfung bestanden; kanonischer Frontend-Build und Mirror-Synchronisation wurden gemäß Workflow dokumentiert.
+- **Noch offen:** eine eigenständige neue DRA-Version (der Workflow verwendet weiterhin `4.14.30`) und die visuelle T2-Abnahme auf VM109.
 
 ## Schutzumfang
 
