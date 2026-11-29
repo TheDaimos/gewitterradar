@@ -1,145 +1,145 @@
-# MA V4.14.29 CI regression diagnostics
+# MA V4.14.30 CI regression diagnostics
 
 Branch: feature/v4.14-monitored-areas
 Workflow: ma-v41426-dev-build-sync.yml
 These are test results, not operator database data.
 
 ~~~
-  ' targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",\n' +
-  ' myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",\n' +
-  ' targetInfo:"Administratoren können Benutzer und ihre aktiven Vault-Profile auswählen. Ohne Verzeichniszugriff sind manuelle IDs erforderlich.",\n' +
-  ' adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",\n' +
-  ' share:"Auswahl freigeben",transfer:"Auswahl übertragen",\n' +
-  ' confirmShare:"Ausgewählte Standorte wirklich freigeben?",\n' +
-  ' confirmTransfer:"Ausgewählte Standorte übertragen? Der Zugriff dieses Vault-Profils wird dadurch entfernt.",\n' +
-  ' missing:"Bitte Standorte auswählen.",invalidTarget:"Ungültige Benutzer-/Profil-ID.",\n' +
-  ' same:"Quell- und Zielprofil dürfen nicht identisch sein.",\n' +
-  ' success:"erfolgreich",failure:"fehlgeschlagen",done:"Von Home Assistant bestätigt.",\n' +
-  ' partial:"Teilweise erfolgreich – bitte aktualisieren und Fehler prüfen; erfolgreiche Freigaben bleiben bestehen.",\n' +
-  ' busy:"Übertrage mit HA-Bestätigung …",check:"Verknüpfungen prüfen",own:"Eigene Verknüpfung",\n' +
-  ' links:"verbundene Profile",prefs:"Persönliche Vorgaben",load:"Vorgaben für einen Ort laden",\n' +
-  ' one:"Bitte genau einen Standort wählen.",save:"Vorgaben speichern",\n' +
-  ' disclaimer:"Nur die Einstellungen werden gespeichert. Die automatische Benachrichtigung ist noch nicht aktiv.",\n' +
-  ' push:"Push vorbereiten",critical:"Kritische Hinweise vorbereiten",closure:"Entwarnung vorbereiten",\n' +
-  ' statusPush:"Statusmeldungen vorbereiten",quiet:"Ruhezeit (Minuten)",mode:"Ereignistyp",\n' +
-  ' both:"Blitze und Gewitter",strikes:"Blitze",storm:"Gewitter",\n' +
-  ' saved:"Einstellungen von Home Assistant bestätigt",profileError:"Zielprofil nicht verifiziert.",\n' +
-  ' conflict:"Standortdaten wurden geändert. Bitte neu laden.",failed:"Aktion fehlgeschlagen",\n' +
-  ' unavailable:"Freigabeverwaltung noch nicht verfügbar."},\n' +
-  ' en:{title:"Profiles & sharing",subtitle:"Monitored Areas · MA-022",close:"Close",\n' +
-  ' note:"Sharing is only available after verified SQLite cutover. Local To-do stays untouched.",\n' +
-  ' pending:"SQLite is not active – sharing and transfer are disabled.",\n' +
-  ' filter:"Filter locations",selectVisible:"Select visible",clear:"Clear selection",\n' +
-  ' selected:"selected",none:"No matching locations",active:"Active",archived:"Archived",\n' +
-  ' targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",userPick:"Choose HA user",profilePick:"Choose Vault profile",directoryWait:"Loading users …",directoryFallback:"User directory unavailable – enter IDs manually.",noProfiles:"No active Vault profiles for this user",\n' +
-  ' myAccount:"My HA account",ownProfiles:"Choose my Vault profile",\n' +
-  ` targetInfo:"Other users' profiles remain private. Enter the HA user ID and 32-character Vault profile ID.",\n` +
-  ' adminTitle:"SQLite locations · Admin assignment",adminHint:"Verified central SQLite locations, including those not linked to this profile. Explicit approval required.",adminRefresh:"Load SQL locations",adminMore:"More locations",adminGrant:"Grant selected locations to target profile",adminConfirm:"Grant these SQLite locations to the selected profile?",adminLinks:"links",adminLinked:"Already linked to this profile",adminUnlinked:"Not linked to this profile",adminEmpty:"No verified locations found",adminLoaded:"locations loaded",adminDone:"Grants confirmed · reload the view to verify.",\n' +
-  ' share:"Share selection",transfer:"Transfer selection",\n' +
-  ' confirmShare:"Really share the selected locations?",\n' +
-  ' confirmTransfer:"Transfer the selected locations? Access for this Vault profile will be removed.",\n' +
-  ' missing:"Select locations.",invalidTarget:"Invalid user/profile ID.",same:"Source and target must differ.",\n' +
-  ' success:"successful",failure:"failed",done:"Confirmed by Home Assistant.",\n' +
-  ' partial:"Partial success – refresh and check errors; successful changes remain.",\n' +
-  ' busy:"Waiting for Home Assistant acknowledgements …",check:"Inspect links",own:"Own link",\n' +
-  ' links:"linked profiles",prefs:"Personal preferences",load:"Load preferences for one location",\n' +
-  ' one:"Select exactly one location.",save:"Save preferences",\n' +
-  ' disclaimer:"Only settings are saved. Automated notifications are not yet active.",\n' +
-  ' push:"Prepare push",critical:"Prepare critical alerts",closure:"Prepare all-clear",\n' +
-  ' statusPush:"Prepare status updates",quiet:"Quiet time (minutes)",mode:"Event type",\n' +
-  ' both:"Strikes and storms",strikes:"Strikes",storm:"Storms",\n' +
-  ' saved:"Settings confirmed by Home Assistant",profileError:"Target profile not verified.",\n' +
-  ' conflict:"Location changed. Refresh first.",failed:"Action failed",unavailable:"Sharing is unavailable."}\n' +
-  '};\n' +
-  'const ADMIN_STYLE=".gr-ma022-admin{margin:0 0 12px}.gr-ma022-admin .gr-ma022-row{padding:9px 12px}.gr-ma022-admin .gr-ma022-row button{flex:1 1 100px}.gr-ma022-admin>input{margin:10px 12px;width:calc(100% - 24px);min-height:44px;background:#0a1a26;color:#f4e8d7;border:1px solid #aa874b;border-radius:9px;padding:8px}.gr-ma022-admin>.gr-ma022-place-list{margin:0 12px 10px;max-height:230px}.gr-ma022-admin>.gr-ma022-row+div{margin:0 12px}.gr-ma022-admin>button{margin:7px 12px;min-height:44px;max-width:calc(100% - 24px);border:1px solid #b79255;border-radius:9px;background:#192f3e;color:#f8dfaf;padding:8px 13px}";\n' +
-  'const CSS=".gr-ma022-overlay{position:fixed;inset:0;z-index:2147483611;padding:12px;box-sizing:border-box;display:grid;place-items:center;background:#03090ee0;backdrop-filter:blur(8px)}"+\n' +
-  '".gr-ma022-panel{width:min(820px,100%);height:min(720px,78dvh);max-height:calc(100dvh - 24px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:2px solid transparent;border-radius:22px;background:linear-gradient(180deg,#172b3b,#08141e) padding-box,linear-gradient(145deg,#e3c17d,#80602d 16%,#f9e3ad 29%,#735024 45%,#ba9144 57%,#ffe5a0 74%,#614723 86%,#cba35c) border-box;box-shadow:0 30px 90px #000d;color:#eef3f6;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}"+\n' +
-  '".gr-ma022-panel *{box-sizing:border-box}.gr-ma022-head,.gr-ma022-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;padding:13px 17px;background:linear-gradient(180deg,#283641,#111e2a);border-bottom:1px solid #aa874b}.gr-ma022-foot{border-top:1px solid #aa874b;border-bottom:0}"+\n' +
-  '".gr-ma022-head strong{font:24px Georgia,serif;color:#f4d8a1}.gr-ma022-head small{display:block;color:#a8bed0}.gr-ma022-close{flex:none;width:44px;height:44px;background:transparent;border:0;padding:0;cursor:pointer}.gr-ma022-close img{width:39px;height:39px;object-fit:contain;pointer-events:none}"+\n' +
-  '".gr-ma022-scroll{overflow:auto;min-height:0;flex:1;padding:14px 17px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#917449 transparent}.gr-ma022-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.gr-ma022-card{min-width:0;overflow:hidden;border:1px solid #aa874b88;border-radius:12px;background:linear-gradient(140deg,#1d3242,#0e1e2c)}.gr-ma022-card h3{margin:0;padding:11px 12px;color:#edcb90;font:18px Georgia,serif;border-bottom:1px solid #a68a5677}"+\n' +
-  '".gr-ma022-field{padding:9px 12px;display:grid;gap:5px}.gr-ma022-field label{font-size:12px;color:#ead19d}.gr-ma022-field input,.gr-ma022-field select{width:100%;min-width:0;min-height:40px;border-radius:9px;border:1px solid #9a7a4d;background:#0a1a26;color:#f4e8d7;padding:8px}.gr-ma022-place-list{max-height:320px;overflow:auto;scrollbar-width:thin;scrollbar-color:#90774b transparent}.gr-ma022-place{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid #9c794844;cursor:pointer}.gr-ma022-place input{width:18px;height:18px;flex:none;accent-color:#d4a75d}.gr-ma022-place small{display:block;color:#adbdc9}.gr-ma022-hint{margin:8px 12px;color:#b5c5ce;font-size:12px;overflow-wrap:anywhere}"+\n' +
-  '".gr-ma022-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}.gr-ma022-button{border:1px solid #c9a263;border-radius:10px;'... 21014 more characters
+  "  renamePrompt:'Neuen Namen eingeben',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',\n" +
+  "  error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',\n" +
+  "  setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',\n" +
+  "  legacyHint:'Die alte Local-To-do-Liste bleibt maßgeblich. Eine Migration wird nicht automatisch gestartet.',\n" +
+  "  dbHint:'Änderungen werden nur nach Bestätigung durch Home Assistant übernommen.'},\n" +
+  " en:{title:'Manage locations',subtitle:'Monitored Areas · V4.14',db:'SQLite management active',\n" +
+  "  pending:'Migration pending · Local To-do remains authoritative',\n" +
+  "  legacy:'Local To-do · existing place management',off:'Monitored Areas disabled · existing places untouched',\n" +
+  "  filter:'Filter locations',sort:'Sort',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Recently modified',select:'Select',selected:'selected',selectAll:'Select visible',clearSelection:'Clear selection',archiveSelected:'Archive selected',restoreSelected:'Restore selected',batchConfirm:'selected locations? Only acknowledged changes are saved.',batchDone:'locations updated successfully',batchPartial:'Batch stopped; remaining locations unchanged',refresh:'Refresh',close:'Close',active:'Saved places',\n" +
+  '  archived:'... 65529 more characters
 
-    at file:///home/runner/work/gewitterradar/gewitterradar/tests/test_ma022_profile_sharing.mjs:22:8 {
+    at file:///home/runner/work/gewitterradar/gewitterradar/tests/test_ma026_navigation_geopoint.mjs:14:8 {
   generatedMessage: true,
   code: 'ERR_ASSERTION',
-  actual: '// MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.\n' +
-    'const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;\n' +
-    'const PROFILE=/^[0-9a-f]{32}$/;\n' +
-    'export function ma022Choices(places=[],filter="",selected=new Set()){\n' +
-    ' const term=String(filter).trim().toLocaleLowerCase(),seen=new Set();\n' +
-    ' return places.filter(p=>{\n' +
-    '  const id=String(p?.uid||"");\n' +
-    '  if(!UUID.test(id)||seen.has(id)||!Number.isInteger(p.revision)||p.revision<1)return false;\n' +
-    '  seen.add(id);return !term||String(p.name||p.summary||"").toLocaleLowerCase().includes(term);\n' +
-    ' }).map(p=>({...p,selected:selected.has(p.uid)}));\n' +
-    '}\n' +
-    'export function ma022Target(user,profile){\n' +
-    ' const u=String(user||"").trim(),p=String(profile||"").trim();\n' +
-    ' if(!u||u.length>128||!PROFILE.test(p))throw new TypeError("MA_INVALID_TARGET");\n' +
-    ' return Object.freeze({user:u,profile:p});\n' +
-    '}\n' +
-    'const LANG={\n' +
-    ' de:{title:"Profile & Freigaben",subtitle:"Monitored Areas · MA-022",close:"Schließen",\n' +
-    ' note:"Freigaben sind erst nach geprüftem SQLite-Cutover erlaubt. Die Local-To-do-Liste bleibt unangetastet.",\n' +
-    ' pending:"SQLite noch nicht aktiviert – keine Freigabe und keine Übertragung möglich.",\n' +
-    ' filter:"Standorte suchen",selectVisible:"Sichtbare auswählen",clear:"Auswahl aufheben",\n' +
-    ' selected:"ausgewählt",none:"Keine passenden Standorte",active:"Aktiv",archived:"Archiviert",\n' +
-    ' targetUser:"Ziel: HA-Benutzer-ID",targetProfile:"Ziel: Vault-Profil-ID",userPick:"HA-Benutzer auswählen",profilePick:"Vault-Profil auswählen",directoryWait:"Benutzer werden geladen …",directoryFallback:"Benutzerverzeichnis nicht verfügbar – manuelle IDs verwenden.",noProfiles:"Keine aktiven Vault-Profile für diesen Benutzer",\n' +
-    ' myAccount:"Eigenes HA-Konto",ownProfiles:"Eigenes Vault-Profil wählen",\n' +
-    ' targetInfo:"Administratoren können Benutzer und ihre aktiven Vault-Profile auswählen. Ohne Verzeichniszugriff sind manuelle IDs erforderlich.",\n' +
-    ' adminTitle:"SQLite-Standorte · Admin-Zuweisung",adminHint:"Zentrale verifizierte SQLite-Orte, auch ohne Verknüpfung zu diesem Profil. Freigabe nur nach Bestätigung.",adminRefresh:"SQL-Liste laden",adminMore:"Weitere Standorte",adminGrant:"Markierte Orte dem Zielprofil freigeben",adminConfirm:"Die ausgewählten SQL-Standorte wirklich für das Zielprofil freigeben?",adminLinks:"Verknüpfungen",adminLinked:"Bereits diesem Profil zugeordnet",adminUnlinked:"Noch nicht diesem Profil zugeordnet",adminEmpty:"Keine verifizierten Standorte gefunden",adminLoaded:"geladene Standorte",adminDone:"Freigaben bestätigt · Ansicht zum Prüfen neu laden.",\n' +
-    ' share:"Auswahl freigeben",transfer:"Auswahl übertragen",\n' +
-    ' confirmShare:"Ausgewählte Standorte wirklich freigeben?",\n' +
-    ' confirmTransfer:"Ausgewählte Standorte übertragen? Der Zugriff dieses Vault-Profils wird dadurch entfernt.",\n' +
-    ' missing:"Bitte Standorte auswählen.",invalidTarget:"Ungültige Benutzer-/Profil-ID.",\n' +
-    ' same:"Quell- und Zielprofil dürfen nicht identisch sein.",\n' +
-    ' success:"erfolgreich",failure:"fehlgeschlagen",done:"Von Home Assistant bestätigt.",\n' +
-    ' partial:"Teilweise erfolgreich – bitte aktualisieren und Fehler prüfen; erfolgreiche Freigaben bleiben bestehen.",\n' +
-    ' busy:"Übertrage mit HA-Bestätigung …",check:"Verknüpfungen prüfen",own:"Eigene Verknüpfung",\n' +
-    ' links:"verbundene Profile",prefs:"Persönliche Vorgaben",load:"Vorgaben für einen Ort laden",\n' +
-    ' one:"Bitte genau einen Standort wählen.",save:"Vorgaben speichern",\n' +
-    ' disclaimer:"Nur die Einstellungen werden gespeichert. Die automatische Benachrichtigung ist noch nicht aktiv.",\n' +
-    ' push:"Push vorbereiten",critical:"Kritische Hinweise vorbereiten",closure:"Entwarnung vorbereiten",\n' +
-    ' statusPush:"Statusmeldungen vorbereiten",quiet:"Ruhezeit (Minuten)",mode:"Ereignistyp",\n' +
-    ' both:"Blitze und Gewitter",strikes:"Blitze",storm:"Gewitter",\n' +
-    ' saved:"Einstellungen von Home Assistant bestätigt",profileError:"Zielprofil nicht verifiziert.",\n' +
-    ' conflict:"Standortdaten wurden geändert. Bitte neu laden.",failed:"Aktion fehlgeschlagen",\n' +
-    ' unavailable:"Freigabeverwaltung noch nicht verfügbar."},\n' +
-    ' en:{title:"Profiles & sharing",subtitle:"Monitored Areas · MA-022",close:"Close",\n' +
-    ' note:"Sharing is only available after verified SQLite cutover. Local To-do stays untouched.",\n' +
-    ' pending:"SQLite is not active – sharing and transfer are disabled.",\n' +
-    ' filter:"Filter locations",selectVisible:"Select visible",clear:"Clear selection",\n' +
-    ' selected:"selected",none:"No matching locations",active:"Active",archived:"Archived",\n' +
-    ' targetUser:"Target HA user ID",targetProfile:"Target Vault profile ID",userPick:"Choose HA user",profilePick:"Choose Vault profile",directoryWait:"Loading users …",directoryFallback:"User directory unavailable – enter IDs manually.",noProfiles:"No active Vault profiles for this user",\n' +
-    ' myAccount:"My HA account",ownProfiles:"Choose my Vault profile",\n' +
-    ` targetInfo:"Other users' profiles remain private. Enter the HA user ID and 32-character Vault profile ID.",\n` +
-    ' adminTitle:"SQLite locations · Admin assignment",adminHint:"Verified central SQLite locations, including those not linked to this profile. Explicit approval required.",adminRefresh:"Load SQL locations",adminMore:"More locations",adminGrant:"Grant selected locations to target profile",adminConfirm:"Grant these SQLite locations to the selected profile?",adminLinks:"links",adminLinked:"Already linked to this profile",adminUnlinked:"Not linked to this profile",adminEmpty:"No verified locations found",adminLoaded:"locations loaded",adminDone:"Grants confirmed · reload the view to verify.",\n' +
-    ' share:"Share selection",transfer:"Transfer selection",\n' +
-    ' confirmShare:"Really share the selected locations?",\n' +
-    ' confirmTransfer:"Transfer the selected locations? Access for this Vault profile will be removed.",\n' +
-    ' missing:"Select locations.",invalidTarget:"Invalid user/profile ID.",same:"Source and target must differ.",\n' +
-    ' success:"successful",failure:"failed",done:"Confirmed by Home Assistant.",\n' +
-    ' partial:"Partial success – refresh and check errors; successful changes remain.",\n' +
-    ' busy:"Waiting for Home Assistant acknowledgements …",check:"Inspect links",own:"Own link",\n' +
-    ' links:"linked profiles",prefs:"Personal preferences",load:"Load preferences for one location",\n' +
-    ' one:"Select exactly one location.",save:"Save preferences",\n' +
-    ' disclaimer:"Only settings are saved. Automated notifications are not yet active.",\n' +
-    ' push:"Prepare push",critical:"Prepare critical alerts",closure:"Prepare all-clear",\n' +
-    ' statusPush:"Prepare status updates",quiet:"Quiet time (minutes)",mode:"Event type",\n' +
-    ' both:"Strikes and storms",strikes:"Strikes",storm:"Storms",\n' +
-    ' saved:"Settings confirmed by Home Assistant",profileError:"Target profile not verified.",\n' +
-    ' conflict:"Location changed. Refresh first.",failed:"Action failed",unavailable:"Sharing is unavailable."}\n' +
+  actual: '// MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.\n' +
+    'const maPremiumClose = () => new URL("../../assets/gewitterradar-about-close-premium.webp", import.meta.url).href;\n' +
+    "export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{\n" +
+    "  const authority=enabled&&mode==='db_active'?'db_active':enabled&&mode==='migration_pending'?'migration_pending':'legacy';\n" +
+    '  const seen=new Set(),items=[];\n' +
+    '  for(const [records,archived] of [[places,false],[removed,true]]){\n' +
+    '    for(const place of records||[]){\n' +
+    "      const uid=String(place?.uid||''),latitude=Number(place?.latitude),longitude=Number(place?.longitude);\n" +
+    '      if(!uid||seen.has(uid)||!Number.isFinite(latitude)||!Number.isFinite(longitude)||\n' +
+    '        Math.abs(latitude)>90||Math.abs(longitude)>180)continue;\n' +
+    '      seen.add(uid);items.push({...place,uid,latitude,longitude,archived});\n' +
+    '    }\n' +
+    '  }\n' +
+    "  return {mode:authority,canRename:authority==='db_active',\n" +
+    '    active:items.filter(x=>!x.archived),archived:items.filter(x=>x.archived)};\n' +
     '};\n' +
-    'const ADMIN_STYLE=".gr-ma022-admin{margin:0 0 12px}.gr-ma022-admin .gr-ma022-row{padding:9px 12px}.gr-ma022-admin .gr-ma022-row button{flex:1 1 100px}.gr-ma022-admin>input{margin:10px 12px;width:calc(100% - 24px);min-height:44px;background:#0a1a26;color:#f4e8d7;border:1px solid #aa874b;border-radius:9px;padding:8px}.gr-ma022-admin>.gr-ma022-place-list{margin:0 12px 10px;max-height:230px}.gr-ma022-admin>.gr-ma022-row+div{margin:0 12px}.gr-ma022-admin>button{margin:7px 12px;min-height:44px;max-width:calc(100% - 24px);border:1px solid #b79255;border-radius:9px;background:#192f3e;color:#f8dfaf;padding:8px 13px}";\n' +
-    'const CSS=".gr-ma022-overlay{position:fixed;inset:0;z-index:2147483611;padding:12px;box-sizing:border-box;display:grid;place-items:center;background:#03090ee0;backdrop-filter:blur(8px)}"+\n' +
-    '".gr-ma022-panel{width:min(820px,100%);height:min(720px,78dvh);max-height:calc(100dvh - 24px);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:2px solid transparent;border-radius:22px;background:linear-gradient(180deg,#172b3b,#08141e) padding-box,linear-gradient(145deg,#e3c17d,#80602d 16%,#f9e3ad 29%,#735024 45%,#ba9144 57%,#ffe5a0 74%,#614723 86%,#cba35c) border-box;box-shadow:0 30px 90px #000d;color:#eef3f6;font:14px/1.5 system-ui,sans-serif;box-sizing:border-box}"+\n' +
-    '".gr-ma022-panel *{box-sizing:border-box}.gr-ma022-head,.gr-ma022-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-shrink:0;padding:13px 17px;background:linear-gradient(180deg,#283641,#111e2a);border-bottom:1px solid #aa874b}.gr-ma022-foot{border-top:1px solid #aa874b;border-bottom:0}"+\n' +
-    '".gr-ma022-head strong{font:24px Georgia,serif;color:#f4d8a1}.gr-ma022-head small{display:block;color:#a8bed0}.gr-ma022-close{flex:none;width:44px;height:44px;background:transparent;border:0;padding:0;cursor:pointer}.gr-ma022-close img{width:39px;height:39px;object-fit:contain;pointer-events:none}"+\n' +
-    '".gr-ma022-scroll{overflow:auto;min-height:0;flex:1;padding:14px 17px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#917449 transparent}.gr-ma022-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.gr-ma022-card{min-width:0;overflow:hidden;border:1px solid #aa874b88;border-radius:12px;background:linear-gradient(140deg,#1d3242,#0e1e2c)}.gr-ma022-card h3{margin:0;padding:11px 12px;color:#edcb90;font:18px Georgia,serif;border-bottom:1px solid #a68a5677}"+\n' +
-    '".gr-ma022-field{padding:9px 12px;display:grid;gap:5px}.gr-ma022-field label{font-size:12px;color:#ead19d}.gr-ma022-field input,.gr-ma022-field select{width:100%;min-width:0;min-height:40px;border-radius:9px;border:1px solid #9a7a4d;background:#0a1a26;color:#f4e8d7;padding:8px}.gr-ma022-place-list{max-height:320px;overflow:auto;scrollbar-width:thin;scrollbar-color:#90774b transparent}.gr-ma022-place{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid #9c794844;cursor:pointer}.gr-ma022-place input{width:18px;height:18px;flex:none;accent-color:#d4a75d}.gr-ma022-place small{display:block;color:#adbdc9}.gr-ma022-hint{margin:8px 12px;color:#b5c5ce;font-size:12px;overflow-wrap:anywhere}"+\n' +
-    '".gr-ma022-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px}.gr-ma022-button{border:1px solid #c9a263;border-radius:10px;'... 21014 more characters,
-  expected: /mode==="db_active"&&verifyContext\(\)===true/,
+    "export function sortedLocations(records=[],sort='name'){\n" +
+    "  const items=[...records], byName=(a,b)=>String(a.name||a.summary||'').localeCompare(String(b.name||b.summary||''),undefined,{sensitivity:'base',numeric:true})||\n" +
+    "    String(a.uid||'').localeCompare(String(b.uid||''));\n" +
+    "  if(sort==='recent')items.sort((a,b)=>(Number(b.updated_at)||0)-(Number(a.updated_at)||0)||byName(a,b));\n" +
+    "  else if(sort==='name_desc')items.sort((a,b)=>-byName(a,b));\n" +
+    '  else items.sort(byName);\n' +
+    '  return items;\n' +
+    '}\n' +
+    "export function batchLocationPlan({mode='legacy',active=[],archived=[],selected=[],operation='archive'}={}){\n" +
+    "  if(mode!=='db_active'||!['archive','restore'].includes(operation))return [];\n" +
+    "  const selectedIds=new Set(selected.filter(id=>typeof id==='string'));\n" +
+    "  const source=operation==='archive'?active:archived;\n" +
+    '  // No implicit mass action on filtered or hidden rows: selection only.\n' +
+    "  return source.filter(item=>selectedIds.has(item.uid)&&typeof item.uid==='string'&&\n" +
+    '    Number.isInteger(item.revision)&&item.revision>=1).map(item=>({...item}));\n' +
+    '}\n' +
+    '// MA-021: pure responsive positioning and read-only location descriptor.\n' +
+    '// No persistence: panel position is scoped to the current manager instance.\n' +
+    '// MA-021: responsive device profiles are a pure layout decision.\n' +
+    'export function detailLayoutProfile({width=360,height=640}={}){\n' +
+    '  width=Number.isFinite(width)?Math.max(1,width):360;\n' +
+    '  height=Number.isFinite(height)?Math.max(1,height):640;\n' +
+    "  if(width<680)return Object.freeze({mode:'mobile',width:Math.max(1,width-20),columns:1});\n" +
+    "  if(width<1180)return Object.freeze({mode:'tablet',width:Math.min(810,width-32),columns:2});\n" +
+    "  return Object.freeze({mode:'desktop',width:Math.min(920,width-48),columns:2});\n" +
+    '}\n' +
+    '\n' +
+    "export const normalizeDetailView=value=>value==='detailed'?'detailed':'clean';\n" +
+    '// Web-Mercator preview using the same OSM tiles as the GR primary map.\n' +
+    '// Explicit view only, no geolocation, network prefetch, or map mutation.\n' +
+    'export function previewTilePlan({lat,lon,width=390,height=165,zoom=10}={}){\n' +
+    '  if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)\n' +
+    "    throw new TypeError('MA_INVALID_COORDINATES');\n" +
+    '  const z=Math.max(0,Math.min(18,Math.trunc(zoom)));\n' +
+    '  const w=Math.max(1,Math.min(1100,Math.round(width))),h=Math.max(1,Math.min(250,Math.round(height)));\n' +
+    '  const n=2**z, world=n*256;\n' +
+    '  const latitude=Math.min(85.05112878,Math.max(-85.05112878,lat))*Math.PI/180;\n' +
+    '  const centerX=(lon+180)/360*world;\n' +
+    '  const centerY=(1-Math.asinh(Math.tan(latitude))/Math.PI)/2*world;\n' +
+    '  const minX=Math.floor((centerX-w/2)/256),maxX=Math.floor((centerX+w/2)/256);\n' +
+    '  const minY=Math.max(0,Math.floor((centerY-h/2)/256));\n' +
+    '  const maxY=Math.min(n-1,Math.floor((centerY+h/2)/256));\n' +
+    '  const tiles=[];\n' +
+    '  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++)\n' +
+    '    tiles.push({z,x:((x%n)+n)%n,y,left:Math.round(x*256-centerX+w/2),\n' +
+    '      top:Math.round(y*256-centerY+h/2)});\n' +
+    '  return tiles;\n' +
+    '}\n' +
+    '\n' +
+    'const detailPlacementCache=new WeakMap();\n' +
+    'export function clampDetailPosition(position,{width,height,panelWidth,panelHeight,margin=10}={}){\n' +
+    '  const finite=(v,fallback)=>Number.isFinite(v)?v:fallback;\n' +
+    '  width=Math.max(1,finite(width,360));height=Math.max(1,finite(height,640));\n' +
+    '  panelWidth=Math.max(1,finite(panelWidth,Math.min(width,420)));\n' +
+    '  panelHeight=Math.max(1,finite(panelHeight,Math.min(height,400)));\n' +
+    '  margin=Math.max(0,finite(margin,10));\n' +
+    '  const minX=Math.min(margin,Math.max(0,width-panelWidth));\n' +
+    '  const minY=Math.min(margin,Math.max(0,height-panelHeight));\n' +
+    '  const maxX=Math.max(minX,width-panelWidth-margin);\n' +
+    '  const maxY=Math.max(minY,height-panelHeight-margin);\n' +
+    '  return {x:Math.min(maxX,Math.max(minX,finite(position?.x,minX))),\n' +
+    '          y:Math.min(maxY,Math.max(minY,finite(position?.y,minY)))};\n' +
+    '}\n' +
+    'export function detailLocation(place){\n' +
+    '  const latitude=Number(place?.latitude),longitude=Number(place?.longitude);\n' +
+    '  if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||\n' +
+    "     Math.abs(latitude)>90||Math.abs(longitude)>180)throw new TypeError('MA_INVALID_COORDINATES');\n" +
+    "  return Object.freeze({name:String(place?.name||place?.summary||''),\n" +
+    '    latitude,longitude,archived:place?.archived===true,\n' +
+    '    revision:Number.isInteger(place?.revision)?place.revision:null,\n' +
+    "    origin:String(place?.location_origin||place?.provider||'unknown')});\n" +
+    '}\n' +
+    "export const storageModeCaption=(mode)=>mode==='db_active'?'SQLite':'Local To-do';\n" +
+    'export const countSelectedLocations=(places,selected)=>places.reduce((count,place)=>count+(selected.has(place.uid)?1:0),0);\n' +
+    'const COPY={\n' +
+    " de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',\n" +
+    "  pending:'Migration ausstehend · Local To-do bleibt maßgeblich',\n" +
+    "  legacy:'Local To-do · bisherige Standortverwaltung',off:'Monitored Areas deaktiviert · alte Orte bleiben unverändert',\n" +
+    "  filter:'Standorte filtern',sort:'Sortieren',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Zuletzt geändert',select:'Auswählen',selected:'ausgewählt',selectAll:'Sichtbare auswählen',clearSelection:'Auswahl aufheben',archiveSelected:'Ausgewählte archivieren',restoreSelected:'Ausgewählte wiederherstellen',batchConfirm:'ausgewählte Standorte bearbeiten? Nur bestätigte Änderungen werden gespeichert.',batchDone:'Standorte erfolgreich bearbeitet',batchPartial:'Sammelaktion gestoppt; übrige Standorte unverändert',refresh:'Aktualisieren',close:'Schließen',active:'Gespeicherte Orte',\n" +
+    "  archived:'Archivierte Orte',empty:'Keine passenden Standorte',details:'Details',back:'Zurück',\n" +
+    "  focus:'Auf Karte zeigen',rename:'Umbenennen',archive:'Archivieren',restore:'Wiederherstellen',\n" +
+    "  profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Neuer Standort',overviewHint:'Standorte geografisch ansehen',\n" +
+    "  coordinates:'Koordinaten',revision:'Revision',detailHint:'Überwachungs- und Freigabeoptionen folgen in den nächsten MA-Modulen.',\n" +
+    "  detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',\n" +
+    "  viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',viewUnsaved:'Ansicht nur für diese Sitzung geändert · Einstellungen nicht gespeichert',\n" +
+    "  themeLocation:'Standort',themeLocationNote:'Koordinaten & Hauptkarte',\n" +
+    "  themeMonitoring:'Überwachung',themeMonitoringNote:'Radien & Aufzeichnung',\n" +
+    "  themeJournal:'Blitzjournal',themeJournalNote:'Ereignisse & Verlauf',\n" +
+    "  themeAdvanced:'Weitere Angaben',themeAdvancedNote:'Herkunft & Revision',\n" +
+    "  mapUnavailable:'Kartenkacheln nicht verfügbar',journalUnavailable:'Für diesen Standort liegen noch keine freigegebenen Journaldaten vor.',\n" +
+    "  journalHint:'Das Journal kann momentan nicht geladen werden. Die Standortdaten bleiben unverändert.',journalLatest:'letzte Blitze',\n" +
+    "  modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',\n" +
+    "  saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',\n" +
+    "  savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',\n" +
+    "  renamePrompt:'Neuen Namen eingeben',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',\n" +
+    "  error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',\n" +
+    "  setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',\n" +
+    "  legacyHint:'Die alte Local-To-do-Liste bleibt maßgeblich. Eine Migration wird nicht automatisch gestartet.',\n" +
+    "  dbHint:'Änderungen werden nur nach Bestätigung durch Home Assistant übernommen.'},\n" +
+    " en:{title:'Manage locations',subtitle:'Monitored Areas · V4.14',db:'SQLite management active',\n" +
+    "  pending:'Migration pending · Local To-do remains authoritative',\n" +
+    "  legacy:'Local To-do · existing place management',off:'Monitored Areas disabled · existing places untouched',\n" +
+    "  filter:'Filter locations',sort:'Sort',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Recently modified',select:'Select',selected:'selected',selectAll:'Select visible',clearSelection:'Clear selection',archiveSelected:'Archive selected',restoreSelected:'Restore selected',batchConfirm:'selected locations? Only acknowledged changes are saved.',batchDone:'locations updated successfully',batchPartial:'Batch stopped; remaining locations unchanged',refresh:'Refresh',close:'Close',active:'Saved places',\n" +
+    '  archived:'... 65529 more characters,
+  expected: /panel\.append\(header,status,tools,list,feedback\)/,
   operator: 'match',
   diff: 'simple'
 }
