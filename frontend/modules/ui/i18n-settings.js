@@ -3431,6 +3431,6 @@ export const installI18nSettings=defineModule(MODULE_META,(deps)=>{const { CARD_
     _deviceOrientationEntity() { return this._resolveSettingEntity('compass_device_orientation',this._config.device_orientation_entity); },
     _mapGroupingEntity() { return this._resolveSettingEntity('map_grouping',this._config.map_grouping_entity); },
     _compassDesignEntity() { return this._resolveSettingEntity('compass_design',this._config.compass_design_entity); },
-    _counterEntity() { return this._config.counter_entity || 'sensor.home_lightning_counter'; },
+    _counterEntity() { return this.__blitzortungBindingCounterEntity || this._config.counter_entity || 'sensor.home_lightning_counter'; },
 
 };});
