@@ -7,7 +7,7 @@ const manager=await import('data:text/javascript;base64,'+Buffer.from(source).to
 
 // Real, reusable name validator: no silent overlong or blank backend writes.
 const cases=[
-  ['  Afrika  ','Afrika',true,false,'Afrika'],
+  ['  Afrika  ','Afrika',true,true,'Afrika'],
   ['Afrika','Afrika',true,true,'Afrika'],
   ['   ','Afrika',false,false,''],
   ['X'.repeat(120),'Alt',true,false,'X'.repeat(120)],
