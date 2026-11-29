@@ -42,7 +42,7 @@ export const installBlitzortungSource=defineModule(MODULE_META,()=>({
     this.__blitzortungBindingPromise=(async()=>{
       try{
         const reply=await hass.callWS({type:"gewitterradar/source_binding"});
-        if(reply?.schema!=="gewitterradar.source-binding.v1"||hass!==this._hass)return null;
+        if(reply?.schema!=="gewitterradar.source-binding.v1"||this._hass?.user?.id!==user||this._hass?.connection!==hass.connection)return null;
         this.__blitzortungBindingUser=user;
         this.__blitzortungBinding=reply;
         this.__blitzortungBindingCounterEntity=/^sensor\.[a-z0-9_]+$/.test(reply.counterEntityId||"")?reply.counterEntityId:null;
