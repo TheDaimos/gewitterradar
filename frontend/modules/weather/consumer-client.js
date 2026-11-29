@@ -1285,30 +1285,65 @@ _weatherEngineDiagnosticPayload(){
         const entries=(snapshot.entries||[]).filter(row=>row.configType==='entity'&&typeof row.entryId==='string');
         const eligible=(snapshot.trackerCandidates||[]).filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
         const ids=[...new Set(eligible)];
-        if(!entries.length||!ids.length){
-          extra.append(node('p',!entries.length?t.noSources:t.noTrackers));
+        if(!entries.length){
+          extra.append(node('p',t.noSources));
         }else{
           const sourceLabel=node('label',t.location),sourcePicker=node('select');
-          const sourceIds=new Set(entries.map(row=>row.entryId));
           for(const entry of entries){
             const option=node('option',entry.name+' · '+(entry.locationEntity||t.unknown));
             option.value=entry.entryId;sourcePicker.append(option);
           }
-          sourcePicker.value=sourceIds.has(snapshot.selectedSourceEntryId)
+          sourcePicker.value=entries.some(e=>e.entryId===snapshot.selectedSourceEntryId)
             ?snapshot.selectedSourceEntryId:entries[0].entryId;
           sourceLabel.append(sourcePicker);
           const trackerLabel=node('label',t.select),trackerPicker=node('select');
+          const unset=node('option',t.noTrackers);unset.value='';trackerPicker.append(unset);
           for(const id of ids){const option=node('option',id);option.value=id;trackerPicker.append(option);}
           trackerLabel.append(trackerPicker);
           const counterLabel=node('label',t.counterChoice),counterPicker=node('select');
           counterLabel.append(counterPicker);
           const selected=node('p');selected.className='gr-source-tracker-state';
           selected.setAttribute('role','status');
+
+          const createFields=node('div');createFields.className='gr-source-create';
+          const field=(title,type)=>{
+            const label=node('label',title),input=node('input');input.type=type;
+            if(type==='number'){input.step='any';input.inputMode='decimal';}
+            label.append(input);createFields.append(label);return input;
+          };
+          const newName=field(t.createName,'text');newName.maxLength=120;
+          const latitude=field(t.createLat,'number');
+          const longitude=field(t.createLon,'number');
+          latitude.min='-90';latitude.max='90';longitude.min='-180';longitude.max='180';
+          const create=node('button',t.create);create.type='button';createFields.append(create);
+          const createNotice=node('p');createNotice.setAttribute('role','status');
+          createFields.append(createNotice);
+
+          const save=node('button',t.save);save.type='button';
+          const userId=this._hass?.user?.id,isAdmin=this._hass?.user?.is_admin===true;
+          const currentEntry=()=>entries.find(e=>e.entryId===sourcePicker.value);
+          const isManaged=entry=>Object.hasOwn(snapshot.managedTrackerEntityIds||{},entry?.entryId||'');
+          const effectiveCounter=entry=>{
+            const candidates=(entry?.sensors||[]).filter(s=>/^sensor\.[a-z0-9_]+$/.test(s.entityId)&&!s.disabled);
+            return candidates.find(s=>s.entityId===snapshot.counterBindings?.[entry.entryId]?.counterEntityId)
+              ||candidates.find(s=>s.isLightningCounter)||null;
+          };
+          const stateRow=()=>{
+            const entry=currentEntry(),chosen=trackerPicker.value;
+            const current=this._hass?.states?.[chosen];
+            const matched=entry?.locationEntity===chosen;
+            const valid=!!current&&ids.includes(chosen);
+            selected.dataset.level=matched&&valid?'ok':valid?'warning':'error';
+            selected.textContent=t.trackerState+': '+(chosen||t.missing)+' · '+
+              (current?.state||t.unknown)+(matched&&valid?' · '+t.yes:' · '+t.no);
+            save.disabled=!isAdmin||!valid;
+          };
           const renderEntry=()=>{
-            const entry=entries.find(x=>x.entryId===sourcePicker.value);
+            const entry=currentEntry();
             if(!entry)return;
             trackerPicker.value=ids.includes(entry.locationEntity)?entry.locationEntity:
-              ids.includes(snapshot.referenceTrackers?.[0])?snapshot.referenceTrackers[0]:ids[0];
+              ids.includes(entry.managedTrackerEntityId)?entry.managedTrackerEntityId:
+              ids.includes(snapshot.referenceTrackers?.[0])?snapshot.referenceTrackers[0]:'';
             counterPicker.replaceChildren();
             const auto=node('option','—');auto.value='';counterPicker.append(auto);
             const sensors=(entry.sensors||[]).filter(s=>/^sensor\.[a-z0-9_]+$/.test(s.entityId)&&!s.disabled);
@@ -1316,34 +1351,31 @@ _weatherEngineDiagnosticPayload(){
               const option=node('option',sensor.entityId+(sensor.available?'':' · unavailable'));
               option.value=sensor.entityId;counterPicker.append(option);
             }
-            counterPicker.value=sourcePicker.value===snapshot.selectedSourceEntryId&&
-              sensors.some(s=>s.entityId===snapshot.selectedCounterEntity)
-                ?snapshot.selectedCounterEntity:'';
-            const stateRow=()=>{
-              const current=this._hass?.states?.[trackerPicker.value];
-              const matched=entry.locationEntity===trackerPicker.value;
-              const valid=!!current&&ids.includes(trackerPicker.value);
-              selected.dataset.level=matched&&valid?'ok':valid?'warning':'error';
-              selected.textContent=t.trackerState+': '+trackerPicker.value+' · '+
-                (current?.state||t.unknown)+(matched&&valid?' · '+t.yes:' · '+t.no);
-            };
-            trackerPicker.onchange=stateRow;stateRow();
+            counterPicker.value=effectiveCounter(entry)?.entityId||'';
+            const reference=snapshot.referenceCoordinates||{};
+            const entryCoords=entry.coordinates||{};
+            newName.value=entry.name||'GewitterRadar';
+            latitude.value=String(Number.isFinite(Number(entryCoords.latitude))&&entryCoords.latitude!==null?
+              entryCoords.latitude:reference.latitude??'');
+            longitude.value=String(Number.isFinite(Number(entryCoords.longitude))&&entryCoords.longitude!==null?
+              entryCoords.longitude:reference.longitude??'');
+            create.disabled=!isAdmin||isManaged(entry);
+            createNotice.textContent=isManaged(entry)?t.alreadyCreated:'';
+            stateRow();
           };
           sourcePicker.addEventListener('change',renderEntry);
+          trackerPicker.addEventListener('change',stateRow);
           renderEntry();
-          const save=node('button',t.save);save.type='button';
-          const userId=this._hass?.user?.id;
-          save.disabled=this._hass?.user?.is_admin!==true;
           save.addEventListener('click',async()=>{
             if(save.disabled||this._hass?.user?.is_admin!==true||this._hass?.user?.id!==userId)return;
-            const entry=entries.find(x=>x.entryId===sourcePicker.value);
-            if(!entry||!ids.includes(trackerPicker.value)||!window.confirm(t.confirm))return;
+            const entry=currentEntry();
+            if(!entry||!ids.includes(trackerPicker.value)||!await confirmPremium(t.location,t.confirm))return;
             save.disabled=true;selected.textContent=t.checking;
             try{
               const response=await this._hass.callWS({
                 type:'gewitterradar/blitzortung_assign',entry_id:entry.entryId,
                 tracker_entity_id:trackerPicker.value,expected_location_entity:entry.locationEntity||'',
-                counter_entity_id:counterPicker.value
+                counter_entity_id:counterPicker.value,auto_counter:counterPicker.value===''
               });
               if(response?.saved!==true)throw Error(t.error);
               await this._blitzortungEnsureBinding?.({force:true});
@@ -1354,8 +1386,49 @@ _weatherEngineDiagnosticPayload(){
               if(overlay.isConnected)selected.textContent=t.error+' · '+String(error?.message||error);
             }finally{if(overlay.isConnected)save.disabled=false;}
           });
-          extra.append(sourceLabel,trackerLabel,counterLabel,selected,save,node('p',t.preview));
-          if(save.disabled)extra.append(node('p',t.pending));
+          create.addEventListener('click',async()=>{
+            const entry=currentEntry();
+            if(!entry||!isAdmin||this._hass?.user?.id!==userId||isManaged(entry))return;
+            const name=newName.value.trim(),lat=Number(latitude.value),lon=Number(longitude.value);
+            if(!name||name.length>120||latitude.value.trim()===''||longitude.value.trim()===''||
+              !Number.isFinite(lat)||!Number.isFinite(lon)||lat< -90||lat>90||lon< -180||lon>180){
+              createNotice.textContent=t.requiredCoordinates;return;
+            }
+            const slug=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+              .replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,39)||'location';
+            const proposed='device_tracker.gewitterradar_'+slug;
+            const message=t.confirmCreate.replace('{tracker}',proposed);
+            if(!await confirmPremium(t.createTitle,message))return;
+            create.disabled=true;createNotice.textContent=t.checking;
+            try{
+              const creation=await this._hass.callWS({
+                type:'gewitterradar/blitzortung_tracker_create',
+                entry_id:entry.entryId,label:name,latitude:lat,longitude:lon
+              });
+              if(!creation?.created&&!creation?.alreadyExists)throw Error(t.error);
+              if(!creation?.ready||!creation.entityId){
+                createNotice.textContent=t.createPending+' · '+(creation.entityId||proposed);
+                return;
+              }
+              const mapped=await this._hass.callWS({
+                type:'gewitterradar/blitzortung_assign',
+                entry_id:entry.entryId,
+                tracker_entity_id:creation.entityId,
+                expected_location_entity:entry.locationEntity||'',
+                counter_entity_id:effectiveCounter(entry)?.entityId||'',
+                auto_counter:true
+              });
+              if(mapped?.saved!==true)throw Error(t.error);
+              await this._blitzortungEnsureBinding?.({force:true});
+              await this._refreshBlitzortungSources?.();
+              if(!overlay.isConnected)return;
+              render();state.textContent=t.createSuccess+' · '+creation.entityId;
+            }catch(error){
+              if(overlay.isConnected)createNotice.textContent=t.error+' · '+String(error?.message||error);
+            }finally{if(create.isConnected)create.disabled=false;}
+          });
+          extra.append(sourceLabel,trackerLabel,counterLabel,selected,save,createFields,node('p',t.preview));
+          if(!isAdmin)extra.append(node('p',t.pending));
         }
       }else{
         const store=this.__weatherEngineTraceStore||{},d=store.lastDiscovery||{};
