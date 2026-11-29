@@ -134,15 +134,23 @@ class Profiles(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(api_mod.ApiError,"forbidden"):
             await self.api.dispatch(actor_user_id="bob",is_admin=False,
                                     op="admin_places_list",request=pending)
+        before=await self.api.dispatch(actor_user_id="bob",is_admin=True,
+                                    op="admin_places_list",request=pending)
+        self.assertFalse(before["cutover_verified"])
+        self.assertEqual(len(before["places"]),1)
         with self.assertRaisesRegex(api_mod.ApiError,"migration_pending"):
             await self.api.dispatch(actor_user_id="bob",is_admin=True,
-                                    op="admin_places_list",request=pending)
+                op="admin_grant",request={"profile_id":self.bob_profile,
+                    "payload":{"location_id":location,"target_user_id":"bob",
+                    "target_profile_id":self.bob_profile,"explicit_final":True},
+                    "request_id":uid(),"expected_revision":1})
         await self.verified_source()
         from _ma022.monitored_areas.finalization import Finalizer
         finalizer=Finalizer(self.api._repo,self.api._links,lambda: None,lambda x: None)
         self.assertEqual(await finalizer.mode("bob",self.bob_profile),"migration_pending")
         response=await self.api.dispatch(actor_user_id="bob",is_admin=True,
             op="admin_places_list",request=pending)
+        self.assertTrue(response["cutover_verified"])
         self.assertEqual(len(response["places"]),1)
         self.assertEqual(response["places"][0]["location_id"],location)
         self.assertFalse(response["places"][0]["linked_to_current"])
