@@ -1,9 +1,9 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.34",
-  "build": "V4.14.34-DEV-2026-11-29",
-  "runtimeRevision": "41434r1",
-  "moduleSetId": "E414-34A1",
+  "productVersion": "4.14.35",
+  "build": "V4.14.35-DEV-2026-11-29",
+  "runtimeRevision": "41435r1",
+  "moduleSetId": "E414-35A1",
   "baselineFeatureHead": "3f5f31964c92cee764a7c1e7e218fd4119654e21",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 opt-in SQLite migration remains protected; GewitterRadar V4.14.34 DEV VM109: MA-034 premium Standortdetails with distinct pressed-action tiles, correct Chevron Back styles, smaller viewport-safe topic dialogs, Recorder scroll icon coordinate copy including local HTTP clipboard fallback, HA-confirmed premium rename modal, and foreground Blitzortung/WeatherRouter source popups with gold frames and truthful tracker colors. Preserves MA-033 confirmed repair; NOT FINAL; no production installation or live data migration authorized.",
+    "purpose": "MA-020 opt-in SQLite migration remains protected; GewitterRadar V4.14.35 DEV VM109: MA-034 premium Standortdetails, custom rename dialog, gold Chevron navigation and visible pressed feedback; MA-035 administrator-confirmed native GPS tracker creation per Blitzortung ConfigEntry, per-entry lightning counter mapping, optional GPS coordinate-mode conversion with rollback and green linked-status confirmation. No .storage writes, no automatic foreign mutations, preserving GR/WR production reference modules; NOT FINAL; no production installation or live data migration authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
