@@ -1127,7 +1127,12 @@ _weatherEngineDiagnosticPayload(){
       no:'Derzeit nicht betriebsbereit',select:'Tracker zur Prüfung auswählen',
       noTrackers:'Kein bestätigter Referenztracker im Quelleninventar',
       trackerState:'Tracker-Zustand',inspect:'Tracker & Blitzortung prüfen',
-      preview:'Die Trackerauswahl ist eine Diagnosevorschau. Es wird keine Home-Assistant-Zuordnung oder Blitzortung-Konfiguration geändert.',
+      preview:'Die bestätigte Zuordnung wird in Blitzortung gespeichert und neu geladen. GR merkt sich den Zähler über seine stabile Entitätsregistrierung.',
+      location:'Blitzortung-Location',counterChoice:'Blitzzähler für GewitterRadar',
+      save:'Zuordnung speichern & Blitzortung neu laden',saved:'Zuordnung dauerhaft gespeichert',
+      pending:'Nur HA-Administratoren können die Zuordnung ändern',
+      noSources:'Keine trackerbasierte Blitzortung-Location gefunden',
+      confirm:'Blitzortung-Tracker wirklich umstellen und die Integration neu laden? Die aktuelle Konfiguration wird bei Fehlern zurückgesetzt.',
       dataInfo:'Quellenstatus beschreibt den HA-/Consumer-Zugriff, nicht die tatsächliche Verfügbarkeit einzelner Blitze.',
       empty:'Noch keine verbindliche Statusprüfung verfügbar',error:'Statusprüfung fehlgeschlagen'
     }:{
@@ -1139,7 +1144,12 @@ _weatherEngineDiagnosticPayload(){
       no:'Not ready',select:'Select tracker to inspect',
       noTrackers:'No confirmed reference tracker in source inventory',
       trackerState:'Tracker state',inspect:'Inspect trackers and Blitzortung',
-      preview:'Tracker selection is diagnostic only. It does not change Home Assistant bindings or Blitzortung configuration.',
+      preview:'The confirmed association is saved in Blitzortung and reloaded. GR tracks the counter by its stable registry ID.',
+      location:'Blitzortung location',counterChoice:'Lightning counter for GewitterRadar',
+      save:'Save mapping & reload Blitzortung',saved:'Mapping saved persistently',
+      pending:'Only Home Assistant administrators can change bindings',
+      noSources:'No tracker-based Blitzortung location found',
+      confirm:'Update the Blitzortung tracker and reload the integration? The previous settings will be restored if the reload fails.',
       dataInfo:'Source status reflects HA/Consumer access, not actual availability of individual lightning events.',
       empty:'No verified check available yet',error:'Status check failed'
     };
@@ -1207,19 +1217,78 @@ _weatherEngineDiagnosticPayload(){
           [t.counter,[counter.entityId,counter.state].filter(Boolean).join(' · ')||t.unknown],
           [t.checked,summary?.checkedAt||snapshot.checkedAt||t.unknown]]);
         extra.replaceChildren();
-        const refs=(Array.isArray(snapshot.referenceTrackers)?snapshot.referenceTrackers:[])
-          .map(ref=>typeof ref==='string'?ref:ref?.entity_id||ref?.entityId||'')
-          .filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
-        const ids=[...new Set(refs)];
-        if(ids.length){
-          const label=node('label',t.select);const select=node('select');
-          for(const id of ids){const option=node('option',id);option.value=id;select.append(option);}
-          const selected=node('p');
-          const describe=()=>{const record=this._hass?.states?.[select.value];
-            selected.textContent=t.trackerState+': '+select.value+' · '+(record?.state||t.unknown);};
-          select.addEventListener('change',describe);label.append(select);extra.append(label,selected);describe();
-        }else extra.append(node('p',t.noTrackers));
-        extra.append(node('p',t.preview));
+        const entries=(snapshot.entries||[]).filter(row=>row.configType==='entity'&&typeof row.entryId==='string');
+        const eligible=(snapshot.trackerCandidates||[]).filter(id=>/^device_tracker\.[a-z0-9_]+$/.test(id));
+        const ids=[...new Set(eligible)];
+        if(!entries.length||!ids.length){
+          extra.append(node('p',!entries.length?t.noSources:t.noTrackers));
+        }else{
+          const sourceLabel=node('label',t.location),sourcePicker=node('select');
+          const sourceIds=new Set(entries.map(row=>row.entryId));
+          for(const entry of entries){
+            const option=node('option',entry.name+' · '+(entry.locationEntity||t.unknown));
+            option.value=entry.entryId;sourcePicker.append(option);
+          }
+          sourcePicker.value=sourceIds.has(snapshot.selectedSourceEntryId)
+            ?snapshot.selectedSourceEntryId:entries[0].entryId;
+          sourceLabel.append(sourcePicker);
+          const trackerLabel=node('label',t.select),trackerPicker=node('select');
+          for(const id of ids){const option=node('option',id);option.value=id;trackerPicker.append(option);}
+          trackerLabel.append(trackerPicker);
+          const counterLabel=node('label',t.counterChoice),counterPicker=node('select');
+          counterLabel.append(counterPicker);
+          const selected=node('p');selected.setAttribute('role','status');
+          const renderEntry=()=>{
+            const entry=entries.find(x=>x.entryId===sourcePicker.value);
+            if(!entry)return;
+            trackerPicker.value=ids.includes(entry.locationEntity)?entry.locationEntity:
+              ids.includes(snapshot.referenceTrackers?.[0])?snapshot.referenceTrackers[0]:ids[0];
+            counterPicker.replaceChildren();
+            const auto=node('option','—');auto.value='';counterPicker.append(auto);
+            const sensors=(entry.sensors||[]).filter(s=>/^sensor\.[a-z0-9_]+$/.test(s.entityId)&&!s.disabled);
+            for(const sensor of sensors){
+              const option=node('option',sensor.entityId+(sensor.available?'':' · unavailable'));
+              option.value=sensor.entityId;counterPicker.append(option);
+            }
+            counterPicker.value=sourcePicker.value===snapshot.selectedSourceEntryId&&
+              sensors.some(s=>s.entityId===snapshot.selectedCounterEntity)
+                ?snapshot.selectedCounterEntity:'';
+            const stateRow=()=>{
+              const current=this._hass?.states?.[trackerPicker.value];
+              const matched=entry.locationEntity===trackerPicker.value;
+              selected.textContent=t.trackerState+': '+trackerPicker.value+' · '+
+                (current?.state||t.unknown)+(matched?'':' · '+t.no);
+            };
+            trackerPicker.onchange=stateRow;stateRow();
+          };
+          sourcePicker.addEventListener('change',renderEntry);
+          renderEntry();
+          const save=node('button',t.save);save.type='button';
+          const userId=this._hass?.user?.id;
+          save.disabled=this._hass?.user?.is_admin!==true;
+          save.addEventListener('click',async()=>{
+            if(save.disabled||this._hass?.user?.is_admin!==true||this._hass?.user?.id!==userId)return;
+            const entry=entries.find(x=>x.entryId===sourcePicker.value);
+            if(!entry||!ids.includes(trackerPicker.value)||!window.confirm(t.confirm))return;
+            save.disabled=true;selected.textContent=t.checking;
+            try{
+              const response=await this._hass.callWS({
+                type:'gewitterradar/blitzortung_assign',entry_id:entry.entryId,
+                tracker_entity_id:trackerPicker.value,expected_location_entity:entry.locationEntity||'',
+                counter_entity_id:counterPicker.value
+              });
+              if(response?.saved!==true)throw Error(t.error);
+              await this._blitzortungEnsureBinding?.({force:true});
+              await this._refreshBlitzortungSources?.();
+              if(!overlay.isConnected)return;
+              render();state.textContent=t.saved;
+            }catch(error){
+              if(overlay.isConnected)selected.textContent=t.error+' · '+String(error?.message||error);
+            }finally{if(overlay.isConnected)save.disabled=false;}
+          });
+          extra.append(sourceLabel,trackerLabel,counterLabel,selected,save,node('p',t.preview));
+          if(save.disabled)extra.append(node('p',t.pending));
+        }
       }else{
         const store=this.__weatherEngineTraceStore||{},d=store.lastDiscovery||{};
         writeFacts([[t.ha,haStatus],
@@ -1249,6 +1318,7 @@ _weatherEngineDiagnosticPayload(){
     overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close();}});
     (root.getElementById('map-fullscreen-dialog')?.open?root.getElementById('map-fullscreen-dialog'):root).append(overlay);
     render();closeButton.focus({preventScroll:true});
+    void refresh();
     return overlay;
   },
   _weatherEnginePrepareSettingsUi(){
