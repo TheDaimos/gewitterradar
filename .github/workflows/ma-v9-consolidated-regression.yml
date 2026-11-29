@@ -15,6 +15,12 @@ on:
       - '.github/workflows/ma-v41426-dev-build-sync.yml'
       - 'tests/test_ma_sticky_dialog_layout.mjs'
       - 'tests/test_ma021_presentation_views.mjs'
+      - 'tests/test_ma022_admin_profile_access.mjs'
+      - 'tests/test_ma_vault_delete_contract.mjs'
+      - 'frontend/modules/ui/settings-vault-view.js'
+      - 'custom_components/gewitterradar/settings_vault.py'
+      - 'tests/test_settings_vault.py'
+      - 'docs/GR_41430_MA022_ADMIN_ACCESS_VAULT_DELETE.md'
       - 'docs/GR_41429_MA021_PREMIUM_DETAIL_VIEWS.md'
       - 'custom_components/gewitterradar/vault_schema.py'
       - 'frontend/modules/monitored-areas/location-manager.js'
@@ -80,6 +86,7 @@ jobs:
             scripts/test-ma-020.py \
             scripts/test-ma-020-finalization.py \
             scripts/test-ma-021-view-journal.py \
+            scripts/test-ma-022-profiles.py \
             scripts/test-ma-gate-p01.py \
             scripts/test-ma-gate-p02.py; do
             echo "::group::$script"
@@ -101,6 +108,11 @@ jobs:
           node --check frontend/modules/monitored-areas/location-overview.js
           node --check frontend/modules/monitored-areas/profile-sharing.js
           node tests/test_ma_location_manager.mjs
+          node tests/test_ma022_profile_sharing.mjs
+          node tests/test_ma022_admin_profile_access.mjs
+          node tests/test_ma_vault_delete_contract.mjs
+          node --check frontend/modules/ui/settings-vault-view.js
+          python -m py_compile custom_components/gewitterradar/settings_vault.py
           node tests/test_ma021_presentation_views.mjs
           node tests/test_ma023_tracker_name.mjs
           node tests/test_ma025_blitzortung_inventory.mjs
@@ -141,14 +153,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.29"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.30"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41429" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41429" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41430" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41430" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.29-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41429/
+          name: GR-V4.14.30-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41430/
           if-no-files-found: error
           retention-days: 30
