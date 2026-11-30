@@ -46,3 +46,5 @@ Physische iPad-/Android-Prüfung, Installation auf VM109 und Live-Blitzortung bl
 
 
 Abschließender lokaler Chromium-Lauf: 1440×1000, 1280×800, 1024×768, 390×844 und 740×360 bestanden, keine PageErrors. Zusätzlich geprüft: einzeilige Geometrie bei breiter Liste, erreichbare Kopierschaltfläche bei schmaler Liste, Clipboard-Fallback/Feedback, Modellstatus nach Archivierung, sichtbarer mobiler Status, Hero-Mindesthöhe, Materialrahmen ohne blockierende Klickfläche, Profil-Zurück und Pending-Write-Sperre. Die bestehende Filter-/Mehrfachauswahl-, Kopie-/Ersetzen-, Tastatur-/Touch-Simulations-, Karten-/Datumsgrenzen- und Zwei-Ebenen-Navigation bleibt Bestandteil desselben Laufs. [Ergebnisse](evidence/gr-ma042/results.json), [Level-1-Überwachung](evidence/gr-ma042/after/1024x768-monitoring.png).
+
+Kompatibilität: Die progressive `select:open`-Darstellung besitzt eine separate CSS-Regel. Browser ohne diese Select-Pseudoklasse behalten dadurch weiterhin die funktionierende `[open]`-Drehung der Akkordeon-Chevrons. Keine zusätzliche Dropdown-Implementierung.
