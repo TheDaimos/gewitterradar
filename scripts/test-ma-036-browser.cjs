@@ -178,6 +178,7 @@ const server=http.createServer((req,res)=>{
   const overview=page.locator('#gr-ma-location-overview');await overview.getByRole('searchbox').fill('Bergen');
   await roundClose(overview.locator('.close-premium img'));
   assert.ok(await overview.locator('.ma-atlas-land path').count()>=170);
+  assert.equal(await overview.locator('.actions').evaluate(n=>n.getBoundingClientRect().bottom<=n.closest('.panel').querySelector('.foot').getBoundingClientRect().top),true,'map actions stay above the footer at every viewport');
   const initialBox=await overview.locator('svg').getAttribute('viewBox');await overview.getByRole('button',{name:'＋',exact:true}).click();assert.notEqual(await overview.locator('svg').getAttribute('viewBox'),initialBox);
   await overview.getByRole('button',{name:'Details',exact:true}).click();assert.equal(await overview.count(),0);assert.match(await detail.innerText(),/Bergen/);
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
@@ -363,6 +364,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036..041 Chromium two-level workspace: five viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
+ console.log('PASS MA-036..041 Chromium two-level workspace: '+evidence.length+' viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});
