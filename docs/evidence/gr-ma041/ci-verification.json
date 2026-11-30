@@ -1,0 +1,33 @@
+{
+  "sourceCommit": "dff6ac8b358f534fbbd81cff63f56788726225d2",
+  "implementationCommit": "972b6e246eeccc440f62d1bae70226c154f637ae",
+  "historyCheckoutFix": "b008a57e45bf8dbe0e172543ce9df202bce4b268",
+  "contextLayoutFix": "460f670f1103f17a03eced8ab11e08651340d3d7",
+  "buildEvidenceCommit": "a8c26f74c95e1d2e3e1d41c3c2ee45f95c287e74",
+  "integrationTree": "b7297f1b50051257d7da26fddbcd33788775ca2a",
+  "version": "4.14.41",
+  "integrationVersion": "0.25.227",
+  "runtimeRevision": "41441r1",
+  "backupTag": "backup/gr-v4.14.40-pre-redesign",
+  "backupTagObject": "ad4e13e13a20e98708fbcf2b08b0e1ee0fd8d246",
+  "backupCommit": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+  "packageArtifact": {
+    "id": 15395197185,
+    "sizeBytes": 121221692,
+    "digest": "sha256:4d6d3fa898ba847c383953c0590fb3a0bd7a5cc69192f8a9937965ab54305494",
+    "downloadSucceeded": true
+  },
+  "browserArtifact": 15396716282,
+  "nativeTestsPassed": 17,
+  "generalTestsPassed": 129,
+  "generalSubtestsPassed": 21,
+  "remoteVersionBlob": "f61e5abc5f44a8ed8c5d6fa02bad96ea56de90a1",
+  "remoteAtlasBlob": "0015b85025c28a1a85b85e6feb6dd4609fdb393d",
+  "remoteOverviewBlob": "9905fd4353cec2a922fe5b0f3ec409168bbcd93f",
+  "draChannel": "TheDaimos/gewitterradar@feature/v4.14-monitored-areas",
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed",
+  "productionChanged": false,
+  "sharedFrontendCI": "success",
+  "allTriggeredWorkflowsSucceeded": 11
+}

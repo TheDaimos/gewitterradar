@@ -1,0 +1,3 @@
+729b1d6261ab8c664edf5d7a6b56079af4fdc6fde89d0da6b2dd37ac0a72e94a  gewitterradar-0.25.227-dev.zip
+3f10f5ad2f6278ce40b808b024340f1fceed3db64aaccf136352a075e306c041  gewitterradar-dashboard-4.14.41-dev.zip
+01058c41239ebde5de481f85efa65ef7107966cdd4dbccf0154e3f9c95c78d4d  deployment.json
