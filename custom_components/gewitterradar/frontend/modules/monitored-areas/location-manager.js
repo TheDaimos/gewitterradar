@@ -112,7 +112,7 @@ const COPY={
   filter:'Standorte filtern',sort:'Sortieren',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Zuletzt geändert',select:'Auswählen',selected:'ausgewählt',selectAll:'Sichtbare auswählen',clearSelection:'Auswahl aufheben',archiveSelected:'Ausgewählte archivieren',restoreSelected:'Ausgewählte wiederherstellen',batchConfirm:'ausgewählte Standorte bearbeiten? Nur bestätigte Änderungen werden gespeichert.',batchDone:'Standorte erfolgreich bearbeitet',batchPartial:'Sammelaktion gestoppt; übrige Standorte unverändert',refresh:'Aktualisieren',close:'Schließen',active:'Gespeicherte Orte',
   archived:'Archivierte Orte',empty:'Keine passenden Standorte',details:'Details',back:'Zurück',
   focus:'Auf Karte zeigen',rename:'Umbenennen',archive:'Archivieren',restore:'Wiederherstellen',
-  profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Neuer Standort',overviewHint:'Standorte geografisch ansehen',
+  profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Standort hinzufügen',overviewHint:'Standorte geografisch ansehen',
   coordinates:'Koordinaten',revision:'Revision',detailHint:'Einstellungen werden von Home Assistant bestätigt. Automatische Überwachung und Benachrichtigungen sind noch nicht aktiv.',
   detailTitle:'Standortdetails',detailOrigin:'Herkunft',detailState:'Zustand',
   viewClean:'Zur aufgeräumten Ansicht wechseln',viewDetailed:'Zur detaillierten Ansicht wechseln',viewUnsaved:'Ansicht nur für diese Sitzung geändert · Einstellungen nicht gespeichert',
@@ -283,20 +283,33 @@ const bindPremiumModalKeys=(container,close)=>{
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,isAdmin=false}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
   const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?COPY.de:COPY.en;
   const root=document.createElement('div');root.id='gr-ma-location-manager';root.className='gr-ma-manager';
   const style=document.createElement('style');style.textContent=STYLES+MANAGER_LAYOUT_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_FILTER_STYLES+MA_HEADER_STYLES+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n";
+  style.textContent+=`
+ .gr-ma-panel{display:flex!important;flex-direction:column!important;width:min(1120px,calc(100vw - 32px))!important;height:min(790px,calc(100dvh - 32px))!important;max-height:calc(100dvh - 32px)!important;background:linear-gradient(155deg,#0f2330,#07121c 75%)!important;color:#dce7ef;font:13px/1.45 system-ui!important}
+ .gr-ma-panel>header{padding:16px 18px!important;border-bottom:1px solid #9a7a3e66}.gr-ma-panel h2{font:750 20px system-ui!important;color:#eef5fa!important}.gr-ma-panel>header small{color:#a8bfce}.gr-ma-panel .gr-ma-tools{padding:12px 16px!important;gap:8px!important}.gr-ma-panel :where(button:not(.gr-ma-close):not(.gr-ma-status-eye):not(.gr-ma-row-copy)){background:#102736!important;border:1px solid #46667b!important;box-shadow:none!important;color:#dbeaf5!important;min-height:38px!important;padding:7px 11px!important;font:13px system-ui!important;border-radius:9px!important}.gr-ma-panel button:hover:not(:disabled){filter:brightness(1.15)}.gr-ma-panel button[aria-pressed=true]{background:#153b58!important;border-color:#36acfa!important}.gr-ma-panel input,.gr-ma-panel select{background:#071722!important;border-color:#335267!important;min-height:40px!important;color:#e3eff7}
+ .gr-ma-panel .gr-ma-alphabet{gap:4px!important;max-height:43px}.gr-ma-panel .gr-ma-alphabet button{min-width:30px!important;padding:5px!important}.gr-ma-panel .gr-ma-list{padding:0 16px!important;flex:1;min-height:0;overflow:auto}.gr-ma-panel .gr-ma-group-content{overflow:visible!important;max-height:none!important}.gr-ma-panel .gr-ma-accordion{border:1px solid #3b566466!important;background:transparent!important;border-radius:12px!important}.gr-ma-panel .gr-ma-accordion>summary{background:#122834!important;color:#cfdfeb;padding:10px!important}.gr-ma-panel .gr-ma-row{display:grid!important;grid-template-columns:24px minmax(0,1fr) 84px!important;align-items:center!important;min-height:64px!important;background:#0b1c27!important;border:0!important;border-bottom:1px solid #314c5b88!important;border-radius:0!important;padding:8px 10px!important;gap:12px!important}.gr-ma-panel .gr-ma-row:hover{background:#102b3b!important}.gr-ma-panel .gr-ma-place-name{border:0!important;background:transparent!important;text-align:left;font-weight:700!important;padding:2px 0!important;min-height:28px!important}.gr-ma-panel .gr-ma-row>input[type=checkbox]{width:20px!important;min-width:20px!important;max-width:20px!important;height:24px!important;min-height:24px!important;margin:0!important}.gr-ma-row-coordinates{display:flex;gap:10px;align-items:center;color:#9eb6c6}.gr-ma-row-copy{display:grid;place-items:center;border:0!important;background:transparent!important;width:32px;height:32px;padding:3px!important;cursor:pointer}.gr-ma-row-copy img{width:24px;height:24px}.gr-ma-status-eye{position:relative;display:grid;place-items:center;background:transparent!important;border:0!important;box-shadow:none!important;width:44px;height:44px;padding:3px!important;cursor:pointer}.gr-ma-status-eye img{width:38px;height:38px;object-fit:contain}.gr-ma-eye-strike{position:absolute;width:43px;height:5px;border-radius:3px;background:linear-gradient(#f2aeb4,#720913 35%,#280309 65%,#d77982);transform:rotate(-43deg);box-shadow:0 1px 2px #000d}.gr-ma-context{position:relative;border:0!important;overflow:visible!important}.gr-ma-context>summary{display:grid;place-items:center;font-size:24px;min-width:36px;min-height:40px;cursor:pointer;list-style:none;color:#c8dce9}.gr-ma-context>summary::-webkit-details-marker{display:none}.gr-ma-context>div{position:absolute;right:0;top:100%;z-index:5;min-width:180px;padding:7px;background:#112836;border:1px solid #537487;border-radius:10px;box-shadow:0 10px 25px #000b}.gr-ma-context>div button{width:100%;text-align:left}.gr-ma-panel .gr-ma-actions{display:flex!important;flex-wrap:nowrap!important;gap:4px!important}.gr-ma-panel .gr-ma-footer{padding:10px 16px!important;background:#081722!important;border-top:1px solid #355061;font-size:11px}.gr-ma-panel .gr-ma-batch-toolbar{padding:6px 16px!important;background:#102b3b}.gr-ma-panel .gr-ma-batch-toolbar[hidden]{display:none!important}
+ @media(max-width:600px){.gr-ma-panel{width:calc(100vw - 12px)!important;height:calc(100dvh - 12px)!important;max-height:calc(100dvh - 12px)!important}.gr-ma-panel .gr-ma-tools{padding:8px!important}.gr-ma-panel .gr-ma-row{grid-template-columns:22px minmax(0,1fr) auto!important}.gr-ma-panel .gr-ma-actions{grid-column:auto!important}.gr-ma-panel .gr-ma-place-name{overflow-wrap:anywhere!important}.gr-ma-panel .gr-ma-list{padding:0 8px!important}}
+ `;
+  style.textContent+=`
+ .gr-ma-manager[hidden]{display:none!important}.gr-ma-workspace{display:grid;flex:1 1 0%!important;overflow:hidden;grid-template-columns:minmax(270px,.95fr) minmax(340px,1.05fr);gap:14px;flex:1;min-height:0;padding:0 16px 12px}.gr-ma-workspace .gr-ma-list{padding:0!important;min-height:0}.gr-ma-context-panel{min-height:0;overflow:hidden;border:1px solid #3d596866;border-radius:14px;background:#0a1a26}.gr-ma-context-panel>.gr-ma-detail{position:relative!important;inset:auto!important;transform:none!important;width:100%!important;max-width:100%!important;height:100%!important;max-height:100%!important;min-width:0!important;box-shadow:none!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important}.gr-ma-context-panel .gr-ma-detail-head{display:none!important;padding:10px 14px!important;min-height:44px!important;cursor:default!important}.gr-ma-context-panel .gr-ma-detail-head strong{font-size:18px!important}.gr-ma-context-panel .gr-ma-detail-x,.gr-ma-context-panel .gr-ma-detail-back{display:none!important}.gr-ma-context-panel .gr-ma-detail-nav{display:none!important;padding:4px 14px!important;min-height:28px!important}.gr-ma-context-panel .gr-ma-detail-details{padding:10px 14px!important;min-height:0;overflow:auto}.gr-ma-context-panel .gr-ma-hero{height:72px!important;min-height:72px!important;margin-bottom:8px}.gr-ma-context-panel .gr-ma-hero-copy strong{font-size:24px!important}.gr-ma-context-panel .gr-ma-detail-intro{gap:8px;margin-bottom:8px}.gr-ma-context-panel .gr-ma-detail-plate{position:relative;padding:6px 9px 12px!important}.gr-ma-context-panel .gr-ma-coordinate-feedback{position:absolute;bottom:2px;left:9px;font:10px system-ui;margin:0;min-height:0}.gr-ma-context-panel .gr-ma-context-monitor{margin:6px 0;font:12px/1.35 system-ui;color:#bfd0dc}.gr-ma-context-panel .gr-ma-hero-unavailable{inset:4px auto auto 7px;font:10px system-ui;place-items:start}.gr-ma-context-panel .gr-ma-detail-plate strong{font-size:14px!important}.gr-ma-context-panel .gr-ma-detail-shortcuts{margin:5px 0!important}.gr-ma-context-panel .gr-ma-detail-tech{display:none}.gr-ma-context-panel .gr-ma-detail[data-ma-view=detailed] .gr-ma-detail-tech{display:block}.gr-ma-context-panel .gr-ma-detail[data-ma-view=detailed] .gr-ma-context-monitor{display:none}.gr-ma-panel .gr-ma-row[data-active=true]{background:#10334b!important;box-shadow:inset 3px 0 #3eacf1!important}.gr-ma-context-panel .gr-ma-detail-theme{min-width:0!important}.gr-ma-context-panel .gr-ma-functions summary{display:flex;align-items:center;justify-content:space-between;padding:5px 0;min-height:36px}.gr-ma-context-panel .gr-ma-detail-themes{margin:6px 0 9px;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}.gr-ma-context-panel .gr-ma-detail-message:empty{display:none}.gr-ma-context-panel .gr-ma-functions .gr-ma-detail-theme{min-height:44px!important;padding:8px!important;gap:3px 5px;grid-template-columns:minmax(0,1fr) 12px}.gr-ma-context-panel .gr-ma-detail-theme strong{overflow-wrap:anywhere}.gr-ma-context-panel .gr-ma-detail-theme strong{font-size:12px!important}.gr-ma-context-panel .gr-ma-functions .gr-ma-detail-view-toggle{min-height:30px!important;padding:3px 7px!important;min-width:32px!important}.gr-ma-panel .gr-ma-tools-action-row{display:flex!important;flex-wrap:wrap;gap:6px!important}.gr-ma-panel .gr-ma-tools-action-row button{flex:1 1 auto}.gr-ma-context-panel .gr-ma-detail-plate small{font-size:11px}
+ @media(max-width:700px){.gr-ma-context-panel .gr-ma-detail-themes{margin:6px 0 9px;grid-template-columns:repeat(2,minmax(0,1fr))!important}.gr-ma-workspace{grid-template-columns:1fr;grid-template-rows:minmax(120px,.8fr) minmax(270px,1.2fr);padding:0 8px 8px;gap:8px}.gr-ma-context-panel .gr-ma-hero{display:none}.gr-ma-context-panel .gr-ma-detail-head{display:flex!important;min-height:28px!important;padding:5px 10px!important}.gr-ma-context-panel .gr-ma-detail-details{padding:7px 10px!important}.gr-ma-context-panel .gr-ma-detail-nav{display:none}}
+ `;
+  style.textContent+=`@media(max-height:500px){.gr-ma-panel{padding:7px!important}.gr-ma-panel>header{padding:7px 10px!important}.gr-ma-panel>header small{display:none}.gr-ma-panel .gr-ma-tools{padding:5px 8px!important;gap:4px!important}.gr-ma-panel .gr-ma-tools-action-row{flex-wrap:nowrap;overflow:auto}.gr-ma-panel .gr-ma-tools-action-row button{flex:0 0 auto;white-space:nowrap}.gr-ma-panel .gr-ma-alphabet{max-height:36px}.gr-ma-panel .gr-ma-alphabet button{min-height:32px!important}.gr-ma-panel .gr-ma-footer{padding:4px 10px!important}.gr-ma-workspace{min-height:0;grid-template-rows:minmax(0,1fr)}}`;
   const panel=document.createElement('section');panel.className='gr-ma-panel';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  let detailWindow=null,disposeDetail=()=>{},cancelRename=null;
+  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null;
+  const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label','Ausgewählter Standort');
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
     owner.shadow.getElementById('gr-ma-geopoint-window')?.__dispose?.();
-    owner.shadow.getElementById('gr-ma-location-overview')?.remove();
+    owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
+    owner.shadow.getElementById('gr-ma022-overlay')?.__dispose?.();
     owner.shadow.getElementById('gr-ma-location-create')?.remove();
     cancelRename?.();disposeDetail();detailWindow?.remove();detailWindow=null;root.remove();
     if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});
@@ -356,7 +369,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const feedback=node('p','', 'gr-ma-feedback');
   feedback.setAttribute('role','status');
   const footer=node('footer','', 'gr-ma-footer');footer.append(feedback,status);
-  panel.append(header,tools,list,footer);root.append(style,panel);
+  workspace.append(list,context);panel.append(header,tools,workspace,footer);root.append(style,panel);
   const fullscreen=owner.shadow.getElementById('map-fullscreen-dialog');
   const host=fullscreen?.open ? fullscreen : owner.shadow;
   host.append(root);
@@ -369,8 +382,8 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const clearSelectionButton=button(t.clearSelection,()=>{selected.clear();render();});
   const archiveSelectedButton=button(t.archiveSelected,()=>void batch('archive'));
   const restoreSelectedButton=button(t.restoreSelected,()=>void batch('restore'));
-  selectionToolbar.append(selectVisibleButton,clearSelectionButton,archiveSelectedButton,restoreSelectedButton);
-  panel.insertBefore(selectionToolbar,list);
+  actionRow.append(selectVisibleButton);selectionToolbar.append(clearSelectionButton,archiveSelectedButton,restoreSelectedButton);
+  panel.insertBefore(selectionToolbar,workspace);
   const visibleRows=()=>{
     const p=planLocations(state),q=filter.value;
     return [...(expanded.active?p.active:[]),...(expanded.archived?p.archived:[])].filter(item=>
@@ -398,7 +411,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const availableIds=new Set([...plan.active,...plan.archived].map(p=>p.uid));
     for(const id of selected)if(!availableIds.has(id))selected.delete(id);
     const selectionActive=plan.mode==='db_active';
-    selectionToolbar.hidden=!selectionActive;
+    selectionToolbar.hidden=!selectionActive||!selected.size;
     selectVisibleButton.disabled=state.busy||!visibleRows().length;
     clearSelectionButton.disabled=state.busy||!selected.size;
     archiveSelectedButton.disabled=state.busy||!batchLocationPlan({...plan,selected:[...selected],operation:'archive'}).length||typeof archive!=='function';
@@ -410,7 +423,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     migrationButton.hidden=!(plan.mode==='migration_pending'&&typeof migrate==='function');
     profileButton.disabled=state.busy||!state.enabled||(plan.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function';
     overviewButton.disabled=state.busy||![...plan.active,...plan.archived].length;
-    createButton.disabled=state.busy||plan.mode!=='db_active'||typeof createPlace!=='function';
+    createButton.disabled=state.busy||plan.mode!=='db_active'||typeof openSearch!=='function';
     profileButton.title=profileButton.disabled?t.pending||t.legacyHint:t.profiles;
     if(!migrationButton.hidden&&!migrationButton.parentNode)actionRow.append(migrationButton);
     list.replaceChildren();
@@ -431,7 +444,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(!filtered.length)content.append(node('p',t.empty));
       for(const place of filtered){
         const row=node('div','', 'gr-ma-row'),copy=document.createElement('div');
-        row.dataset.locationId=place.uid;
+        row.dataset.locationId=place.uid;row.dataset.active=String(activeLocation===place.uid);
         if(selectionActive){
           row.classList.add('gr-ma-row-selectable');
           const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(place.uid);
@@ -440,16 +453,20 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           check.addEventListener('change',()=>{if(check.checked)selected.add(place.uid);else selected.delete(place.uid);render();});
           row.append(check);
         }
-        copy.append(node('strong',place.name||place.summary));
-        copy.append(node('small',place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°'));
+        const nameButton=button(place.name||place.summary,()=>showDetails(place));nameButton.className='gr-ma-place-name';copy.append(nameButton);
+        const coordinates=node('div','', 'gr-ma-row-coordinates');coordinates.append(node('small',place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°'));
+        const copyButton=button('',async()=>{const value=place.latitude.toFixed(6)+', '+place.longitude.toFixed(6);try{let copied=false;try{await navigator.clipboard.writeText(value);copied=true;}catch{}if(!copied){const input=document.createElement('textarea');input.value=value;input.style.cssText='position:fixed;left:-9999px';root.append(input);try{input.select();if(!document.execCommand('copy'))throw Error();}finally{input.remove();copyButton.focus();}}notice(t.detailCopied);}catch{notice(t.detailNoCopy,true);}});
+        copyButton.className='gr-ma-row-copy';copyButton.setAttribute('aria-label',t.detailCopy);copyButton.title=t.detailCopy;const copyImage=document.createElement('img');copyImage.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;copyImage.alt='';copyButton.append(copyImage);coordinates.append(copyButton);copy.append(coordinates);
         const actions=node('div','', 'gr-ma-actions');
-        const add=(name,fn)=>{const b=button(name,fn);b.disabled=state.busy;actions.append(b);};
-        add(t.details,()=>showDetails(place));
+        const menu=document.createElement('details');menu.className='gr-ma-context';const trigger=node('summary','⋯');trigger.setAttribute('aria-label','Weitere Aktionen: '+(place.name||place.summary));menu.append(trigger);
+        const menuBody=node('div');menuBody.setAttribute('popover','auto');menu.append(menuBody);menu.addEventListener('toggle',()=>{if(menu.open){menuBody.showPopover();const r=trigger.getBoundingClientRect();menuBody.style.cssText='position:fixed;inset:auto;margin:0;left:'+Math.max(8,Math.min(innerWidth-210,r.right-190))+'px;top:'+Math.min(innerHeight-115,r.bottom)+'px;width:190px';}else if(menuBody.matches(':popover-open'))menuBody.hidePopover();});
+        const add=(name,fn)=>{const action=button(name,()=>{menu.open=false;if(menuBody.matches(':popover-open'))menuBody.hidePopover();fn();});action.disabled=state.busy;menuBody.append(action);};
         if(typeof focus==='function')add(t.focus,()=>{focus({latitude:place.latitude,longitude:place.longitude});close();});
-        if(plan.canRename&&!place.archived&&typeof rename==='function')
-          add(t.rename,()=>void mutate('rename',place));
-        if(place.archived&&typeof restore==='function')add(t.restore,()=>void mutate('restore',place));
-        else if(!place.archived&&typeof archive==='function')add(t.archive,()=>void mutate('archive',place));
+        if(plan.canRename&&!place.archived&&typeof rename==='function')add(t.rename,()=>void mutate('rename',place));
+        const eye=button('',()=>void mutate(place.archived?'restore':'archive',place));eye.className='gr-ma-status-eye';eye.dataset.archived=String(!!place.archived);eye.title=eye.getAttribute('aria-label')||((place.archived?t.restore:t.archive)+': '+(place.name||place.summary));eye.setAttribute('aria-label',eye.title);eye.disabled=state.busy||!(place.archived?restore:archive);
+        const eyeIcon=document.createElement('img');eyeIcon.src=new URL('../../assets/gr-eye-open-master-1254.png',import.meta.url).href;eyeIcon.alt='';eye.append(eyeIcon);if(place.archived)eye.append(node('span','', 'gr-ma-eye-strike'));
+        actions.append(menu,eye);
+        row.addEventListener('click',event=>{if(!event.target.closest('button,input,summary,details'))showDetails(place);});
         row.append(copy,actions);content.append(row);
       }
       section.append(content);list.append(section);
@@ -463,14 +480,15 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41440r1');
+    const module=await import('./location-overview.js?v=41441r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
       getPlaces:()=>{const current=planLocations(state);return [...current.active,...current.archived];},
-      places:[...before.active,...before.archived],
+      places:[...before.active,...before.archived],initialLocationId:activeLocation,
       verifyContext:()=>root.isConnected&&verifyContext()&&String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
-      onDetails:(place,onBack)=>showDetails(place,onBack),
+      onSelection:place=>showDetails(place),
+      onDetails:place=>{owner.shadow.getElementById('gr-ma-location-overview')?.remove();showDetails(place);},
       onMap:place=>{
         if(typeof focus==='function'){focus({latitude:place.latitude,longitude:place.longitude});close();}
       },
@@ -480,39 +498,31 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     });
   };
   const openCreator=async()=>{
-    if(state.busy||state.mode!=='db_active'||typeof createPlace!=='function'||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
+    if(state.busy||state.mode!=='db_active'||typeof openSearch!=='function'||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
-    const module=await import('./location-create.js?v=41440r1');
-    if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
-    module.openLocationCreate(owner,{
-      bindKeys:bindPremiumModalKeys,
-      places:[...planLocations(state).active,...planLocations(state).archived],
-      verifyContext:()=>root.isConnected&&!state.busy&&state.mode==='db_active'&&verifyContext()&&
-        String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
-      create:async candidate=>{
-        if(state.busy)throw Error('MA_BUSY');
-        state.busy=true;render();
-        try{return await createPlace(candidate);}finally{state.busy=false;render();}
-      },
-      onCreated:reload
-    });
+    const before=new Set(planLocations(state).active.map(p=>p.uid));
+    root.hidden=true;
+    try{await openSearch();if(!root.isConnected||!verifyContext())return;await reload();const added=planLocations(state).active.find(p=>!before.has(p.uid));if(added){filter.value=added.name||added.summary||'';initial='';render();}}
+    catch{if(root.isConnected)notice(t.error,true);}
+    finally{if(root.isConnected){root.hidden=false;createButton.focus({preventScroll:true});}}
   };
   const showDetails=(place,onBack)=>{
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
+    activeLocation=place.uid;for(const row of list.querySelectorAll('[data-location-id]'))row.dataset.active=String(row.dataset.locationId===activeLocation);
     const data=detailLocation(place);
     const widget=document.createElement('section');widget.className='gr-ma-detail';
     widget.__onBack=onBack;
     const detailTrigger=owner.shadow.activeElement||document.activeElement;
     const closeDetails=()=>{disposeDetail();widget.remove();detailWindow=null;onBack?.();
       if(detailTrigger?.isConnected)detailTrigger.focus?.({preventScroll:true});};
-    widget.setAttribute('role','dialog');widget.setAttribute('aria-modal','false');
+    widget.dataset.maContext='true';widget.setAttribute('role','region');
     widget.setAttribute('aria-label',t.detailTitle+': '+data.name);
     widget.tabIndex=-1;
     const stylesheet=document.createElement('style');stylesheet.textContent=DETAIL_STYLES+RESPONSIVE_DETAIL_STYLES+GEOPOINT_BUTTON_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_DETAIL_PRESENTATION_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_HEADER_STYLES+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n";
     const heading=document.createElement('div');heading.className='gr-ma-detail-head';
     heading.setAttribute('aria-label',t.detailMove);
     const headCopy=node('div','', 'gr-ma-detail-head-copy');
-    const caption=node('strong',t.detailTitle);
+    const caption=node('strong',data.name);
     headCopy.append(caption,node('small',t.subtitle));
     let detailView=normalizeDetailView(typeof getDetailView==='function'?getDetailView():'clean');
     const viewSwitch=button('',()=>{
@@ -604,7 +614,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     scrollIcon.alt='';scrollIcon.draggable=false;copyIcon.append(scrollIcon);
     coordinateLine.append(copyIcon);coordinatePlate.append(copyNotice);
     plate(t.detailState,data.archived?t.detailArchived:t.detailActive);
-    content.append(hero,intro);
+    const monitorSummary=node('p','Überwachungsstatus wird geladen …','gr-ma-context-monitor');monitorSummary.setAttribute('role','status');content.append(hero,intro,monitorSummary);
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
     if(typeof openGeoPoint==='function'){
       const geoButton=button(t.detailGeo,async()=>{
@@ -646,7 +656,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     addTheme(t.themeJournal||'Blitzjournal',t.themeJournalNote||'Ereignisse & Verlauf','journal');
     addTheme(t.themeMonitoring||'Überwachung',t.themeMonitoringNote||'Radien & Aufzeichnung','monitoring');
 
-    const functions=document.createElement('details');functions.open=true;functions.className='gr-ma-functions';functions.append(node('summary','Funktionen'),themes);content.append(functions);
+    const functions=document.createElement('details');functions.open=true;functions.className='gr-ma-functions';const functionSummary=node('summary','Funktionen');viewSwitch.addEventListener('click',event=>event.stopPropagation());functionSummary.append(viewSwitch);functions.append(functionSummary,themes);content.append(functions);
     const accordion=document.createElement('details'); // intentionally closed initially
     accordion.className='gr-ma-detail-tech';
     const summary=node('summary',t.detailTitle);summary.setAttribute('aria-label',t.detailCollapse);
@@ -662,6 +672,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       line.append(node('small',label),fieldValue);gridWrap.append(line);
     };
     const reflectMonitoring=server=>{
+      monitorSummary.textContent='Überwachung '+(server.monitor_enabled?'ein':'aus')+' · '+(server.paused?'pausiert':'bereit')+' · Aufzeichnung '+(server.record_enabled?'ein':'aus')+(Number.isFinite(server.record_radius_m)?' · '+(server.record_radius_m/1000)+' km':'');
       const bool=v=>v===true||v===1?t.detailOn:t.detailOff;
 
       add(t.detailMonitoring,bool(server.monitor_enabled));add(t.detailPaused,bool(server.paused));
@@ -847,7 +858,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     }
     applyDetailView(detailView);
     content.append(accordion,message);widget.append(stylesheet,heading,navigation,content);
-    root.append(widget);detailWindow=widget;
+    context.replaceChildren(widget);detailWindow=widget;
     let lastMapSize='';
     const renderMapPreview=()=>{
       if(!widget.isConnected)return;
@@ -893,7 +904,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     let pos=positions.get(positionKey)||{
       x:Math.round((viewportWidth-layout.width)/2),
       y:Math.max(10,Math.round((viewportHeight-Math.min(500,viewportHeight-20))/2))};
-    const placeWindow=()=>{
+    const placeWindow=()=>{if(widget.dataset.maContext==='true')return;
       const viewport={width:globalThis.visualViewport?.width||globalThis.innerWidth||360,
                       height:globalThis.visualViewport?.height||globalThis.innerHeight||640,
                       panelWidth:widget.offsetWidth||layout.width,
@@ -906,7 +917,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     accordion.addEventListener('toggle',placeWindow); // expansion must remain on-screen
     let drag=null;
     heading.addEventListener('pointerdown',event=>{
-      if(event.target.closest('button')||event.button!==0)return;
+      if(widget.dataset.maContext==='true'||event.target.closest('button')||event.button!==0)return;
       drag={x:event.clientX,y:event.clientY,origin:pos};
       heading.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -934,19 +945,19 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       globalThis.removeEventListener?.('resize',onResize);
       globalThis.visualViewport?.removeEventListener?.('resize',onResize);
     };
-    widget.addEventListener('keydown',event=>{if(event.key==='Escape'){
+    widget.addEventListener('keydown',event=>{if(event.key==='Escape'&&widget.dataset.maContext!=='true'){
       event.preventDefault();event.stopPropagation();
       if(topicWindow)topicWindow.querySelector('.gr-ma-nav-back')?.click();
       else{closeDetails();}
     }});
-    widget.focus({preventScroll:true});
+
   };
   const consume=next=>{if(!root.isConnected)return;
     cancelRename?.();
     // Never leave stale details visible after a profile/mode/list reload.
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     state.places=next.places;state.removed=next.removed;
-    state.mode=planLocations({enabled:state.enabled,mode:next.mode}).mode;selected.clear();notice('');render();};
+    state.mode=planLocations({enabled:state.enabled,mode:next.mode}).mode;selected.clear();notice('');const scroll=list.scrollTop;render();list.scrollTop=scroll;const current=planLocations(state);const active=[...current.active,...current.archived].find(p=>p.uid===activeLocation);if(active)showDetails(active);else context.replaceChildren(node('p','Standort auswählen'));};
   const premiumRename=place=>new Promise(resolve=>{
     if(!root.isConnected){resolve(null);return;}
     if(cancelRename){resolve(null);return;}
@@ -1002,9 +1013,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         await rename(place,check.name);
         const next=await refresh();
         if(!overlay.isConnected||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
-        const hadDetail=!!detailWindow,backTo=detailWindow?.__onBack;
         finish(check.name);consume(next);
-        if(hadDetail){const updated=next.places.find(p=>p.uid===place.uid);if(updated)showDetails(updated,backTo);}
       }catch{
         if(overlay.isConnected){message.textContent=t.error;input.focus({preventScroll:true});}
       }finally{
@@ -1063,5 +1072,5 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     catch(error){notice(t.error,true);}
     finally{state.busy=false;reloadButton.disabled=false;render();}
   };
-  filter.addEventListener('input',render);sorter.addEventListener('change',render);render();filter.focus({preventScroll:true});return root;
+  filter.addEventListener('input',render);sorter.addEventListener('change',render);render();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first)showDetails(first);filter.focus({preventScroll:true});return root;
 }

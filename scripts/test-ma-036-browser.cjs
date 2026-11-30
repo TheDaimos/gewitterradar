@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41440','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41441','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -53,7 +53,7 @@ const server=http.createServer((req,res)=>{
  try{
  browser=await chromium.launch({headless:true});
  const evidence=[];
- for(const viewport of [{width:1440,height:1000},{width:1024,height:768},{width:390,height:844},{width:740,height:360}]){
+ for(const viewport of [{width:1440,height:1000},{width:1280,height:800},{width:1024,height:768},{width:390,height:844},{width:740,height:360}].filter(v=>!process.env.MA_VIEWPORT||v.width+'x'+v.height===process.env.MA_VIEWPORT)){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',hasTouch:viewport.width<800}),page=await context.newPage();
   page.setDefaultTimeout(12000);
   console.log('Checking viewport',viewport.width,viewport.height);
@@ -75,6 +75,7 @@ const server=http.createServer((req,res)=>{
     rename:async(p,name)=>{f.calls.push(['rename',p.uid,name]);if(f.renameFails)throw Error('HA unavailable');const saved=f.places.find(x=>x.uid===p.uid);saved.name=name;saved.revision++;},
     archive:async p=>{f.calls.push(['archive',p.uid]);f.places=f.places.filter(x=>x.uid!==p.uid);f.removed.push({...p,revision:p.revision+1});},
     restore:async p=>{f.calls.push(['restore',p.uid]);f.removed=f.removed.filter(x=>x.uid!==p.uid);f.places.push({...p,archived:false,revision:p.revision+1});},
+    openSearch:()=>{f.calls.push(['official-search']);return new Promise(resolve=>{f.returnSearch=resolve;});},
     createPlace:async candidate=>{const p={...candidate,uid:'created',revision:1};f.calls.push(['create',candidate]);f.places.push(p);return p;},
     updateMonitoring:async(p,patch,revision)=>{f.calls.push(['monitoring',patch,revision]);p.revision++;f.monitoring=patch;return serverLocation(p);},
     listJournal:async()=>f.delayJournal?new Promise(resolve=>{f.resolveJournal=resolve;}):[],
@@ -90,6 +91,7 @@ const server=http.createServer((req,res)=>{
   const manager=page.locator('#gr-ma-location-manager'),panel=manager.locator('.gr-ma-panel');
   await roundClose(panel.locator('.gr-ma-close img'));
   const filter=panel.getByRole('searchbox');
+  assert.equal(await panel.evaluate(el=>el.scrollHeight<=el.clientHeight+2),true,'core workspace is a bounded one-pager '+JSON.stringify(await panel.evaluate(el=>({height:el.clientHeight,scroll:el.scrollHeight,children:[...el.children].map(n=>({name:n.className||n.tagName,height:n.getBoundingClientRect().height,scroll:n.scrollHeight,min:getComputedStyle(n).minHeight}))}))));
   await filter.fill('erg');assert.equal(await panel.locator('.gr-ma-row').count(),1);
   await filter.fill('');await panel.locator('.gr-ma-alphabet').getByRole('button',{name:'B',exact:true}).click();
   assert.equal(await panel.locator('.gr-ma-row').count(),2);
@@ -97,9 +99,10 @@ const server=http.createServer((req,res)=>{
   const checkbox=panel.locator('.gr-ma-row input').first();await checkbox.focus();await page.keyboard.press('Space');
   assert.equal(await checkbox.isChecked(),true);assert.equal(await checkbox.evaluate(el=>el.getRootNode().activeElement===el),true);
   await panel.getByRole('button',{name:'Auswahl aufheben',exact:true}).click();
-  const rows=panel.locator('.gr-ma-row');await rows.filter({hasText:'Berlin'}).getByRole('button',{name:'Details',exact:true}).click();
+  const rows=panel.locator('.gr-ma-row');await rows.filter({hasText:'Berlin'}).locator('.gr-ma-place-name').click();
   const detail=manager.locator('.gr-ma-detail');await detail.waitFor();
-  await roundClose(detail.locator('.gr-ma-detail-x img'));
+  assert.equal(await detail.getAttribute('role'),'region');assert.equal(await manager.locator('[role=dialog]').count(),1);
+  assert.equal(await detail.locator('.gr-ma-detail-x').isVisible(),false);
   await detail.getByRole('button',{name:'Koordinaten kopieren',exact:true}).click();
   assert.equal(await page.evaluate(()=>f.clipboard),'52.000000, 10.000000');
   assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
@@ -122,6 +125,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.evaluate(()=>f.view),'detailed');
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-detailed.png')});
   await detail.locator('.gr-ma-detail-view-toggle').click();
+  if(viewport.width>=1024){const box=await detail.locator('.gr-ma-detail-details').evaluate(n=>({height:n.clientHeight,content:n.scrollHeight,items:[...n.children].map(c=>[c.className,c.getBoundingClientRect().height])}));assert.ok(box.content<=box.height+2,'core functions fit without scrolling: '+JSON.stringify(box));}
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-clean.png')});
   await detail.getByRole('button',{name:'Überwachung · Radien & Aufzeichnung',exact:true}).click();
   const topic=manager.locator('.gr-ma-topic-overlay');await topic.locator('input[type=number]').first().waitFor();
@@ -157,7 +161,7 @@ const server=http.createServer((req,res)=>{
   // Rename failure leaves name and dialog intact, retries only after explicit submit.
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
   await topic.getByRole('button',{name:'Umbenennen',exact:true}).click();
-  const rename=manager.locator('.gr-ma-rename-panel');await rename.waitFor();
+  const rename=manager.locator('.gr-ma-rename-panel');await rename.waitFor();assert.equal(await topic.count(),0,'rename replaces the location function');
   await headerRows(rename.locator('header'));
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-rename.png')});
   const name=rename.locator('input');assert.equal(await name.inputValue(),'Berlin');
@@ -168,34 +172,29 @@ const server=http.createServer((req,res)=>{
   assert.match(await rename.innerText(),/Aktion nicht abgeschlossen/);
   await page.evaluate(()=>{f.renameFails=false;});await name.press('Enter');await rename.waitFor({state:'detached'});
   assert.match(await detail.innerText(),/Berlin Zentrum/);
-  await detail.getByRole('button',{name:'Zurück',exact:true}).click();
+  assert.match(await detail.innerText(),/Berlin Zentrum/);
   // Real previous-view return preserves overview query.
   await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
   const overview=page.locator('#gr-ma-location-overview');await overview.getByRole('searchbox').fill('Bergen');
   await roundClose(overview.locator('.close-premium img'));
-  await overview.getByRole('button',{name:'Details',exact:true}).click();await detail.waitFor();
-  assert.equal(await overview.isVisible(),false);
+  assert.ok(await overview.locator('.ma-atlas-land path').count()>=170);
+  const initialBox=await overview.locator('svg').getAttribute('viewBox');await overview.getByRole('button',{name:'＋',exact:true}).click();assert.notEqual(await overview.locator('svg').getAttribute('viewBox'),initialBox);
+  await overview.getByRole('button',{name:'Details',exact:true}).click();assert.equal(await overview.count(),0);assert.match(await detail.innerText(),/Bergen/);
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
   await topic.getByRole('button',{name:'Umbenennen',exact:true}).click();
   await rename.locator('input').fill('Bergen Hafen');await rename.locator('input').press('Enter');await rename.waitFor({state:'detached'});
-  await detail.getByRole('button',{name:'Zurück',exact:true}).click();
-  assert.equal(await overview.isVisible(),true);assert.equal(await overview.getByRole('searchbox').inputValue(),'Bergen');
-  assert.match(await overview.innerText(),/Bergen Hafen/);
-  await overview.getByRole('button',{name:'Zurück',exact:true}).click();
+  assert.match(await detail.innerText(),/Bergen Hafen/);
   // Archive/restore only after the existing explicit confirmation and HA ACK.
   page.on('dialog',dialog=>dialog.accept());
-  await panel.getByRole('button',{name:'Neuer Standort',exact:true}).click();
-  const creator=page.locator('#gr-ma-location-create');await creator.waitFor();
-  await roundClose(creator.locator('.close-premium img'));
-  await creator.getByLabel('Standortname',{exact:true}).fill('Nullinsel');
-  await creator.getByLabel('Breitengrad, Längengrad',{exact:true}).fill('0, 0');
-  await creator.getByRole('button',{name:'Vorschau prüfen',exact:true}).click();
-  await creator.getByRole('button',{name:'Standort speichern',exact:true}).click();await creator.waitFor({state:'detached'});
-  assert.equal(await page.evaluate(()=>f.places.find(p=>p.name==='Nullinsel').latitude),0);
-  await rows.filter({hasText:'Bergen'}).getByRole('button',{name:'Archivieren',exact:true}).click();
+  await panel.getByRole('button',{name:'Standort hinzufügen',exact:true}).click();
+  await page.waitForFunction(()=>f.calls.some(c=>c[0]==='official-search'));
+  assert.equal(await manager.isVisible(),false);
+  await page.evaluate(()=>{f.places.push({uid:'created',name:'Nullinsel',latitude:0,longitude:0,revision:1});f.returnSearch();});
+  await manager.waitFor();assert.equal(await filter.inputValue(),'Nullinsel');await filter.fill('');
+  await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Archivieren:/}).click();
   await page.waitForFunction(()=>f.removed.length===1);
-  await panel.locator('details').last().locator('summary').click();
-  await panel.getByRole('button',{name:'Wiederherstellen',exact:true}).click();
+  await panel.locator('.gr-ma-accordion').last().locator(':scope > summary').click();
+  await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Wiederherstellen:/}).click();
   await page.waitForFunction(()=>f.removed.length===0);
   await page.evaluate(()=>{
    f.places=Array.from({length:180},(_,i)=>({uid:'bulk-'+i,name:i===0?'Sehr langer Standortname '.repeat(8):'Standort '+i,latitude:50,longitude:10,revision:1}));
@@ -285,10 +284,59 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>f.copyCalls.some(c=>c.commit&&c.data.mode==='replace'&&c.data.explicit_final));
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-copy.png')});
   await page.keyboard.press('Escape');await copy.waitFor({state:'detached'});
+
+  await page.evaluate(async()=>{
+   const module=await import('/frontend/modules/monitored-areas/profile-sharing.js');
+   f.profileRows=[{uid:'11111111-1111-4111-8111-111111111111',name:'Zuhause',latitude:50,longitude:10,revision:1},{uid:'22222222-2222-4222-8222-222222222222',name:'Garten',latitude:51,longitude:11,revision:1}];
+   f.grants=new Map([['profile-a',new Set([f.profileRows[0].uid])],['profile-b',new Set()]]);f.profileCalls=[];
+   module.openProfileSharing(f.owner,{mode:'db_active',places:f.profileRows,admin:true,verifyContext:()=>true,makeRequestId:()=>crypto.randomUUID(),
+    listShareTargets:async id=>id?[{id:id==='alice'?'profile-a':'profile-b',name:id==='alice'?'Privat':'Familie'}]:[{id:'alice',name:'Chris'},{id:'bob',name:'Alex'}],
+    listProfileAccess:async(user,profile)=>({places:f.profileRows.map(p=>({...p,linked_to_profile:f.grants.get(profile).has(p.uid),can_grant:true})),cutover_verified:true,next_cursor:null}),
+    listAdminPlaces:async()=>({places:[],cutover_verified:true,next_cursor:null}),
+    adminGrant:async(id,user,profile,revision)=>{f.profileCalls.push({id,user,profile,revision});f.grants.get(profile).add(id);},
+    copyProfile:async(data,commit)=>{f.profileCalls.push({copy:data,commit});return commit?{added:1,removed:0}:{nonce:'preview',add:[{name:'Zuhause'}],remove:[],blocked:[]};},refresh:async()=>{}
+   });
+  });
+  const profiles=page.getByRole('dialog',{name:'Profile & Freigaben',exact:true});await profiles.waitFor();
+  const subject=profiles.getByRole('combobox',{name:'GR-Profil auswählen',exact:true});await subject.selectOption('1');
+  await profiles.locator('.gr-ma022-place input').first().check();
+  await profiles.getByRole('button',{name:'Standortfreigaben übernehmen',exact:true}).click();
+  await page.getByRole('dialog',{name:'Standortfreigaben bestätigen',exact:true}).waitFor();
+  await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog',{name:'Standortfreigaben bestätigen',exact:true}).count(),0);
+  assert.equal(await page.evaluate(()=>f.profileCalls.length),0,'cancelled confirmation writes nothing');
+  await profiles.getByRole('button',{name:'Standortfreigaben übernehmen',exact:true}).click();
+  const confirmation=page.getByRole('dialog',{name:'Standortfreigaben bestätigen',exact:true});await confirmation.waitFor();
+  await confirmation.getByRole('button',{name:'Freigaben ergänzen',exact:true}).click();
+  await page.waitForFunction(()=>f.profileCalls.some(c=>c.profile==='profile-b'));
+  await page.waitForFunction(()=>document.getElementById('host').shadowRoot.querySelector('.gr-ma022-place input').disabled);
+  await profiles.getByRole('button',{name:'Berechtigungen kopieren',exact:true}).click();
+  const inline=profiles.locator('.gr-ma039-body');await inline.getByRole('combobox').first().waitFor();
+  assert.equal(await profiles.locator('[role=dialog]').count(),0,'copy stays in the same Level-1 surface');
+  await profiles.getByRole('button',{name:'Auswirkungen anzeigen',exact:true}).click();
+  await profiles.getByRole('button',{name:'Berechtigungen ergänzen',exact:true}).click();
+  await page.waitForFunction(()=>f.profileCalls.some(c=>c.commit));
+  await profiles.getByRole('button',{name:'Freigaben',exact:true}).click();assert.equal(await subject.inputValue(),'1');
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-workspace.png')});
+  await page.keyboard.press('Escape');await profiles.waitFor({state:'detached'});
   await filter.fill('gibt es nicht');assert.equal(await panel.locator('.gr-ma-row').count(),0);
   assert.match(await panel.innerText(),/Keine passenden Standorte/);
   await filter.fill('179');assert.equal(await panel.locator('.gr-ma-row').count(),1);
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-manager.png')});
+
+  await page.evaluate(()=>{f.places=[{uid:'east',name:'Datumsgrenze Ost',latitude:0,longitude:179,revision:1},{uid:'west',name:'Datumsgrenze West',latitude:0,longitude:-179,revision:1}];f.open();});
+  await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
+  const atlas=page.locator('#gr-ma-location-overview');await atlas.getByRole('searchbox').fill('');await atlas.getByRole('button',{name:'Welt',exact:true}).click();await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-world-base.png')});await atlas.getByRole('button',{name:'Auf Standorte einpassen',exact:true}).click();
+  const camera=(await atlas.locator('svg').getAttribute('viewBox')).split(' ').map(Number);assert.ok(camera[2]<200&&camera[0]>850,'dateline fit uses the short arc');
+  await atlas.locator('circle[data-location-id=west]').last().click();
+  assert.match(await atlas.locator('.details').innerText(),/Datumsgrenze West/);
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-world-atlas.png')});
+  await atlas.getByRole('button',{name:'Zurück',exact:true}).click();assert.match(await detail.innerText(),/Datumsgrenze West/);
+  await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
+  assert.equal(await atlas.locator('svg').getAttribute('viewBox'),camera.join(' '),'camera survives close/reopen');
+  assert.match(await atlas.locator('.details').innerText(),/Datumsgrenze West/);
+  await atlas.getByRole('button',{name:'GeoPoint',exact:true}).click();
+  assert.equal(await atlas.count(),0,'related function replaces the one Level-1 window');
+  await page.locator('#gr-ma-geopoint-window').getByRole('button',{name:'Schließen',exact:true}).click();
   await panel.locator('.gr-ma-close').click();
   assert.equal(await page.locator('#launcher').evaluate(el=>document.activeElement===el),true);
 
@@ -315,6 +363,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036/037/038/039 Chromium: four viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
+ console.log('PASS MA-036..041 Chromium two-level workspace: five viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

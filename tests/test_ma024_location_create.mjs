@@ -13,6 +13,6 @@ const source=readFileSync(new URL('../frontend/modules/monitored-areas/location-
 const controls=readFileSync(new URL('../frontend/modules/ui/controls.js',import.meta.url),'utf8');
 assert.match(source,/window\.confirm\(t\.confirm\)/);
 assert.match(source,/candidateMatches\(places,candidate\)/);
-assert.match(controls,/port\.saveCandidate\(candidate,migrationRequestUUID\(\)\)/);
+assert.match(controls,/maPort\.saveCandidate\(candidate,migrationRequestUUID\(\)\)/);
 assert.doesNotMatch(source,/callService\(|callWS\(|innerHTML/);
 console.log('PASS MA-024 manual SQLite create scoped consent and duplicate preview');

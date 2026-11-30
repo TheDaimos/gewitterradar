@@ -57,6 +57,12 @@ async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing
     assert forged["error"]["code"]=="profile_not_found"
     separate=await send(admin,"locations_list",{"profile_id":admin_profile,"payload":{}})
     assert separate["success"] and separate["result"]["locations"]==[]
+    access=await send(reader,"profile_access_list",{"profile_id":reader_profile,"payload":{}})
+    assert access["success"] and access["result"]["places"][0]["uid"]==location_id
+    assert access["result"]["places"][0]["linked_to_profile"] is True
+    forged_inventory=await send(reader,"profile_access_list",{"profile_id":reader_profile,
+        "payload":{"target_user_id":"not-this-user","target_profile_id":admin_profile}})
+    assert not forged_inventory["success"] and forged_inventory["error"]["code"]=="forbidden"
     # Client-supplied admin/actor fields are never authorization.
     spoiled=await send(reader,"locations_list",{
         "profile_id":reader_profile,"payload":{"admin":True,"actor_user_id":"spoofed"}})

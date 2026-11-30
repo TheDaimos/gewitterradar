@@ -1,12 +1,13 @@
-import {element as el,premiumDialog} from './premium-dialog.js?v=41440r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41441r1';
 export function profileLabels(users){
  const all=users.flatMap(u=>u.profiles.map(p=>({...p,userId:u.id,label:(p.name?.trim()||'Unbenanntes Profil')+' ('+(u.name?.trim()||'Home Assistant')+')'})));
  const totals=new Map(),counts=new Map();for(const p of all)totals.set(p.label,(totals.get(p.label)||0)+1);
  for(const p of all){const label=p.label;counts.set(label,(counts.get(label)||0)+1);if(totals.get(label)>1)p.label+=' · '+counts.get(label);}
  return all;
 }
-export async function openProfileCopy(owner,{anchor,listShareTargets,copyProfile,valid,refresh}={}){
- const d=premiumDialog(owner,'Berechtigungen kopieren',{anchor,valid});
+export async function openProfileCopy(owner,{anchor,listShareTargets,copyProfile,valid,refresh,mount}={}){
+ const d=mount?{overlay:mount,body:el('div'),footer:el('footer'),close:()=>mount.replaceChildren()}:premiumDialog(owner,'Berechtigungen kopieren',{anchor,valid});
+ if(mount){d.body.className='gr-ma039-body';mount.replaceChildren(d.body,d.footer);mount.classList.add('gr-ma039-panel');mount.style.cssText='border:0;box-shadow:none;width:100%;max-height:none;background:transparent';}
  const identity={user:owner._hass?.user?.id,profile:owner._settingsVault?.profile?.id};
  const current=()=>d.overlay.isConnected&&valid()&&identity.user===owner._hass?.user?.id&&identity.profile===owner._settingsVault?.profile?.id;
  const source=el('select'),target=el('select');

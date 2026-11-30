@@ -1,6 +1,6 @@
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41440r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41441r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
-export function premiumDialog(owner,title,{anchor,valid=()=>true}={}){
+export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  const overlay=element('div');overlay.className='gr-ma039-overlay';
  const panel=element('section');panel.className='gr-ma039-panel';panel.role='dialog';panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
  const header=element('header'),heading=element('strong',title),exit=element('button');exit.type='button';exit.className='gr-ma-topic-close';exit.setAttribute('aria-label','Schließen');
@@ -24,7 +24,7 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true}={}){
  if(underlying)underlying.inert=true;
  const portal=owner.shadow.getElementById('map-fullscreen-dialog')?.open?owner.shadow.getElementById('map-fullscreen-dialog'):owner.shadow.getElementById('settings-backdrop')?.classList.contains('open')?owner.shadow.getElementById('settings-backdrop'):owner.shadow;
  portal.append(overlay);
- function close(){if(!overlay.isConnected)return;overlay.remove();if(underlying)underlying.inert=inert;if(previous?.isConnected&&valid())previous.focus({preventScroll:true});}
+ function close(){if(!overlay.isConnected)return;overlay.remove();onClose?.();if(underlying)underlying.inert=inert;if(previous?.isConnected&&valid())previous.focus({preventScroll:true});}
  exit.onclick=back.onclick=close;
  overlay.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();}

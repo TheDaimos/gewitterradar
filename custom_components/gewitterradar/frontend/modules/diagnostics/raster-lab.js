@@ -1,8 +1,8 @@
 import { defineModule } from "../core/runtime.js?v=41127r1";
-import { APPLICATION_RELEASE } from "../../version.js?v=41440r1";
+import { APPLICATION_RELEASE } from "../../version.js?v=41441r1";
 
 export const MODULE_META=Object.freeze({
-  id:"diagnostics.raster-lab",version:"0.1.89",group:"Diagnose",
+  id:"diagnostics.raster-lab",version:"0.1.90",group:"Diagnose",
   function:"Raster-Labor",subfunctions:["Nummerierte Layerauswahl","Live-Vorschau","Zoomprofile","Vergleich mit Referenz","Zwischenablage","JSON-Export","Sicherer Rückfall"],
   file:"modules/diagnostics/raster-lab.js"
 });

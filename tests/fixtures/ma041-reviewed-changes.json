@@ -1,0 +1,17 @@
+{
+  "baseline": "d11710ce5b77cb2bcad10f1ce3bad204f47f14ad",
+  "files": {
+    "custom_components/gewitterradar/monitored_areas/api.py": {
+      "before": "11cd61b721fc337fdad9d28d0f67008e356aba059abbfe5602b651ce1056bfed",
+      "after": "76f16eab383a13acaf21eb0a32b38c1e725adbf7610d7d01a6226fc0f1606728"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "75bd4fa71fce9b49596596007ecae802f7e03cd20036b329ca4586815f39f9f6",
+      "after": "6411892fde498496c63992351bdf578f65c73395ca265efd61bd2fea031d18d8"
+    },
+    "frontend/modules/weather/eye-hub-view.js": {
+      "before": "4990536fb173fc1861efe5abb05e8004405956c2ab6647e6d0fdd4928d18cf52",
+      "after": "de056ec6337f070a5bff0315c79ea2079c329d7a397fa47fea76a1c514899735"
+    }
+  }
+}

@@ -1,6 +1,6 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41440r1';
-import {createLocationPort} from '../monitored-areas/location-port.js?v=41439r1';
-import {openLocationManager} from '../monitored-areas/location-manager.js?v=41440r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41441r1';
+import {createLocationPort} from '../monitored-areas/location-port.js?v=41441r1';
+import {openLocationManager} from '../monitored-areas/location-manager.js?v=41441r1';
 import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41440r1';
 import { defineModule } from "../core/runtime.js?v=41132r1";
 // One menu tree drives both presentations. Existing controls remain single DOM instances.
@@ -21,7 +21,7 @@ export const SETTINGS_MENU_TREE=Object.freeze([
 ].map(Object.freeze));
 export const MODULE_META=Object.freeze({
   "id": "ui.controls",
-  "version": "1.1.101",
+  "version": "1.1.102",
   "group": "Oberfläche",
   "function": "Bedienbindungen",
   "subfunctions": [
@@ -873,7 +873,8 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
         const maManage = document.createElement('button');
         maManage.type = 'button';
         maManage.className = 'location-search-action gr-ma-manage-action';
-        maManage.textContent = /Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(this._languageValue?.() || 'Deutsch')
+        const manageIcon=document.createElement('span');manageIcon.className='location-search-icon';manageIcon.setAttribute('aria-hidden','true');manageIcon.textContent='◉';const manageLabel=document.createElement('span');maManage.append(manageIcon,manageLabel);
+        manageLabel.textContent = /Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(this._languageValue?.() || 'Deutsch')
           ? 'Standortverwaltung' : 'Manage locations · V4.14';
         frag.appendChild(maManage);
 
@@ -1770,6 +1771,13 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             places:loaded ? [...(this._v407SavedPlaces || [])] : [],
             removed:loaded ? [...(this._v407RemovedPlaces || [])] : [],
             refresh:reload,
+            openSearch:async()=>{
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              openV407LocationSearch();
+              const backdrop=this.shadow.getElementById('v407-location-search-backdrop');
+              if(!backdrop)return;
+              await new Promise(resolve=>{const observer=new MutationObserver(()=>{if(!backdrop.classList.contains('open')){observer.disconnect();resolve();}});observer.observe(backdrop,{attributes:true,attributeFilter:['class']});});
+            },
             verifyContext:()=>sameProfile()&&this._maSavedMode==='db_active',
             // MA-022: Administrators may inspect verified central SQLite data
             // even when THIS browser profile has no link and is migration_pending.
@@ -1787,7 +1795,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               };
               const guarded=async (operation,...args)=>{
                 const port=await ensurePort();
-                if(!admin||!['listShareTargets','listAdminPlaces','adminGrant','copyProfile'].includes(operation)){
+                if(!admin||!['listShareTargets','listAdminPlaces','adminGrant','copyProfile','listProfileAccess'].includes(operation)){
                   if(port.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
                 }
                 if(typeof port[operation]!=='function')throw new Error('MA_LINK_UNAVAILABLE');
@@ -1795,7 +1803,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
                 return response;
               };
-              const module=await import('../monitored-areas/profile-sharing.js?v=41440r1');
+              const module=await import('../monitored-areas/profile-sharing.js?v=41441r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return module.openProfileSharing(this,{
                 mode:profileMode,places,initialLocationIds,admin,
@@ -1804,6 +1812,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 listAdminPlaces:(query,cursor)=>guarded('listAdminPlaces',query,cursor),
                 adminGrant:(id,user,profile,revision,requestId)=>
                   guarded('adminGrant',id,user,profile,revision,requestId),
+                listProfileAccess:(userId,profileId,query,cursor)=>guarded('listProfileAccess',userId,profileId,query,cursor),
                 copyProfile:(payload,commit)=>guarded('copyProfile',payload,commit),
                 listShareTargets:userId=>guarded('listShareTargets',userId),
                 listLinks:id=>guarded('listLinks',id),
@@ -1863,14 +1872,6 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               const details=await port.getLocation(place.uid);
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return details;
-            } : undefined,
-            createPlace:loaded && mode==='db_active' ? async candidate=>{
-              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
-              const port=await v407MonitoredAreasPort();
-              if(port?.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
-              const result=await port.saveCandidate(candidate,migrationRequestUUID());
-              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
-              return result;
             } : undefined,
             rename:loaded ? (place,name)=>change('rename',place,name) : undefined,
             archive:loaded ? place=>change('archive',place) : undefined,

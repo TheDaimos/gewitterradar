@@ -21,6 +21,7 @@ from .storage.errors import StorageError
 
 PREFIX = "gewitterradar/monitored_areas/"
 OPS = (
+    "profile_access_list",
     "profile_copy_preview", "profile_copy_commit",
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
@@ -217,6 +218,38 @@ class Api:
                 "migration_finalize":self._finalizer is not None}}
         profile=request.get("profile_id")
         await self._links.require_profile(actor_user_id,profile)
+        if op == "profile_access_list":
+            data = _payload(request, {"target_user_id", "target_profile_id", "query", "cursor"})
+            target_user = data.get("target_user_id", actor_user_id)
+            target_profile = data.get("target_profile_id", profile)
+            query = data.get("query", "")
+            cursor = _uuid(data["cursor"]) if data.get("cursor") is not None else ""
+            if (not isinstance(target_user, str) or not 0 < len(target_user) <= 128
+                    or not isinstance(query, str) or len(query) > 120):
+                raise ApiError("invalid_request")
+            if target_user != actor_user_id and is_admin is not True:
+                raise ApiError("forbidden")
+            if self._target_active is not None and await self._target_active(target_user) is not True:
+                raise ApiError("profile_not_found")
+            await self._links.require_profile(target_user, target_profile)
+            def inventory(c):
+                rows = c.execute("""SELECT l.location_id,l.name,l.lat,l.lon,l.revision,
+                    EXISTS(SELECT 1 FROM profile_links p WHERE p.location_id=l.location_id AND p.ha_user_id=? AND p.vault_profile_id=?),
+                    EXISTS(SELECT 1 FROM profile_links p WHERE p.location_id=l.location_id AND p.ha_user_id=? AND p.vault_profile_id=?)
+                    FROM locations l WHERE l.location_id>? ORDER BY l.location_id""",
+                    (target_user,target_profile,actor_user_id,profile,cursor))
+                visible = []
+                for row in rows:
+                    if (is_admin is True or row[5] or row[6]) and query.casefold() in row[1].casefold():
+                        visible.append(row)
+                        if len(visible) > 1000:
+                            break
+                return {"places":[{"uid":r[0],"name":r[1],"latitude":r[2],"longitude":r[3],"revision":r[4],
+                                   "linked_to_profile":bool(r[5]),"can_grant":is_admin is True or bool(r[6])} for r in visible[:1000]],
+                        "truncated":len(visible)>1000,
+                        "next_cursor":visible[999][0] if len(visible)>1000 else None,
+                        "cutover_verified":c.execute("SELECT 1 FROM migration_finalizations WHERE state='verified' LIMIT 1").fetchone() is not None}
+            return await self._repo._db.async_execute(inventory, kind="read")
         if op in {"profile_copy_preview", "profile_copy_commit"}:
             if is_admin is not True:
                 raise ApiError("forbidden")

@@ -12,7 +12,7 @@ const portal=get('frontend/modules/monitored-areas/geopoint-window.js');
 const mod=await import('data:text/javascript;base64,'+Buffer.from(portal).toString('base64'));
 assert.doesNotMatch(manager,/managerBack=backNavigation\(t\.back,close\)/);
 assert.match(manager,/footer\.append\(feedback,status\)/);
-assert.match(manager,/panel\.append\(header,tools,list,footer\)/);
+assert.match(manager,/panel\.append\(header,tools,workspace,footer\)/);
 assert.match(manager,/detailBack=backNavigation\(t\.back/);
 assert.match(manager,/navigation\.append\(detailBack,stateBadge\)/);
 assert.match(manager,/widget\.append\(stylesheet,heading,navigation,content\)/);

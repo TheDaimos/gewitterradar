@@ -27,7 +27,7 @@ assert.doesNotMatch(manager,/grayscale\(1\)/);
 assert.match(manager,/gewitterradar-close-round-gold-hires\.png/,'canonical round close artwork');
 assert.match(manager,/list\.className='gr-ma-list'/);
 assert.match(manager,/footer\.append\(feedback,status\)/);
-assert.match(manager,/panel\.append\(header,tools,list,footer\)/);
+assert.match(manager,/panel\.append\(header,tools,workspace,footer\)/);
 assert.match(manager,/navigation\.append\(detailBack,stateBadge\)/);
 assert.match(manager,/widget\.append\(stylesheet,heading,navigation,content\)/);
 assert.doesNotMatch(manager,/todo\.remove_item/);

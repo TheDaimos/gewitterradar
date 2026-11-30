@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.40",
-  "build": "V4.14.40-DEV-2026-11-30",
-  "runtimeRevision": "41440r1",
-  "moduleSetId": "E414-40A1",
-  "baselineFeatureHead": "3d1c22dbf43bcde48f8b29a9556702d4c5df82c8",
+  "productVersion": "4.14.41",
+  "build": "V4.14.41-DEV-2026-11-30",
+  "runtimeRevision": "41441r1",
+  "moduleSetId": "E414-41A1",
+  "baselineFeatureHead": "d11710ce5b77cb2bcad10f1ce3bad204f47f14ad",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 premium feedback and official Blitzortung setup guide NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 two-level location workspace, local Natural Earth atlas and profile access redesign NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

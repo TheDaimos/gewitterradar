@@ -18,12 +18,12 @@ assert.match(source,/filterRow\.append\(filter,sorter\);actionRow\.append\(reloa
 assert.match(source,/actionRow\.append\(overviewButton,createButton\)/);
 assert.match(source,/actionRow\.append\(profileButton\)/);
 assert.match(source,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
-assert.match(source,/selectionToolbar\.append\(selectVisibleButton,clearSelectionButton,archiveSelectedButton,restoreSelectedButton\)/);
+assert.match(source,/actionRow\.append\(selectVisibleButton\);selectionToolbar\.append\(clearSelectionButton,archiveSelectedButton,restoreSelectedButton\)/);
 assert.doesNotMatch(source,/selectionStatus/);
 assert.match(source,/summary\.append\(node\('span',groupSelected\+' '\+t\.selected,'gr-ma-group-selected'\)\)/);
 assert.match(source,/const groupSelected=countSelectedLocations\(filtered,selected\)/);
 assert.match(source,/footer\.append\(feedback,status\)/);
-assert.match(source,/panel\.append\(header,tools,list,footer\)/);
+assert.match(source,/panel\.append\(header,tools,workspace,footer\)/);
 assert.match(source,/status\.textContent=storageModeCaption\(plan\.mode\)/);
 assert.match(source,/status\.title=plan\.mode==='db_active'\?t\.db:plan\.mode==='migration_pending'\?t\.pending/);
 assert.match(source,/\.gr-ma-panel \.gr-ma-storage-mode\{display:block/);

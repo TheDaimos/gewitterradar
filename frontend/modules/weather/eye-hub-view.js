@@ -1,6 +1,6 @@
 import {bindTouchDragFallback} from './control-touch.js?v=411216r1';
 import {NEON_CSS} from './eye-neon.js?v=4121r1';
-import {premiumAction,premiumEscape as esc,PREMIUM_CLOSE,readPremiumUi,savePremiumUi,ensurePremiumUi,enhancePremiumSections} from './premium-ui.js?v=41440r1';
+import {premiumAction,premiumEscape as esc,PREMIUM_CLOSE,PREMIUM_SQUARE_CLOSE,readPremiumUi,savePremiumUi,ensurePremiumUi,enhancePremiumSections} from './premium-ui.js?v=41441r1';
 import {compassDialogSurface} from '../fullscreen/compass-preview-style.js?v=4132r1';
 import {EYE_NO_COLOR,EYE_COLORS,EYE_MATERIALS,EYE_ENERGY_MODES,EYE_UI_SLOTS,eyeSizePercent,eyeSizePixels,eyeGlowExtent,visibleEyeSlots,eyeRingRadius,eyeAuraOn,eyeAuraRings,eyeBubbleAuraEnabled,eyeBubbleLayout,eyeIconBox,eyeIconTarget,eyeBackdropDiameter,eyeStudioExtent} from './eye-hub-model.js?v=4121r1';
 import {eyeEntryEnabled,EYE_MASTERS} from './eye-hub-registry.js?v=411230r1';
@@ -136,7 +136,7 @@ export class EyeConfigurator{
      <button type="button" class="eye-slot-socket" data-eye-assign="${index}" ${saved&&!entry?'disabled':''} ${entry?'data-eye-function="'+entry.id+'"':''} aria-label="${esc(this.t('choose',{slot:index+1}))}">${entry?`<img src="${entry.icon}" alt=""><span>${name}</span>`:`<i class="eye-empty-socket"></i><span>${esc(this.t('empty'))}</span>`}</button>
      ${entry?`<label class="eye-slot-aura"><span>${auraLabel}</span><select class="eye-metal-button" data-eye-slot-aura="${entry.id}" aria-label="${auraLabel} · ${name}"><option value="on">${esc(this.t('on'))}</option><option value="off">${esc(this.t('off'))}</option></select></label>`:''}
      <button type="button" class="eye-color-button" data-eye-color="${entry?.id||''}" ${entry?'':'disabled'} aria-label="${esc(this.t('color'))}"><i style="--eye-color:${entry?c.colors[entry.id]:'#333'}"></i></button>
-     <button type="button" class="eye-slot-clear" data-eye-clear="${index}" ${entry?'':'disabled'} aria-label="${esc(this.t('clear',{slot:index+1}))}"><img src="${PREMIUM_CLOSE}" alt=""></button>
+     <button type="button" class="eye-slot-clear" data-eye-clear="${index}" ${entry?'':'disabled'} aria-label="${esc(this.t('clear',{slot:index+1}))}"><img src="${PREMIUM_SQUARE_CLOSE}" alt=""></button>
     </div>`;
    }).join('');
    this.dialog.querySelector('[data-eye-palette]').innerHTML=this.functionPalette();

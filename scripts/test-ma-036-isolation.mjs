@@ -23,7 +23,10 @@ const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=
 const approved=JSON.parse(readFileSync(new URL('../tests/fixtures/ma039-reviewed-changes.json',import.meta.url),'utf8'));
 const hash=text=>createHash('sha256').update(normalize(text)).digest('hex');
 const approved40=JSON.parse(readFileSync(new URL('../tests/fixtures/ma040-reviewed-changes.json',import.meta.url),'utf8'));
+const approved41=JSON.parse(readFileSync(new URL('../tests/fixtures/ma041-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const fix41=approved41.files[path];if(fix41){const prior=git('show',approved41.baseline+':'+path);assert.equal(hash(current),fix41.after,path+' MA-041 reviewed change');assert.equal(hash(prior),fix41.before,path+' MA-041 baseline');current=prior;}
+
  const fix=approved40.files[path];if(fix){const prior=git('show',approved40.baseline+':'+path);assert.equal(hash(current),fix.after,path+' MA-040 reviewed change');assert.equal(hash(prior),fix.before,path+' MA-040 baseline');current=prior;}
 
  const record=approved.files[path];if(!record)return current;

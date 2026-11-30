@@ -44,6 +44,13 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
   };
   return Object.freeze({
     get mode(){return mode;},
+    async listProfileAccess(userId,profileId,query='',cursor=null){
+      const response=await request('profile_access_list',{target_user_id:userId,target_profile_id:profileId,query,cursor});
+      if(!Array.isArray(response?.places)||response.places.length>1000)throw new Error('MA_PROFILE_INVENTORY_INVALID');
+      for(const row of response.places)if(!uuidV4(row.uid)||typeof row.name!=='string'||!Number.isFinite(row.latitude)||!Number.isFinite(row.longitude)||typeof row.linked_to_profile!=='boolean'||typeof row.can_grant!=='boolean'||!Number.isInteger(row.revision)||row.revision<1)throw new Error('MA_PROFILE_INVENTORY_INVALID');
+      if(response.next_cursor!=null&&!uuidV4(response.next_cursor))throw new Error('MA_PROFILE_INVENTORY_INVALID');
+      return response;
+    },
     async copyProfile(payload,commit=false){
       return request(commit?'profile_copy_commit':'profile_copy_preview',payload,
         commit?{request_id:crypto.randomUUID()}:{});

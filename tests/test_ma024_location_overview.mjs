@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const raw=readFileSync(new URL('../frontend/modules/monitored-areas/location-overview.js',import.meta.url),'utf8');
-const m=await import('data:text/javascript;base64,'+Buffer.from(raw).toString('base64'));
+const m=await import('../frontend/modules/monitored-areas/location-overview.js');
 assert.deepEqual(m.projectLocation({latitude:0,longitude:0}),{x:500,y:240});
 assert.equal(m.projectLocation({latitude:90,longitude:180}).x,1000);
 assert.equal(m.projectLocation({latitude:0,longitude:181}),null);
@@ -17,6 +17,6 @@ assert.equal(m.overviewInventory(locations,'burg','all').length,2);
 assert.equal(m.overviewInventory(locations,'','archived').length,1);
 assert.deepEqual(m.locationOverlapGroups(locations).map(x=>x.map(p=>p.uid)),[['a','b']]);
 assert.match(raw,/aria-modal/);
-assert.match(raw,/schematische Projektion/);
+assert.match(raw,/Natural Earth/);
 assert.doesNotMatch(raw,/fetch\(|callService\(|callWS\(|localStorage|innerHTML/);
 console.log('PASS MA-024 overview projection, filter, overlaps, privacy and read-only');

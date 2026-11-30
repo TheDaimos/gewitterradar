@@ -16,6 +16,9 @@ on:
       - 'tests/test_ma038_frameless_close.mjs'
       - 'tests/test_ma039_filters_profiles.mjs'
       - 'tests/fixtures/ma039-reviewed-changes.json'
+      - 'tests/fixtures/ma041-reviewed-changes.json'
+      - 'tests/test_ma041_workspace.mjs'
+      - 'scripts/test-ma-041-profile-access.py'
       - 'scripts/test-ma-039.py'
       - 'custom_components/gewitterradar/tracker_catalog.py'
       - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'
@@ -98,13 +101,13 @@ jobs:
         run: |
           npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1
           /tmp/ma036-browser/node_modules/.bin/playwright install --with-deps chromium
-      - name: Actual Chromium behavior at four viewports with mocked HA and Vault
+      - name: Actual Chromium behavior at five viewports with mocked HA and Vault
         run: NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-036-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA040-Chromium-evidence-${{ github.sha }}
-          path: .task41440/browser/
+          name: MA041-Chromium-evidence-${{ github.sha }}
+          path: .task41441/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -209,6 +212,8 @@ jobs:
           node tests/test_ma038_frameless_close.mjs
           node tests/test_ma039_filters_profiles.mjs
           node tests/test_ma040_setup.mjs
+          node tests/test_ma041_workspace.mjs
+          python scripts/test-ma-041-profile-access.py
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           python tests/test_ma035_blitzortung_multi_tracker.py
           python -m py_compile custom_components/gewitterradar/device_tracker.py
@@ -266,14 +271,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.40"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.41"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41440" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41440" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41441" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41441" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.40-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41440/
+          name: GR-V4.14.41-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41441/
           if-no-files-found: error
           retention-days: 30

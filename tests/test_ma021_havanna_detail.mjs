@@ -25,7 +25,7 @@ assert.match(file,/addEventListener\('pointermove'/);
 assert.match(file,/addEventListener\?\.\('resize'/);
 assert.match(file,/accordion\.addEventListener\('toggle',placeWindow\)/);
 assert.match(file,/if\(detailWindow\)\{disposeDetail\(\);detailWindow\.remove\(\);detailWindow=null;\}/);
-assert.match(file,/aria-modal','false'/);
+assert.match(file,/widget\.setAttribute\('role','region'\)/);
 assert.match(file,/gewitterradar-close-round-gold-hires\.png/,'canonical round close artwork');
 assert.match(file,/\.clipboard\.writeText/);
 assert.match(file,/const data=detailLocation\(place\)/);

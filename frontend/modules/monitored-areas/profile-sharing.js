@@ -1,4 +1,5 @@
-import {openProfileCopy} from './profile-copy.js?v=41440r1';
+import {premiumDialog} from './premium-dialog.js?v=41441r1';
+import {openProfileCopy} from './profile-copy.js?v=41441r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -80,11 +81,15 @@ const CSS=".gr-ma022-overlay{position:fixed;inset:0;z-index:2147483611;padding:1
 const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==null&&value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n};
 const button=(txt,fn)=>{const n=el("button",txt,"gr-ma022-button");n.type="button";n.addEventListener("click",fn);return n};
 const message=(err,t)=>{const code=String(err?.code||err?.message||err);return /profile_not_found|MA_INVALID_TARGET|target_is_source/.test(code)?t.profileError:/revision_conflict/.test(code)?t.conflict:t.failed+" ("+code.slice(0,90)+")"};
+const profileViewCache=new WeakMap();
 export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getPreferences,
- shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,copyProfile,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
+ shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,copyProfile,listProfileAccess,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
  if(!owner?.shadow||typeof verifyContext!=="function")return null;
  owner.shadow.getElementById("gr-ma022-overlay")?.__dispose?.();
  const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||"Deutsch")?LANG.de:LANG.en;
+ const openedIdentity=String(owner._hass?.user?.id)+'|'+String(owner._settingsVault?.profile?.id);
+ const previousView=profileViewCache.get(owner);const savedView=previousView?.identity===openedIdentity?previousView:null;
+ const returnFocus=owner.shadow.activeElement;
  const overlay=el("div",null,"gr-ma022-overlay");overlay.id="gr-ma022-overlay";
  const panel=el("section",null,"gr-ma022-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",t.title);
  const head=el("header",null,"gr-ma022-head"),headCopy=el("div");
@@ -95,15 +100,16 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  exit.append(img);head.append(headCopy,exit);
  const scroll=el("div",null,"gr-ma022-scroll");
  scroll.append(el("p",mode==="db_active"?t.note:t.pending,"gr-ma022-hint"));
- if(admin&&typeof copyProfile==='function'){
-  const copyButton=button('Berechtigungen kopieren',()=>void openProfileCopy(owner,{
-   anchor:copyButton,listShareTargets,copyProfile,valid:verifyContext,refresh
-  }));scroll.append(copyButton);
- }
+ const tabs=el('nav',null,'gr-ma041-tabs'),copyPane=el('section'),advancedPane=el('section');copyPane.hidden=advancedPane.hidden=true;
+ const shareTab=button('Freigaben',()=>switchMode('share')),copyTab=button('Berechtigungen kopieren',()=>void switchMode('copy')),advancedTab=button('Erweiterte Verwaltung',()=>switchMode('advanced'));
+ tabs.append(shareTab,copyTab,advancedTab);head.after(tabs);
+ let copyMounted=false,advancedLoaded=false,currentMode='share';
+ function switchMode(value){currentMode=value;if(value==='advanced'&&!advancedLoaded){advancedLoaded=true;if(admin)void loadAdminPlaces();void loadDirectory();}grid.hidden=value!=='share';copyPane.hidden=value!=='copy';advancedPane.hidden=value!=='advanced';footBtns.hidden=value!=='share';for(const [tab,key] of [[shareTab,'share'],[copyTab,'copy'],[advancedTab,'advanced']])tab.setAttribute('aria-pressed',String(value===key));if(value==='copy'&&!copyMounted){copyMounted=true;void openProfileCopy(owner,{mount:copyPane,listShareTargets,copyProfile,valid:verifyContext,refresh:async()=>{await loadProfileAccess();await refresh?.();}});}}
+ copyTab.hidden=!admin||typeof copyProfile!=='function';
  const grid=el("div",null,"gr-ma022-grid"),left=el("section",null,"gr-ma022-card");
- left.append(el("h3",t.selected));
+ left.append(el("h3","Standortfreigaben"),el("p","Bestehende Zugriffe bleiben erhalten. Markiere weitere Standorte zum Ergänzen.","gr-ma022-hint"));
  const filterWrap=el("div",null,"gr-ma022-field"),filter=el("input");
- filter.type="search";filter.placeholder=t.filter;filter.setAttribute("aria-label",t.filter);filterWrap.append(filter);
+ filter.type="search";filter.placeholder=t.filter;filter.setAttribute("aria-label",t.filter);filter.value=savedView?.query||"";filterWrap.append(filter);
  const choiceBtns=el("div",null,"gr-ma022-row"),list=el("div",null,"gr-ma022-place-list");
  const count=el("p","0 "+t.selected,"gr-ma022-hint");
  const allowedIds=new Set(ma022Choices(places).map(p=>p.uid));
@@ -111,9 +117,9 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
    .filter(id=>allowedIds.has(id)));let busy=false,pref=null,prefLocation=null,seq=0;
  const setStatus=(s,error=false)=>{status.textContent=s;status.dataset.error=String(error)};
  const permitted=()=>verifyContext()===true&&(mode==="db_active"||admin===true);
- const all=button(t.selectVisible,()=>{for(const p of ma022Choices(places,filter.value))picked.add(p.uid);render()});
+ const all=button(t.selectVisible,()=>{for(const p of ma022Choices(places,filter.value))if(p.linked_to_profile!==true&&p.can_grant!==false)picked.add(p.uid);render()});
  const clear=button(t.clear,()=>{picked.clear();render()});choiceBtns.append(all,clear);
- left.append(filterWrap,choiceBtns,list,count);
+ const moreProfiles=button('Weitere Standorte laden',()=>void loadProfileAccess(true));moreProfiles.hidden=true;left.append(filterWrap,choiceBtns,list,count,moreProfiles);
  const right=el("div"),target=el("section",null,"gr-ma022-card");target.append(el("h3",t.title));
  const makeField=(label)=>{const wrapper=el("div",null,"gr-ma022-field"),input=el("input");input.type="text";input.autocomplete="off";wrapper.append(el("label",label),input);return [wrapper,input]};
  const [userWrap,user]=makeField(t.targetUser),[profileWrap,profile]=makeField(t.targetProfile);user.maxLength=128;profile.maxLength=32;
@@ -179,7 +185,29 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  }
  user.addEventListener("input",syncOwnProfiles);
  const technical=el('details');technical.append(el('summary','Technische Details'),userWrap,profileWrap);
- target.append(directoryUserBox,directoryProfileBox,technical,ownRow,ownBox,directoryNote,el("p",t.targetInfo,"gr-ma022-hint"));
+ const technicalTarget=el('details');technicalTarget.append(el('summary','Technische Zielzuordnung'),directoryUserBox,directoryProfileBox,technical,ownRow,ownBox,directoryNote,el('p',t.targetInfo,'gr-ma022-hint'));
+ const subjectSelect=el('select'),subjectLabel=el('label','GR-Profil auswählen');subjectSelect.setAttribute('aria-label','GR-Profil auswählen');subjectLabel.append(subjectSelect);
+ const activeInfo=el('p','Aktives GewitterRadar-Profil: '+(owner._settingsVault?.profile?.name||'Aktuelles Profil'),'gr-ma022-hint');
+ target.replaceChildren(el('h3','Profil & Aktionen'),activeInfo,subjectLabel,el('p','Die Liste zeigt die aktuellen Standortzugriffe dieses Profils. Übernehmen ergänzt die markierten Standorte.','gr-ma022-hint'));
+ const originalPlaces=[...places];
+ let subjects=[],subjectLoading=false,subjectSequence=0,verifiedInventory=false,inventoryRead=false,profileCursor=null;
+ async function loadProfileAccess(next=false,reset=false){
+  if(typeof listProfileAccess!=='function'||!subjects[Number(subjectSelect.value)]||!permitted())return;
+  const row=subjects[Number(subjectSelect.value)],sequence=++subjectSequence;subjectLoading=true;verifiedInventory=false;inventoryRead=false;if(reset){picked.clear();places=[];}if(!next)profileCursor=null;user.value=row.user;profile.value=row.profile;render();
+  try{const response=await listProfileAccess(row.user,row.profile,filter.value,next?profileCursor:null);if(!overlay.isConnected||!permitted()||sequence!==subjectSequence)return;const retained=places.filter(p=>picked.has(p.uid));places=[...new Map([...(next?places:[]),...retained,...response.places].map(p=>[p.uid,p])).values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));allowedIds.clear();for(const place of places){allowedIds.add(place.uid);if(place.linked_to_profile)picked.delete(place.uid);}profileCursor=response.next_cursor||null;moreProfiles.hidden=!profileCursor;inventoryRead=true;verifiedInventory=response.cutover_verified===true;directoryNote.textContent=response.truncated?'Weitere Standorte mit „Weitere Standorte laden“ oder über die Suche anzeigen.':'';}
+  catch{if(overlay.isConnected)setStatus('Standortfreigaben konnten nicht bestätigt werden. Bitte erneut laden.',true);}
+  finally{if(sequence===subjectSequence){subjectLoading=false;if(overlay.isConnected)render();}}
+ }
+ subjectSelect.addEventListener('change',()=>{clearTimeout(searchTimer);void loadProfileAccess(false,true);});
+ async function loadSubjects(){
+  if(!admin){subjects=(owner._settingsVault?.profiles||[]).map(p=>({user:owner._hass?.user?.id,profile:p.id,label:p.name||'GR-Profil'}));}
+  else{try{const users=await listShareTargets(null);for(const entry of users){const profiles=await listShareTargets(entry.id);if(!overlay.isConnected||!permitted())return;for(const p of profiles)subjects.push({user:entry.id,profile:p.id,label:(p.name||'GR-Profil')+' ('+(entry.name||'Home Assistant')+')'});}}catch{if(overlay.isConnected)setStatus('Profilverzeichnis nicht verfügbar. Erweiterte Verwaltung prüfen.',true);}}
+  if(!overlay.isConnected||!permitted())return;
+  const totals=new Map(),counts=new Map();for(const item of subjects)totals.set(item.label,(totals.get(item.label)||0)+1);
+  subjectSelect.replaceChildren();for(const [index,item] of subjects.entries()){counts.set(item.label,(counts.get(item.label)||0)+1);subjectSelect.append(option(String(index),item.label+(totals.get(item.label)>1?' · '+counts.get(item.label):'')));}
+  const own=subjects.findIndex(item=>item.user===owner._hass?.user?.id&&item.profile===owner._settingsVault?.profile?.id);if(own>=0)subjectSelect.value=String(own);const restored=subjects.findIndex(item=>item.user+'|'+item.profile===savedView?.subject);if(restored>=0)subjectSelect.value=String(restored);await loadProfileAccess();list.scrollTop=savedView?.scroll||0;
+ }
+
  const adminSelected=new Map();
  let adminRows=[],adminCursor=null,adminLoading=false,adminCutoverVerified=false,adminReloadPending=false;
  const adminSection=el("section",null,"gr-ma022-card gr-ma022-admin");
@@ -282,19 +310,28 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const linksBtn=button(t.check,()=>void loadLinks()),prefBtn=button(t.load,()=>void loadPrefs());
  prefsRow.append(linksBtn,prefBtn);
  const prefsContent=el("div",t.one,"gr-ma022-pref");prefsBox.append(prefsRow,prefsContent);
- right.append(target,prefsBox);grid.append(left,right);scroll.append(adminSection,grid);
+ right.append(target);grid.append(right,left);const advancedPlaces=el('details');advancedPlaces.append(el('summary','Standorte des aktiven Profils für erweiterte Aktionen auswählen'));
+ for(const place of originalPlaces){const label=el('label'),check=el('input');check.type='checkbox';check.onchange=()=>{if(!places.some(p=>p.uid===place.uid)){places.push(place);allowedIds.add(place.uid);}if(check.checked)picked.add(place.uid);else picked.delete(place.uid);render();};label.append(check,el('span',place.name||place.summary||'Standort'));advancedPlaces.append(label);}
+ advancedPane.append(adminSection,technicalTarget,advancedPlaces,prefsBox);scroll.append(tabs,grid,copyPane,advancedPane);
  const foot=el("footer",null,"gr-ma022-foot"),status=el("div",null,"gr-ma022-status");
  status.setAttribute("role","status");status.setAttribute("aria-live","polite");
- const footBtns=el("div",null,"gr-ma022-row"),shareBtn=button(t.share,()=>void execute(false));
+ const footBtns=el("div",null,"gr-ma022-row"),shareBtn=button(t.share,()=>void applyPrimary());
  const transferBtn=button(t.transfer,()=>void execute(true));transferBtn.dataset.danger="true";
- footBtns.append(shareBtn,transferBtn);foot.append(status,footBtns);
+ shareBtn.textContent='Standortfreigaben übernehmen';shareBtn.onclick=null;
+ const transferHelp=el('p','Übertragen entfernt den Zugriff des bisherigen Profils. Diese erweiterte Aktion nur nach Prüfung verwenden.','gr-ma022-hint');advancedPane.append(transferHelp,transferBtn);
+ footBtns.append(shareBtn);foot.append(status,footBtns);
  panel.append(head,scroll,foot);overlay.append(el("style",CSS+ADMIN_STYLE+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n"),panel);
+ const redesign=el('style');redesign.textContent=`
+ .gr-ma022-panel{width:min(1050px,calc(100vw - 28px))!important;height:min(760px,calc(100dvh - 28px));max-height:calc(100dvh - 28px)!important;background:linear-gradient(150deg,#102533,#07131d)!important;font:13px/1.45 system-ui!important}.gr-ma022-head{padding:14px 18px!important}.gr-ma022-head strong{font:750 20px system-ui!important;color:#eff6fc!important}.gr-ma022-head small{display:none}.gr-ma022-scroll{display:flex;flex-direction:column;padding:12px 16px!important;overflow:hidden!important;min-height:0;flex:1}.gr-ma022-scroll>p:first-child{display:none}.gr-ma041-tabs{display:flex;flex-wrap:wrap;gap:7px;flex-shrink:0;margin-bottom:12px}.gr-ma022-panel button:not(.gr-ma022-close):not(.gr-ma-topic-close){background:#112c3e!important;border:1px solid #466679!important;border-radius:9px!important;box-shadow:none!important;min-height:40px!important;padding:7px 12px!important;font:13px system-ui!important;color:#dfedf7!important}.gr-ma022-panel button[aria-pressed=true]{background:#164769!important;border-color:#32aaf4!important}.gr-ma022-grid{grid-template-columns:minmax(220px,.8fr) minmax(300px,1.2fr)!important;gap:14px!important;min-height:0;flex:1;overflow:hidden}.gr-ma022-grid>section,.gr-ma022-grid>div{min-height:0}.gr-ma022-grid>section{display:flex;flex-direction:column}.gr-ma022-place-list{min-height:0;max-height:none!important;flex:1;overflow:auto}.gr-ma022-card{background:#0b1e2b!important;border:1px solid #38536388!important;border-radius:12px!important}.gr-ma022-card h3{font:700 15px system-ui!important;background:#122b3a!important;color:#dcecf6!important;padding:12px!important}.gr-ma022-place{background:transparent!important;border-bottom:1px solid #2d4655!important;padding:10px!important}.gr-ma022-panel :is(input[type=search],input[type=text],select){background:#081a26!important;color:#dfedf7!important;border:1px solid #45677b!important;border-radius:9px;min-height:40px}.gr-ma022-foot{flex-shrink:0;padding:10px 16px!important;background:#091b28!important}.gr-ma022-panel [hidden]{display:none!important}.gr-ma022-scroll>section:not([hidden]){overflow:auto;min-height:0}.gr-ma022-scroll>section.gr-ma039-panel{border:0!important;box-shadow:none!important}.gr-ma022-panel .gr-ma039-body{padding:8px 4px}.gr-ma022-panel .gr-ma039-panel footer{padding:10px 4px}.gr-ma022-panel label select{width:100%;box-sizing:border-box}.gr-ma022-panel .gr-ma039-body label{display:block;margin:10px 0}.gr-ma022-panel .gr-ma039-body label small{display:block;color:#a7bdcd}.gr-ma022-panel .gr-ma039-body select{display:block;width:100%;margin-top:7px}.gr-ma022-panel .gr-ma039-panel footer{display:flex;gap:8px;flex-wrap:wrap}.gr-ma022-panel input[type=checkbox]{accent-color:#56b6ef}.gr-ma022-card>p{padding:0 12px}.gr-ma022-card>label{display:block;padding:8px 12px}
+ @media(max-width:650px){.gr-ma022-grid{grid-template-columns:1fr!important;grid-template-rows:auto minmax(180px,1fr)}.gr-ma022-grid>div .gr-ma022-card>p{display:none}.gr-ma022-grid>div .gr-ma022-card h3{display:none}.gr-ma022-grid>div .gr-ma022-card{padding:0}.gr-ma022-scroll{padding:8px!important}.gr-ma022-panel{width:calc(100vw - 12px)!important;height:calc(100dvh - 12px)!important;max-height:calc(100dvh - 12px)!important}.gr-ma041-tabs{gap:4px}}
+ @media(max-height:500px){.gr-ma022-grid{display:block;overflow:auto}.gr-ma022-grid>.gr-ma022-card{margin-top:8px}.gr-ma022-grid .gr-ma022-place-list{flex:none;overflow:visible}.gr-ma022-head{padding:6px 12px!important}.gr-ma022-scroll{padding:6px 10px!important}.gr-ma041-tabs{margin-bottom:5px}.gr-ma022-foot{padding:6px 10px!important}.gr-ma022-status{max-height:42px}}
+ `;overlay.append(redesign);
  const fullscreen=owner.shadow.getElementById("map-fullscreen-dialog");
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
   const x=places.find(p=>p.uid===[...picked][0]);if(!x)throw Error(t.one);return x};
  const setBusy=value=>{
-  busy=value;
+  busy=value;for(const control of [subjectSelect,filter,shareTab,copyTab,advancedTab,exit])control.disabled=value;
   for(const x of [all,clear,linksBtn,prefBtn])x.disabled=value||mode!=="db_active";
   for(const x of [ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
     x.disabled=value||!permitted();
@@ -305,19 +342,34 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   for(const x of list.querySelectorAll("input"))x.disabled=value||mode!=="db_active";
  };
  function render(){
-  list.replaceChildren();const shown=ma022Choices(places,filter.value,picked);
+  list.replaceChildren();const shown=subjectLoading?[]:ma022Choices(places,filter.value,picked);
   for(const p of shown){
    const label=el("label",null,"gr-ma022-place"),box=el("input");
-   box.type="checkbox";box.checked=picked.has(p.uid);box.disabled=busy||mode!=="db_active";
+   box.type="checkbox";box.checked=p.linked_to_profile===true||picked.has(p.uid);box.disabled=busy||subjectLoading||p.linked_to_profile===true||p.can_grant===false||(mode!=="db_active"&&!admin);
    box.addEventListener("change",()=>{if(box.checked)picked.add(p.uid);else picked.delete(p.uid);render()});
-   const content=el("span");content.append(el("strong",p.name||p.summary||p.uid));
-   content.append(el("small",(p.archived?t.archived:t.active)+" · Revision "+p.revision));
+   const content=el("span");content.append(el("strong",p.name||p.summary||"Standort"));
+   content.append(el("small",(p.linked_to_profile===true?"Zugriff vorhanden":"Noch nicht freigegeben")));
    label.append(box,content);list.append(label);
-  }if(!shown.length)list.append(el("p",t.none,"gr-ma022-hint"));
+  }if(!shown.length)list.append(el("p",subjectLoading?t.busy:t.none,"gr-ma022-hint"));
   count.textContent=picked.size+" "+t.selected;
   for(const x of [linksBtn,prefBtn])x.disabled=busy||mode!=="db_active"||picked.size!==1;
-  for(const x of [shareBtn,transferBtn])x.disabled=busy||mode!=="db_active"||!picked.size;
+  shareBtn.disabled=subjectLoading||!inventoryRead||(admin&&!verifiedInventory)||busy||(mode!=="db_active"&&!admin)||!picked.size;transferBtn.disabled=busy||mode!=="db_active"||!picked.size;
   if(prefLocation&&!picked.has(prefLocation)){pref=null;prefLocation=null;prefsContent.replaceChildren(el("p",t.one))}
+ }
+ async function applyPrimary(){
+  if(busy||subjectLoading||!permitted()||!picked.size)return;
+  if(!admin){const target=subjects[Number(subjectSelect.value)];if(!target)return;user.value=target.user;profile.value=target.profile;await execute(false);return;}
+  if(!verifiedInventory||typeof adminGrant!=='function')return;
+  const subject=subjects[Number(subjectSelect.value)];if(!subject)return;
+  const chosen=places.filter(p=>picked.has(p.uid)&&!p.linked_to_profile);if(!chosen.length)return;
+  const approved=await new Promise(resolve=>{
+   const confirmation=premiumDialog(owner,'Standortfreigaben bestätigen',{anchor:shareBtn,valid:verifyContext,onClose:()=>resolve(false)});
+   confirmation.body.append(el('p','Die folgenden Standorte für '+subject.label+' ergänzen:'),el('p',chosen.map(p=>p.name).join(', ')));
+   confirmation.footer.append(button('Abbrechen',()=>confirmation.close()),button('Freigaben ergänzen',()=>{resolve(verifyContext()===true);confirmation.close();}));
+  });
+  if(!approved||!permitted()||!overlay.isConnected)return;
+  setBusy(true);let done=0,failed=0;for(const place of chosen){if(!permitted()||!overlay.isConnected)break;try{await adminGrant(place.uid,subject.user,subject.profile,place.revision,makeRequestId());done++;picked.delete(place.uid);}catch{failed++;}}
+  setBusy(false);setStatus(subject.label+': '+done+' Freigaben ergänzt · '+failed+' nicht übernommen',failed>0);await loadProfileAccess();try{await refresh?.();}catch{setStatus(done+' Freigaben bestätigt · '+failed+' nicht übernommen. Standortansicht bitte erneut laden.',true);}if(overlay.isConnected&&permitted())subjectSelect.focus({preventScroll:true});
  }
  async function loadLinks(){
   let place;try{place=selectedPlace()}catch(e){setStatus(e.message,true);return}
@@ -366,7 +418,9 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   if(target.user===String(owner._hass?.user?.id||"")&&target.profile===String(owner._settingsVault?.profile?.id||""))
     return setStatus(t.same,true);
   const chosen=places.filter(p=>picked.has(p.uid)&&UUID.test(p.uid));
-  const action=(transfer?t.confirmTransfer:t.confirmShare)+"\n"+chosen.map(p=>p.name||p.summary||p.uid).join(", ").slice(0,480)+"\n"+target.user+" / "+target.profile;
+  const namedTarget=subjects.find(item=>item.user===target.user&&item.profile===target.profile)?.label||
+   ((directoryUsers.find(item=>item.id===target.user)?.name||'Home Assistant')+' / '+(directoryProfile.selectedOptions?.[0]?.textContent||'GewitterRadar-Profil'));
+  const action=(transfer?t.confirmTransfer:t.confirmShare)+"\n"+chosen.map(p=>p.name||p.summary||"Standort").join(", ").slice(0,480)+"\n"+namedTarget;
   if(!globalThis.confirm?.(action))return;
   setBusy(true);setStatus(t.busy);const successes=[],failures=[];
   for(const p of chosen){
@@ -393,19 +447,22 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
     (failures.length?t.partial+"\n"+failures.join("\n").slice(0,1000):t.done),failures.length>0);
   setBusy(false);render();
  }
- filter.addEventListener("input",render);
+ let searchTimer=null;filter.addEventListener("input",()=>{render();clearTimeout(searchTimer);searchTimer=setTimeout(()=>void loadProfileAccess(),220);});
  overlay.addEventListener("click",event=>{if(event.target===overlay&&!busy)closeOverlay()});
- overlay.addEventListener("keydown",event=>{if(event.key==="Escape"&&!busy){event.stopPropagation();closeOverlay()}});
+ overlay.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&!busy){event.stopPropagation();closeOverlay();}
+  if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button,input,select,summary,[tabindex="0"]')].filter(n=>!n.disabled&&n.getClientRects().length);const first=controls[0],last=controls.at(-1),active=owner.shadow.activeElement;if(event.shiftKey&&active===first||!event.shiftKey&&active===last){event.preventDefault();(event.shiftKey?last:first)?.focus();}event.stopPropagation();}
+ });
  const onVaultChange=()=>{if(!verifyContext())closeOverlay()};
  function closeOverlay(){
-  owner._settingsVault?.removeEventListener?.("change",onVaultChange);
-  overlay.remove();
+  const subject=subjects[Number(subjectSelect.value)];profileViewCache.set(owner,{identity:openedIdentity,query:filter.value,subject:subject?subject.user+'|'+subject.profile:null,mode:currentMode,scroll:list.scrollTop});
+  clearTimeout(searchTimer);owner._settingsVault?.removeEventListener?.("change",onVaultChange);
+  overlay.remove();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
  }
  overlay.__dispose=closeOverlay;
  owner._settingsVault?.addEventListener?.("change",onVaultChange);
  syncOwnProfiles();render();
  if(mode!=="db_active")setStatus(admin?t.adminHint:t.pending,!admin);
- if(admin||mode==="db_active")void loadDirectory();
- if(admin)void loadAdminPlaces();
+ switchMode(savedView?.mode||'share');void loadSubjects();
  filter.focus({preventScroll:true});return overlay;
 }

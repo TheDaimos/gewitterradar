@@ -1,0 +1,166 @@
+[
+  {
+    "path": "tests\\test_ma021_geopoint_launch.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma021_havanna_detail.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma021_port_readonly.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma021_presentation_views.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma021_responsive_layout.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma022_admin_profile_access.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma022_port.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma022_profile_sharing.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma023_batch_location.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma023_tracker_name.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma023_tracker_settings.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma024_location_create.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma024_location_overview.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma024_location_wiring.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma025_blitzortung_inventory.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma025_mobile_layout.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma026_navigation_geopoint.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma031_manager_compact_layout.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma032_weather_source_controls.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma033_blitzortung_binding.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma034_location_premium_ui.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma034_source_popup_layer.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma035_blitzortung_multi_tracker.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma036_behavior.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma037_header_close.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma038_frameless_close.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma039_filters_profiles.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma040_setup.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma041_workspace.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_existing_reconcile.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_location_manager.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_premium_chrome.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_sqlite_preview.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_sticky_dialog_layout.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_tabbed_views.mjs",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_vault_delete_contract.mjs",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-004.mjs",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-016.mjs",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-017.mjs",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-020-ui.mjs",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-036-isolation.mjs",
+    "exit": 0
+  }
+]
