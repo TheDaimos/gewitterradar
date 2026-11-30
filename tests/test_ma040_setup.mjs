@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {setupNeeded} from '../frontend/modules/monitored-areas/blitzortung-setup.js';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE,PREMIUM_SQUARE_CLOSE,premiumAction} from '../frontend/modules/weather/premium-ui.js';
+assert.equal(setupNeeded({installed:true},{entries:[]}),true);
+assert.equal(setupNeeded({installed:false},{entries:[]}),false);
+assert.equal(setupNeeded(null,null),false);
+assert.equal(setupNeeded({installed:true},{entries:[{loaded:false,state:'setup_retry'}]}),false);
+const entry={entryId:'a',loaded:true,locationEntityAvailable:true,sensors:[{isLightningCounter:true,available:true}]};
+assert.equal(setupNeeded({installed:true},{entries:[entry],selectedSourceEntryId:'a'}),false);
+assert.equal(setupNeeded({installed:true},{entries:[entry]}),true);
+assert.match(PREMIUM_CLOSE,/close-round-gold-hires.png/);
+assert.match(PREMIUM_SQUARE_CLOSE,/about-close-premium.webp/);
+assert.ok(premiumAction('close','Close').includes(PREMIUM_SQUARE_CLOSE));
+assert.doesNotMatch(FRAMELESS_CLOSE_STYLES,/box-shadow:inset|border-radius:50%|::before|::after/);
+console.log('PASS MA-040 setup states, no error-as-missing, original close variants and no decorative rings');

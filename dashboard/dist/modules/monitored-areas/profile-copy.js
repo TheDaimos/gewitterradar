@@ -1,4 +1,4 @@
-import {element as el,premiumDialog} from './premium-dialog.js?v=41439r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41440r1';
 export function profileLabels(users){
  const all=users.flatMap(u=>u.profiles.map(p=>({...p,userId:u.id,label:(p.name?.trim()||'Unbenanntes Profil')+' ('+(u.name?.trim()||'Home Assistant')+')'})));
  const totals=new Map(),counts=new Map();for(const p of all)totals.set(p.label,(totals.get(p.label)||0)+1);

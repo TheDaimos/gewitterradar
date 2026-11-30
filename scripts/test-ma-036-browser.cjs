@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41439','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41440','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -15,7 +15,7 @@ const roundClose=async locator=>{
    const s=getComputedStyle(b);return {border:s.borderTopWidth,outline:s.outlineStyle,
     radius:s.borderRadius,shadow:s.boxShadow,background:s.backgroundColor,image:s.backgroundImage};
   });
-  assert.equal(style.border,'0px');assert.equal(style.outline,'none');assert.equal(style.radius,'50%');assert.match(style.shadow,/inset/);assert.equal(style.background,'rgba(0, 0, 0, 0)');assert.equal(style.image,'none');
+  assert.equal(style.border,'0px');assert.equal(style.outline,'none');assert.equal(style.shadow,'none');assert.equal(style.background,'rgba(0, 0, 0, 0)');assert.equal(style.image,'none');
  };
  try{
   await check('initial');
@@ -81,7 +81,7 @@ const server=http.createServer((req,res)=>{
     focus:()=>f.calls.push(['map']),
     openGeoPoint:async()=>{
      const m=await import('/frontend/modules/monitored-areas/geopoint-window.js');
-     const source=document.createElement('div');source.innerHTML='<strong>GeoPoint Inspector</strong><p>52°, 10°</p><p>Temperatur: keine freigegebenen Daten</p>';
+     const source=document.createElement('div');source.innerHTML='<strong>GeoPoint Information</strong><p>52°, 10°</p><p>Temperatur: keine freigegebenen Daten</p>';
      m.openGeoPointWindow(owner,{source,verifyContext:()=>true});
     }});
    document.getElementById('launcher').focus();f.open();
@@ -218,7 +218,7 @@ const server=http.createServer((req,res)=>{
    f.owner._hass={user:{id:'alice',is_admin:true},connection:{connected:true},states:{
     'device_tracker.home':{state:'home',attributes:{friendly_name:'Zuhause'}},
     'device_tracker.phone':{state:'home',attributes:{friendly_name:'Telefon'}}}};
-   f.owner._blitzortungSourceSnapshot=()=>({installed:true,entries:[{entryId:'source-a',name:'Zuhause',configType:'entity',locationEntity:'device_tracker.home',sensors:[]},{entryId:'source-b',name:'Garten',configType:'coordinates',coordinates:{latitude:0,longitude:0},sensors:[]}],trackerCandidates:['device_tracker.home','device_tracker.phone'],selectedSourceEntryId:'source-a',trackerCatalog:{candidates:[
+   f.owner._blitzortungSourceSnapshot=()=>({installed:true,entries:[{entryId:'source-a',loaded:true,locationEntityAvailable:true,name:'Zuhause',configType:'entity',locationEntity:'device_tracker.home',sensors:[]},{entryId:'source-b',name:'Garten',configType:'coordinates',coordinates:{latitude:0,longitude:0},sensors:[]}],trackerCandidates:['device_tracker.home','device_tracker.phone'],selectedSourceEntryId:'source-a',trackerCatalog:{candidates:[
     {entityId:'device_tracker.home',name:'Zuhause',label:'Zuhause · Blitzortung',category:'blitzortung',available:true,selectable:true},
     {entityId:'device_tracker.phone',name:'Telefon',label:'Telefon · Mobilgerät',category:'devices',available:true,selectable:true}
    ]}});
@@ -291,6 +291,26 @@ const server=http.createServer((req,res)=>{
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-manager.png')});
   await panel.locator('.gr-ma-close').click();
   assert.equal(await page.locator('#launcher').evaluate(el=>document.activeElement===el),true);
+
+  await page.evaluate(async()=>{
+   const m=await import('/frontend/modules/monitored-areas/blitzortung-setup.js');
+   f.owner._hass.config={latitude:50,longitude:10};
+   f.owner._v407SavedPlaces=[{name:'Garten',latitude:51,longitude:11}];
+   f.owner._hass.callWS=async()=>({installed:true});
+   f.owner._refreshBlitzortungSources=async()=>{};
+   await m.setupTick(f.owner);
+  });
+  const setup=page.getByRole('dialog',{name:'Blitzortung.org einrichten',exact:true});
+  await setup.waitFor();await setup.getByRole('button',{name:'Jetzt einrichten',exact:true}).click();
+  assert.equal(await setup.getByLabel('Name',{exact:true}).inputValue(),'GewitterRadar');
+  assert.equal(await setup.getByLabel('Lightning Detection Radius (km) – GR-Wunschwert').inputValue(),'1000');
+  assert.equal(await setup.getByLabel('Time Window (Minuten)').inputValue(),'120');
+  assert.equal(await setup.getByLabel('Maximum Number of Lightnings').inputValue(),'100');
+  await setup.locator('select').selectOption('0');assert.equal(await setup.getByLabel('Breitengrad',{exact:true}).inputValue(),'51');
+  await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-blitzortung-setup.png')});
+  await setup.getByRole('button',{name:'Schließen',exact:true}).click();
+  await page.evaluate(async()=>{f.owner.__boSetupAttempt=0;const m=await import('/frontend/modules/monitored-areas/blitzortung-setup.js');await m.setupTick(f.owner);});
+  assert.equal(await setup.count(),0,'setup reminder only once per session');
   assert.deepEqual(errors,[]);
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }

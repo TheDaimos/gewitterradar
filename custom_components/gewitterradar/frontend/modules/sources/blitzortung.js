@@ -1,11 +1,13 @@
+import {setupTick} from '../monitored-areas/blitzortung-setup.js?v=41440r1';
 import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
-  id:"sources.blitzortung",version:"0.1.3",group:"Datenquellen & Verbindungen",
+  id:"sources.blitzortung",version:"0.1.4",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
   subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Dauerhafte Zählerbindung","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"
 });
 export const installBlitzortungSource=defineModule(MODULE_META,()=>({
+  _blitzortungSetupTick(){return setupTick(this);},
   _blitzortungSourceSnapshot(){
     const cached=this.__blitzortungSourceResult||null;
     const configured=typeof this._counterEntity==="function"?this._counterEntity():null;

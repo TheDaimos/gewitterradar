@@ -1,7 +1,7 @@
 import { defineModule } from "../core/runtime.js?v=41108r1";
 export const MODULE_META=Object.freeze({
   "id": "ui.scroll-guard",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "group": "Oberfläche",
   "function": "Scrollschutz",
   "subfunctions": [
@@ -669,6 +669,7 @@ export const installScrollGuard=defineModule(MODULE_META,(deps)=>{const { CARD_V
       // _ingestStrikes und _render laufen wieder bei jedem HA-Update;
       // der Auto-Scroll-Fix sitzt ausschließlich in der stabilen Recent-DOM-Aktualisierung.
       this._hass = hass;
+      void this._blitzortungSetupTick?.();
       if(this.__blitzortungBindingUser&&this.__blitzortungBindingUser!==hass?.user?.id){
         this.__blitzortungBindingUser=null;this.__blitzortungBindingCounterEntity=null;
       }

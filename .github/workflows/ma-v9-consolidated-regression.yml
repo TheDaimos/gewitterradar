@@ -103,8 +103,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA039-Chromium-evidence-${{ github.sha }}
-          path: .task41439/browser/
+          name: MA040-Chromium-evidence-${{ github.sha }}
+          path: .task41440/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -208,6 +208,7 @@ jobs:
           node tests/test_ma037_header_close.mjs
           node tests/test_ma038_frameless_close.mjs
           node tests/test_ma039_filters_profiles.mjs
+          node tests/test_ma040_setup.mjs
           node tests/test_ma035_blitzortung_multi_tracker.mjs
           python tests/test_ma035_blitzortung_multi_tracker.py
           python -m py_compile custom_components/gewitterradar/device_tracker.py
@@ -265,14 +266,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.39"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.40"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41439" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41439" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41440" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41440" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.39-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41439/
+          name: GR-V4.14.40-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41440/
           if-no-files-found: error
           retention-days: 30

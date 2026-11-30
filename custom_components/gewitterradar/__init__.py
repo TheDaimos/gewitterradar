@@ -393,6 +393,21 @@ def _loaded_runtime(hass: HomeAssistant) -> GewitterradarRuntimeData:
 
 
 @websocket_api.require_admin
+@websocket_api.websocket_command({"type": "gewitterradar/blitzortung_setup_status"})
+@websocket_api.async_response
+async def _ws_blitzortung_setup_status(hass, connection, msg):
+    from homeassistant.loader import async_get_integration, IntegrationNotFound
+    try:
+        await async_get_integration(hass, BLITZORTUNG_DOMAIN)
+    except IntegrationNotFound:
+        connection.send_result(msg["id"], {"installed": False})
+    except Exception:
+        connection.send_error(msg["id"], "setup_unknown", "Integration availability unknown")
+    else:
+        connection.send_result(msg["id"], {"installed": True})
+
+
+@websocket_api.require_admin
 @websocket_api.websocket_command({"type": "gewitterradar/data_sources"})
 @callback
 def _ws_data_sources(
@@ -715,7 +730,10 @@ async def _ws_blitzortung_assign(
     stable_counter = ""
     if counter_id:
         for sensor in er.async_entries_for_config_entry(registry, entry_id):
-            if sensor.entity_id == counter_id and sensor.domain == "sensor" and sensor.disabled_by is None:
+            if (sensor.entity_id == counter_id and sensor.domain == "sensor" and sensor.disabled_by is None
+                    and str(getattr(sensor, "unique_id", "")).endswith(("-lightning_counter", "-counter"))
+                    and hass.states.get(counter_id) is not None
+                    and hass.states.get(counter_id).state not in ("unknown", "unavailable")):
                 stable_counter = sensor.id
                 break
         if not stable_counter:
@@ -804,6 +822,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     from .setup_status import ws_setup_status
 
     websocket_api.async_register_command(hass, _ws_data_sources)
+    websocket_api.async_register_command(hass, _ws_blitzortung_setup_status)
     websocket_api.async_register_command(hass, _ws_source_binding)
     websocket_api.async_register_command(hass, _ws_blitzortung_assign)
     websocket_api.async_register_command(hass, _ws_blitzortung_tracker_create)

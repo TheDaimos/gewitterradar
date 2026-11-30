@@ -3,7 +3,7 @@
     "file": "assets/gewitterradar-about-close-premium.webp",
     "sha256": "f78a0fe16dff96fccffb39606731e5d71b9f33c3facb51d92a5b7f1813b77e53",
     "protected": false,
-    "referenced": false,
+    "referenced": true,
     "retention": "legacy"
   },
   {
@@ -94,7 +94,7 @@
   },
   {
     "file": "assets/gewitterradar-runtime-manifest.json",
-    "sha256": "ba6124990017c5cbd58b9bfe6140ddc1a2c10ff03d46b40221897f8e7d22c0b3",
+    "sha256": "28e87d52384c697fe94fb8d6291fcdfdec649073eddc0cbd248ba8d47b621baa",
     "protected": false,
     "sizeBytes": 3064
   },

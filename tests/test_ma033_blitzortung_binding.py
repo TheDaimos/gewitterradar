@@ -51,6 +51,7 @@ class Entity:
     def __init__(self, entity_id="sensor.backyard_strikes", entity_id_stable="stable-entity-registry-uuid", owner="remote"):
         self.id, self.entity_id, self.config_entry_id = entity_id_stable, entity_id, owner
         self.domain, self.disabled_by = "sensor", None
+        self.unique_id="remote-lightning_counter"
 
 class ConfigEntries:
     def __init__(self):

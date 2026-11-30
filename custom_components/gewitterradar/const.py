@@ -64,7 +64,7 @@ CONF_BLITZORTUNG_COUNTER_BINDINGS: Final = "blitzortung_counter_bindings"
 # /gewitterradar static asset path.
 SIDEBAR_PANEL_URL_PATH: Final = "gewitterradar-panel"
 SIDEBAR_PANEL_WEB_COMPONENT: Final = "gewitterradar-panel"
-SIDEBAR_PANEL_MODULE_URL: Final = "/gewitterradar/panel.js?v=41439r1"
+SIDEBAR_PANEL_MODULE_URL: Final = "/gewitterradar/panel.js?v=41440r1"
 SIDEBAR_PANEL_ICON: Final = "mdi:weather-lightning"
 
 LANGUAGE_OPTIONS: Final = (

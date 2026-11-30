@@ -61,6 +61,20 @@ async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing
     spoiled=await send(reader,"locations_list",{
         "profile_id":reader_profile,"payload":{"admin":True,"actor_user_id":"spoofed"}})
     assert not spoiled["success"] and spoiled["error"]["code"]=="invalid_request"
+    from unittest.mock import AsyncMock, patch
+    from homeassistant.loader import IntegrationNotFound
+    for available, expected in ((object(), True), (IntegrationNotFound("blitzortung"), False)):
+        mocked = AsyncMock(side_effect=available) if isinstance(available, Exception) else AsyncMock(return_value=available)
+        with patch("homeassistant.loader.async_get_integration", mocked):
+            await admin.send_json_auto_id({"type":"gewitterradar/blitzortung_setup_status"})
+            status=await admin.receive_json()
+            assert status["success"] and status["result"]["installed"] is expected
+    with patch("homeassistant.loader.async_get_integration", AsyncMock(side_effect=RuntimeError("offline"))):
+        await admin.send_json_auto_id({"type":"gewitterradar/blitzortung_setup_status"})
+        status=await admin.receive_json()
+        assert not status["success"] and status["error"]["code"]=="setup_unknown"
+    await reader.send_json_auto_id({"type":"gewitterradar/blitzortung_setup_status"})
+    assert not (await reader.receive_json())["success"]
     # Existing routes must become inert after unload, even though HA keeps WS registrations.
     assert await hass.config_entries.async_unload(entry.entry_id)
     disabled=await send(reader,"locations_list",{"profile_id":reader_profile,"payload":{}})

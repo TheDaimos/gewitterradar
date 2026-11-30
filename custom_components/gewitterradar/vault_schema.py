@@ -298,6 +298,7 @@ JSON_SETTINGS = {
     ),
 }
 SCALAR_SETTINGS = {
+    "gewitterradar:blitzortung-setup:v1": BIT,
     "gewitterradar-diagnostic-columns": choice("1", "2"),
     **dict.fromkeys((CORE + "fullscreen-compass-scale", CORE + "fullscreen-medallion-scale"),
                     numeric_string(.15, 3)),

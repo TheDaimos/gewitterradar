@@ -1,0 +1,33 @@
+{
+  "baseline": "3d1c22dbf43bcde48f8b29a9556702d4c5df82c8",
+  "files": {
+    "custom_components/gewitterradar/__init__.py": {
+      "before": "00ff2958ffbf84523884d5750893a9f9289a0da88f45354c2dd7c35f5894bddf",
+      "after": "a789d712e125ac16233b7ca276845c9e9dd9efcd1e32467036efbeaa3432417c"
+    },
+    "custom_components/gewitterradar/vault_schema.py": {
+      "before": "adcbb0a29780a6d65ec64f7b296a108c758029ca54d5919e8d9d54aaecab1575",
+      "after": "3ff0a2b46e243254c41290a48ad1dd937b137062af974548b0a4ff5c41f0cbaf"
+    },
+    "frontend/modules/sources/blitzortung.js": {
+      "before": "541d533ba5135bbd1f9efdf0d16ec9cffc77dfcf2e23f4fe0740a8e3233f6b75",
+      "after": "a7c9615567e00dbf02ef37d7b730f988da8e9fab95fc15553cd29484127987c2"
+    },
+    "frontend/modules/ui/scroll-guard.js": {
+      "before": "b2a5fac0f9430532e3688b488fb2cf0a304e07fc3de7bd64818b9df23e389811",
+      "after": "d6465f7479f24fe005cc8a346804aad8ed7224aab150000c5a4dd951809258d4"
+    },
+    "frontend/modules/weather/consumer-client.js": {
+      "before": "f1c05c1625996a03730e2db47fa7d5a8ffc2684bfbb278c90f3d4803f16a06fc",
+      "after": "148885c4ff6a6494907e75bfed24f7381d3d1f5a301eccb6470c7f89f79fc6cb"
+    },
+    "frontend/modules/weather/display-menu.js": {
+      "before": "7bd6b41bb334683c95784ef918825b598ec3cbbae38948bac80446f64340397d",
+      "after": "626e9033fe46ff3268002bd5ac28bca36ffa2b7cd10db415090d0182bd78fffb"
+    },
+    "frontend/modules/weather/premium-ui.js": {
+      "before": "887762fd9baefbb5540bbc772932b3c53a01cf15b2a2900c93f037ff96f4941a",
+      "after": "7bb98b19559f9e1339ee810f3356ca2ea334c8294edbac504331611487d6cf6a"
+    }
+  }
+}

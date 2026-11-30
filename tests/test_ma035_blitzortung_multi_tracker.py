@@ -174,6 +174,17 @@ class MultiTrackerTests(unittest.IsolatedAsyncioTestCase):
         return dict({"id":1,"entry_id":"remote","latitude":53.55,"longitude":10.01,
                      "label":"Hamburg","use_primary_name":False},**change)
 
+    async def test_manual_counter_rejects_azimuth_sensor(self):
+        hass=HA();conn=Connection()
+        hass.registry.items[0].unique_id="remote-azimuth"
+        hass.states.items["sensor.lightning_count"]=State("sensor.lightning_count")
+        await assign(hass,conn,{"id":1,"entry_id":"remote",
+            "tracker_entity_id":"device_tracker.gewitterradar",
+            "expected_location_entity":"device_tracker.old",
+            "counter_entity_id":"sensor.lightning_count","auto_counter":False})
+        self.assertEqual(conn.out["error"],"invalid_counter")
+        self.assertEqual(hass.config_entries.reloads,[])
+
     async def test_person_zone_and_current_counter_keys(self):
         for reference in ("person.chris", "zone.garden"):
             hass=HA();conn=Connection()

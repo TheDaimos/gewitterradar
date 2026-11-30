@@ -22,7 +22,10 @@ const normalize=source=>source.replace(/\r\n/g,'\n').replace(/\?v=[\w.-]+/g,'?v=
 // an operator-approved reference. New behavior has separate SQLite/browser gates.
 const approved=JSON.parse(readFileSync(new URL('../tests/fixtures/ma039-reviewed-changes.json',import.meta.url),'utf8'));
 const hash=text=>createHash('sha256').update(normalize(text)).digest('hex');
+const approved40=JSON.parse(readFileSync(new URL('../tests/fixtures/ma040-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const fix=approved40.files[path];if(fix){const prior=git('show',approved40.baseline+':'+path);assert.equal(hash(current),fix.after,path+' MA-040 reviewed change');assert.equal(hash(prior),fix.before,path+' MA-040 baseline');current=prior;}
+
  const record=approved.files[path];if(!record)return current;
  const prior=git('show',approved.baseline+':'+path);
  assert.equal(hash(prior),record.before,path+' review baseline');

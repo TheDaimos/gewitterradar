@@ -1,4 +1,4 @@
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41439r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41440r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 export function premiumDialog(owner,title,{anchor,valid=()=>true}={}){
  const overlay=element('div');overlay.className='gr-ma039-overlay';
@@ -14,6 +14,7 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true}={}){
  .gr-ma039-panel .gr-ma-topic-close{display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;cursor:pointer}.gr-ma039-panel .gr-ma-topic-close img{width:34px;height:34px;object-fit:contain;pointer-events:none}
  .gr-ma039-body{padding:16px 20px;overflow:auto;min-height:0;overscroll-behavior:contain}.gr-ma039-panel footer{display:flex;flex-wrap:wrap;gap:10px;padding:12px 20px;border-top:1px solid #b89a5b66;flex-shrink:0}
  .gr-ma039-panel button:not(.gr-ma-topic-close),.gr-ma039-panel select{min-height:44px;border:1px solid #b79a5f;border-radius:9px;background:linear-gradient(#304651,#102536);color:#f3dfb0;padding:8px 12px;font:inherit;cursor:pointer}
+ .gr-ma039-panel input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;min-height:42px;padding:8px 10px;margin-top:6px;border:1px solid #b79a5f;border-radius:9px;background:#102536;color:#f3dfb0;font:inherit}
  .gr-ma039-panel button:disabled{opacity:.5;cursor:default}.gr-ma039-panel :is(button,select,input):focus-visible{outline:2px solid #ffe3a0;outline-offset:2px}.gr-ma039-panel label{display:block;margin:10px 0}.gr-ma039-panel select{display:block;width:100%;margin-top:6px}.gr-ma039-panel small{display:block;color:#becdd5}.gr-ma039-panel input[type=checkbox]{width:20px;height:20px;accent-color:#dcb66a;vertical-align:middle;margin-right:10px}.gr-ma039-panel details{margin:14px 0}.gr-ma039-panel p{margin:8px 0}.gr-ma039-panel [role=status]{white-space:pre-line}
  .gr-ma039-panel button.gr-ma039-back{grid-column:1/-1;grid-row:2;justify-self:start;display:flex;align-items:center;gap:10px;padding:5px 3px;border:0;box-shadow:none;background:transparent;font-weight:700;color:#e6c781}.gr-ma039-chevron{width:10px;height:10px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:4px}
  `+FRAMELESS_CLOSE_STYLES;
