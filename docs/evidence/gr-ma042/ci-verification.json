@@ -1,0 +1,36 @@
+{
+  "sourceCommit": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8",
+  "implementationCommit": "37d4d303535f744fda0008966cdea4009e5fcbba",
+  "initialBuildEvidenceCommit": "a2b685853e81d33606fd2b908137accac33db1e0",
+  "integrationTree": "88ffde056aa088049fa85b25ec57c2401b78fce4",
+  "version": "4.14.42",
+  "integrationVersion": "0.25.228",
+  "runtimeRevision": "41442r1",
+  "moduleSetId": "E414-42A1",
+  "nativeMaTestsPassed": 17,
+  "generalTestsPassed": 129,
+  "generalSubtestsPassed": 21,
+  "finalConsolidatedRun": 46474624519,
+  "finalSharedFrontendRun": 46474624524,
+  "allSuccessfulWorkflowCount": 8,
+  "packageArtifact": {
+    "id": 15404588729,
+    "sizeBytes": 121227468,
+    "digest": "sha256:a4be5695a409a0e6eaa90753b8a790b0468e26df8a1c6c1aaa986b5d812831d7",
+    "downloadSucceeded": true,
+    "innerPackageSha256AndCanonicalGitBlobsVerified": true
+  },
+  "browserArtifact": 15404806942,
+  "remoteBlobs": {
+    "frontend/version.js": "19de6241588f58bf1e754385833685cb0fb1f9fe",
+    "custom_components/gewitterradar/manifest.json": "9be96ba90cc6859d1d0fcceeab6669f73c828789",
+    "custom_components/gewitterradar/dra-deployment-provenance.json": "1ff14ea414f26658ec5f9c7ad8dc231fa48cd73b",
+    "custom_components/gewitterradar/frontend/modules/monitored-areas/premium-dialog.js": "8cad62885956baf8755533f5826bc2795a6c08cd"
+  },
+  "draChannel": "TheDaimos/gewitterradar@feature/v4.14-monitored-areas",
+  "draConfigurationChanged": false,
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed",
+  "productionChanged": false,
+  "afterResume": "repository/remote/CI audit, existing artifact download and checksum/canonical-blob verification, final documentation; no product changes or rebuild"
+}

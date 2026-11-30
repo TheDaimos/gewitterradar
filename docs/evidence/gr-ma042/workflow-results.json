@@ -1,0 +1,58 @@
+[
+  {
+    "id": 46474624699,
+    "name": "Validate Gewitterradar integration",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624552,
+    "name": "Hi-Res asset retention",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624461,
+    "name": "MA frontend module registration DEV",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624477,
+    "name": "MA-004 targeted frontend contract",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624478,
+    "name": "Diagnostic contract",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624522,
+    "name": "MA-020 journal schema contracts",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624519,
+    "name": "MA V9 consolidated regression gate",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  },
+  {
+    "id": 46474624524,
+    "name": "Validate shared Gewitterradar frontend",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "7ddece1b7b0e06ec4f880e43c15c5df84b1dddb8"
+  }
+]
