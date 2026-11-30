@@ -1,9 +1,10 @@
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41442r1';
 // MA-026: show the existing Weather Engine GeoPoint output above MA dialogs.
 // All values are read from the real inspector, never synthesized here.
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=String(text);return el;};
 export function readGeoPointSnapshot(source){
  if(!source||source.hidden)return null;
- return {heading:'GeoPoint Information',
+ return {heading:'Geo · Information',
  lines:[...source.querySelectorAll('p')].map(p=>p.textContent?.trim()).filter(Boolean)};
 }
 export function openGeoPointWindow(owner,{source,verifyContext}={}){
@@ -33,7 +34,8 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
 :is(button.settings-close-premium,button.gr-premium-action[data-premium-action="close"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}
 /* GR-038 CLOSE END */
 `;
- const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',data.heading);
+ style.textContent+=MA_PREMIUM_FRAME_STYLES;
+ const panel=node('section');panel.className='panel gr-ma-premium-frame';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',data.heading);
  const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
  root.__dispose=close;
  const button=(label)=>{const b=node('button');b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',close);return b;};

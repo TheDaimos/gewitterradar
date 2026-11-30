@@ -1,3 +1,4 @@
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41442r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -124,7 +125,7 @@ const COPY={
   journalHint:'Das Journal kann momentan nicht geladen werden. Die Standortdaten bleiben unverändert.',journalLatest:'letzte Blitze',
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
   saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
-  savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
+  savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'Geo · Information',detailGeoError:'Geo · Information nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
   renamePrompt:'Neuen Namen eingeben',renameTitle:'Standort umbenennen',renameSave:'Speichern',renameCancel:'Abbrechen',renameHint:'Neuer Standortname (max. 120 Zeichen)',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
   error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',
   setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',
@@ -148,7 +149,7 @@ const COPY={
   journalHint:'The journal is temporarily unavailable. Location data remains unchanged.',journalLatest:'latest strikes',
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
   saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
-  savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'GeoPoint',detailGeoError:'GeoPoint Inspector unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
+  savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'Geo · Information',detailGeoError:'Geo · Information unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
   renamePrompt:'Enter new name',renameTitle:'Rename location',renameSave:'Save',renameCancel:'Cancel',renameHint:'New location name (up to 120 characters)',archiveConfirm:'Archive location? It can be restored.',
   error:'Action not completed',busy:'Please wait …',migration:'Review SQLite migration',
   setupHint:'Enable Monitored Areas in Settings → Devices & services → GewitterRadar → Configure. Local To-do remains unchanged until separately confirmed.',
@@ -301,7 +302,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
  @media(max-width:700px){.gr-ma-context-panel .gr-ma-detail-themes{margin:6px 0 9px;grid-template-columns:repeat(2,minmax(0,1fr))!important}.gr-ma-workspace{grid-template-columns:1fr;grid-template-rows:minmax(120px,.8fr) minmax(270px,1.2fr);padding:0 8px 8px;gap:8px}.gr-ma-context-panel .gr-ma-hero{display:none}.gr-ma-context-panel .gr-ma-detail-head{display:flex!important;min-height:28px!important;padding:5px 10px!important}.gr-ma-context-panel .gr-ma-detail-details{padding:7px 10px!important}.gr-ma-context-panel .gr-ma-detail-nav{display:none}}
  `;
   style.textContent+=`@media(max-height:500px){.gr-ma-panel{padding:7px!important}.gr-ma-panel>header{padding:7px 10px!important}.gr-ma-panel>header small{display:none}.gr-ma-panel .gr-ma-tools{padding:5px 8px!important;gap:4px!important}.gr-ma-panel .gr-ma-tools-action-row{flex-wrap:nowrap;overflow:auto}.gr-ma-panel .gr-ma-tools-action-row button{flex:0 0 auto;white-space:nowrap}.gr-ma-panel .gr-ma-alphabet{max-height:36px}.gr-ma-panel .gr-ma-alphabet button{min-height:32px!important}.gr-ma-panel .gr-ma-footer{padding:4px 10px!important}.gr-ma-workspace{min-height:0;grid-template-rows:minmax(0,1fr)}}`;
-  const panel=document.createElement('section');panel.className='gr-ma-panel';
+  style.textContent+=MA_PREMIUM_FRAME_STYLES+`
+.gr-ma-context-panel .gr-ma-hero{height:clamp(144px,19dvh,180px)!important;min-height:144px!important}.gr-ma-hero-status{position:absolute;left:9px;bottom:9px;padding:3px 7px;border-radius:7px;background:#071723df;font:650 11px system-ui;color:#bde5cb;text-shadow:0 1px 2px #000}.gr-ma-hero-status[data-archived=true]{color:#e2bdc0}.gr-ma-detail-head .gr-ma-head-status{color:#bde5cb}.gr-ma-detail-head .gr-ma-head-status[data-archived=true]{color:#e2bdc0}.gr-ma-context-panel .gr-ma-hero-copy{bottom:35px}.gr-ma-context-panel .gr-ma-functions summary{min-height:44px!important}.gr-ma-context-panel .gr-ma-functions .gr-ma-detail-view-toggle{width:40px!important;min-height:40px!important;padding:3px!important;display:grid;place-items:center}.gr-ma-detail-view-toggle img{display:block;width:29px;height:29px;object-fit:contain;pointer-events:none}.gr-ma-context-panel .gr-ma-detail-theme{grid-template-rows:minmax(0,1fr)!important;align-items:center!important}.gr-ma-context-panel .gr-ma-detail-theme strong{grid-row:1!important;align-self:center;line-height:1.25}.gr-ma-context-panel .gr-ma-detail-theme-arrow{grid-row:1!important}.gr-ma-context-panel .gr-ma-detail-theme strong,.gr-ma-letter{color:#e7edf5;background:linear-gradient(180deg,#fff 0%,#dce7ef 24%,#a7b7c8 45%,#fff 53%,#bcc9d5 76%,#f7fbff);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none!important;filter:drop-shadow(0 1px .5px #000b)}
+.gr-ma-panel .gr-ma-alphabet button{border-color:#738897!important;background:linear-gradient(155deg,#354c5c,#10212e 44%,#1b303f)!important;box-shadow:inset 0 1px #eef8ff33,0 2px 4px #0005!important;min-width:34px!important;min-height:40px!important}.gr-ma-panel .gr-ma-alphabet button[aria-pressed=true]{border-color:#71c9ff!important;background:linear-gradient(#1e526f,#123249)!important;box-shadow:inset 0 1px #c5edff66,0 0 0 1px #3ba5e122!important}.gr-ma-letter{font:750 15px Georgia,serif;letter-spacing:.03em}.gr-ma-panel .gr-ma-alphabet button:hover:not(:disabled){filter:brightness(1.2)}.gr-ma-panel .gr-ma-alphabet button:focus-visible{outline:2px solid #e1f2ff;outline-offset:2px}.gr-ma-panel .gr-ma-alphabet button:disabled{opacity:.45}
+.gr-ma-workspace .gr-ma-list{container-type:inline-size}.gr-ma-panel .gr-ma-row{box-sizing:border-box!important;grid-template-rows:auto auto;gap:4px 8px!important;padding:5px 8px!important}.gr-ma-panel .gr-ma-row>.gr-ma-row-main{display:contents}.gr-ma-panel .gr-ma-row .gr-ma-place-name{grid-column:2;grid-row:1}.gr-ma-panel .gr-ma-row .gr-ma-row-coordinates{grid-column:2/-1;grid-row:2;min-width:0}.gr-ma-panel .gr-ma-row>.gr-ma-actions{grid-column:3!important;grid-row:1}.gr-ma-panel .gr-ma-row>input{grid-column:1;grid-row:1/3}
+@container(min-width:380px){.gr-ma-panel .gr-ma-row{grid-template-rows:minmax(0,1fr)!important;box-sizing:border-box!important;grid-template-columns:22px minmax(0,1fr) 76px!important;gap:8px!important;padding:5px 8px!important;min-height:56px!important}.gr-ma-panel .gr-ma-row>.gr-ma-row-main{display:flex;grid-column:2;grid-row:1}.gr-ma-panel .gr-ma-row>.gr-ma-actions{grid-column:3!important;grid-row:1}.gr-ma-panel .gr-ma-row>input{grid-column:1;grid-row:1}.gr-ma-row-main{display:flex;align-items:center;gap:8px;min-width:0}.gr-ma-panel .gr-ma-place-name{flex:1;min-width:55px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px!important}.gr-ma-row-coordinates{flex:none;gap:3px;white-space:nowrap}.gr-ma-row-coordinates:before{content:'·';margin-right:2px;color:#8cabbf}.gr-ma-row-coordinates small{font-size:11.5px}.gr-ma-panel .gr-ma-row-copy{width:28px;height:36px;padding:2px!important}.gr-ma-row-copy img{width:22px;height:22px}.gr-ma-panel .gr-ma-actions{gap:0!important}.gr-ma-context>summary{min-width:32px}.gr-ma-status-eye{width:40px;height:42px}.gr-ma-status-eye img{width:35px;height:35px}}
+@media(forced-colors:active){.gr-ma-context-panel .gr-ma-detail-theme strong,.gr-ma-letter{background:none;-webkit-text-fill-color:ButtonText;color:ButtonText}}
+`;
+  const panel=document.createElement('section');panel.className='gr-ma-panel gr-ma-premium-frame';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null;
   const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label','Ausgewählter Standort');
@@ -400,7 +408,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       ?(owner.shadow.activeElement||document.activeElement)?.dataset?.initial:null;
     alphabet.replaceChildren();
     for(const letter of ['',...letters]){
-      const b=button(letter||'A–Z',()=>{initial=letter;render();});
+      const b=button('',()=>{initial=letter;render();});b.append(node('span',letter||'A–Z','gr-ma-letter'));b.setAttribute('aria-label',letter||'A–Z');
       b.dataset.initial=letter;b.setAttribute('aria-pressed',String(initial===letter));
       b.disabled=state.busy;alphabet.append(b);
     }
@@ -443,7 +451,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       const content=node('div','', 'gr-ma-group-content');
       if(!filtered.length)content.append(node('p',t.empty));
       for(const place of filtered){
-        const row=node('div','', 'gr-ma-row'),copy=document.createElement('div');
+        const row=node('div','', 'gr-ma-row'),copy=document.createElement('div');copy.className='gr-ma-row-main';
         row.dataset.locationId=place.uid;row.dataset.active=String(activeLocation===place.uid);
         if(selectionActive){
           row.classList.add('gr-ma-row-selectable');
@@ -453,9 +461,9 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           check.addEventListener('change',()=>{if(check.checked)selected.add(place.uid);else selected.delete(place.uid);render();});
           row.append(check);
         }
-        const nameButton=button(place.name||place.summary,()=>showDetails(place));nameButton.className='gr-ma-place-name';copy.append(nameButton);
-        const coordinates=node('div','', 'gr-ma-row-coordinates');coordinates.append(node('small',place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°'));
-        const copyButton=button('',async()=>{const value=place.latitude.toFixed(6)+', '+place.longitude.toFixed(6);try{let copied=false;try{await navigator.clipboard.writeText(value);copied=true;}catch{}if(!copied){const input=document.createElement('textarea');input.value=value;input.style.cssText='position:fixed;left:-9999px';root.append(input);try{input.select();if(!document.execCommand('copy'))throw Error();}finally{input.remove();copyButton.focus();}}notice(t.detailCopied);}catch{notice(t.detailNoCopy,true);}});
+        const nameButton=button(place.name||place.summary||'Standort',()=>showDetails(place));nameButton.title=nameButton.textContent;nameButton.setAttribute('aria-label',nameButton.textContent);nameButton.className='gr-ma-place-name';copy.append(nameButton);
+        const coordinates=node('div','', 'gr-ma-row-coordinates');coordinates.title='Breitengrad, Längengrad (Lat/Lon)';coordinates.append(node('small',place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°'));
+        const copyButton=button('',async()=>{const value=place.latitude.toFixed(6)+', '+place.longitude.toFixed(6);try{let copied=false;try{await navigator.clipboard.writeText(value);copied=true;}catch{}if(!copied){const input=document.createElement('textarea');input.value=value;input.style.cssText='position:fixed;left:-9999px';root.append(input);try{input.focus();input.select();input.setSelectionRange?.(0,value.length);if(!document.execCommand('copy'))throw Error();}finally{input.remove();copyButton.focus();}}notice(t.detailCopied);}catch{notice(t.detailNoCopy,true);}});
         copyButton.className='gr-ma-row-copy';copyButton.setAttribute('aria-label',t.detailCopy);copyButton.title=t.detailCopy;const copyImage=document.createElement('img');copyImage.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;copyImage.alt='';copyButton.append(copyImage);coordinates.append(copyButton);copy.append(coordinates);
         const actions=node('div','', 'gr-ma-actions');
         const menu=document.createElement('details');menu.className='gr-ma-context';const trigger=node('summary','⋯');trigger.setAttribute('aria-label','Weitere Aktionen: '+(place.name||place.summary));menu.append(trigger);
@@ -480,7 +488,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41441r1');
+    const module=await import('./location-overview.js?v=41442r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -509,7 +517,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const showDetails=(place,onBack)=>{
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     activeLocation=place.uid;for(const row of list.querySelectorAll('[data-location-id]'))row.dataset.active=String(row.dataset.locationId===activeLocation);
-    const data=detailLocation(place);
+    const data=detailLocation(place);const heroStatusText=data.archived?(t===COPY.de?'Inaktiv':'Inactive'):t.detailActive;
     const widget=document.createElement('section');widget.className='gr-ma-detail';
     widget.__onBack=onBack;
     const detailTrigger=owner.shadow.activeElement||document.activeElement;
@@ -523,7 +531,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     heading.setAttribute('aria-label',t.detailMove);
     const headCopy=node('div','', 'gr-ma-detail-head-copy');
     const caption=node('strong',data.name);
-    headCopy.append(caption,node('small',t.subtitle));
+    const headStatus=node('small','● '+heroStatusText,'gr-ma-head-status');headStatus.dataset.archived=String(data.archived);headCopy.append(caption,headStatus);
     let detailView=normalizeDetailView(typeof getDetailView==='function'?getDetailView():'clean');
     const viewSwitch=button('',()=>{
       const next=detailView==='clean'?'detailed':'clean';
@@ -536,7 +544,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       }
     });
     viewSwitch.className='gr-ma-detail-view-toggle';
-    viewSwitch.append(node('span','▤'));
+    const viewIcon=document.createElement('img');viewIcon.src=new URL('../../assets/gr-eye-open-master-1254.png',import.meta.url).href;viewIcon.alt='';viewIcon.draggable=false;viewSwitch.append(viewIcon);
     viewSwitch.setAttribute('type','button');
     const headActions=node('div','', 'gr-ma-detail-head-actions');
     const stateBadge=node('span',data.archived?t.detailArchived:t.detailActive,'gr-ma-detail-state');
@@ -553,7 +561,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const content=document.createElement('div');content.className='gr-ma-detail-details';
     const hero=node('div','', 'gr-ma-hero');
     hero.setAttribute('role','img');
-    hero.setAttribute('aria-label',(data.name||t.detailTitle)+' · '+t.coordinates);
+    hero.setAttribute('aria-label',(data.name||t.detailTitle)+' · '+heroStatusText+' · '+t.coordinates);
     const heroTiles=node('div','', 'gr-ma-hero-tiles'),heroShade=node('div','', 'gr-ma-hero-shade');
     const heroPin=node('span','', 'gr-ma-hero-pin'),heroCopy=node('div','', 'gr-ma-hero-copy');
     heroCopy.append(node('strong',data.name||t.detailTitle),
@@ -564,7 +572,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     heroAttribution.setAttribute('aria-label','OpenStreetMap copyright and contributors');
     const heroUnavailable=node('small',t.mapUnavailable||'Kartenvorschau nicht verfügbar','gr-ma-hero-unavailable');
     heroUnavailable.hidden=true;
-    hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable);
+    const heroStatus=node('span','● '+heroStatusText,'gr-ma-hero-status');heroStatus.dataset.archived=String(data.archived);hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable,heroStatus);
     const intro=node('div','', 'gr-ma-detail-intro');
     let latestLocation=null;
     const plate=(title,value)=>{const box=node('div','', 'gr-ma-detail-plate');
@@ -614,7 +622,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     scrollIcon.alt='';scrollIcon.draggable=false;copyIcon.append(scrollIcon);
     coordinateLine.append(copyIcon);coordinatePlate.append(copyNotice);
     plate(t.detailState,data.archived?t.detailArchived:t.detailActive);
-    const monitorSummary=node('p','Überwachungsstatus wird geladen …','gr-ma-context-monitor');monitorSummary.setAttribute('role','status');content.append(hero,intro,monitorSummary);
+    const monitorSummary=node('p','Überwachungsstatus wird geladen …','gr-ma-context-monitor');monitorSummary.setAttribute('role','status');content.append(hero,monitorSummary);
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
     if(typeof openGeoPoint==='function'){
       const geoButton=button(t.detailGeo,async()=>{
@@ -722,7 +730,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     async function openTheme(kind,trigger){
       if(topicWindow||!Object.hasOwn(topicTitles,kind)||!widget.isConnected)return;
       const topic=node('div','', 'gr-ma-topic-overlay');
-      const topicPanel=node('section','', 'gr-ma-topic-panel');
+      const topicPanel=node('section','', 'gr-ma-topic-panel gr-ma-premium-frame');
       topicPanel.setAttribute('role','dialog');topicPanel.setAttribute('aria-modal','true');
       topicPanel.setAttribute('aria-label',topicTitles[kind]);
       topicPanel.tabIndex=-1;
@@ -965,7 +973,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const current=String(place.name||place.summary||'');
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const overlay=node('div','', 'gr-ma-rename-overlay');
-    const form=document.createElement('form');form.className='gr-ma-rename-panel';
+    const form=document.createElement('form');form.className='gr-ma-rename-panel gr-ma-premium-frame';
     form.setAttribute('role','dialog');form.setAttribute('aria-modal','true');
     form.setAttribute('aria-label',t.renameTitle||t.rename);
     const head=node('header','', 'gr-ma-rename-head');

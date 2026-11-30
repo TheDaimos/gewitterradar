@@ -1,0 +1,138 @@
+[
+  {
+    "path": "scripts\\test-ma-003.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-006.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-007.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-008.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-009.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-010.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-011.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-012.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-013.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-014.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-015.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-016.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-018.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-019.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-020-finalization.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-020.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-021-view-journal.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-022-profiles.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-039.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-041-profile-access.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-gate-p01.py",
+    "exit": 0
+  },
+  {
+    "path": "scripts\\test-ma-gate-p02.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma005_off.py",
+    "exit": 1
+  },
+  {
+    "path": "tests\\test_ma015_native_ws.py",
+    "exit": 1
+  },
+  {
+    "path": "tests\\test_ma023_tracker_name.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma025_blitzortung_inventory.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma033_blitzortung_binding.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma035_blitzortung_multi_tracker.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_frontend_module_registration.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_instance_identity.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_location_origin.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_ma_v4146_optin_contract.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_manifest.py",
+    "exit": 0
+  },
+  {
+    "path": "tests\\test_settings_vault.py",
+    "exit": 1
+  }
+]

@@ -9,7 +9,7 @@ const create=get('frontend/modules/monitored-areas/location-create.js');
 const controls=get('frontend/modules/ui/controls.js');
 const weather=get('frontend/modules/weather/temperature-display.js');
 const portal=get('frontend/modules/monitored-areas/geopoint-window.js');
-const mod=await import('data:text/javascript;base64,'+Buffer.from(portal).toString('base64'));
+const mod=await import('../frontend/modules/monitored-areas/geopoint-window.js');
 assert.doesNotMatch(manager,/managerBack=backNavigation\(t\.back,close\)/);
 assert.match(manager,/footer\.append\(feedback,status\)/);
 assert.match(manager,/panel\.append\(header,tools,workspace,footer\)/);
@@ -29,7 +29,7 @@ for(const source of [overview,create]){
 assert.match(overview,/#gr-ma-location-overview \.ma-back\{flex:0 0 auto;display:inline-flex!important/);
 assert.match(overview,/panel\.append\(header,back,toolbar,main,footer\)/);
 assert.match(controls,/await open\.call\(this,position\)/);
-assert.match(controls,/geopoint-window\.js\?v=41440r1/);
+assert.match(controls,/geopoint-window\.js\?v=41442r1/);
 assert.match(controls,/popup\.openGeoPointWindow\(this/);
 assert.match(weather,/this\._weatherTemperaturePointRender\(\)/);
 assert.match(portal,/readGeoPointSnapshot\(source\)/);
@@ -43,6 +43,6 @@ const mock={hidden:false,querySelector(selector){
  return selector==='p'?[{textContent:'34.173°, 3.283°'},{textContent:'temperature: no_authorized_field'}]:[];
 }};
 assert.deepEqual(mod.readGeoPointSnapshot(mock),{
- heading:'GeoPoint Information',lines:['34.173°, 3.283°','temperature: no_authorized_field']});
+ heading:'Geo · Information',lines:['34.173°, 3.283°','temperature: no_authorized_field']});
 mock.hidden=true;assert.equal(mod.readGeoPointSnapshot(mock),null);
 console.log('PASS MA-026 Chevron Back navigation and existing GeoPoint source overlay');

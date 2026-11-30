@@ -6,7 +6,7 @@ const file=readFileSync(new URL('frontend/modules/monitored-areas/location-manag
 const port=readFileSync(new URL('frontend/modules/monitored-areas/location-port.js',root),'utf8');
 const controls=readFileSync(new URL('frontend/modules/ui/controls.js',root),'utf8');
 const api=readFileSync(new URL('custom_components/gewitterradar/monitored_areas/api.py',root),'utf8');
-const manager=await import('data:text/javascript;base64,'+Buffer.from(file).toString('base64'));
+const manager=await import('../frontend/modules/monitored-areas/location-manager.js');
 assert.deepEqual(manager.detailLayoutProfile({width:390,height:844}),{mode:'mobile',width:370,columns:1});
 assert.deepEqual(manager.detailLayoutProfile({width:768,height:1024}),{mode:'tablet',width:736,columns:2});
 assert.deepEqual(manager.detailLayoutProfile({width:1024,height:768}),{mode:'tablet',width:810,columns:2});

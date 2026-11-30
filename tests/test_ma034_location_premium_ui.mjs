@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const path=new URL('../frontend/modules/monitored-areas/location-manager.js',import.meta.url);
 const source=readFileSync(path,'utf8');
-const manager=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const manager=await import('../frontend/modules/monitored-areas/location-manager.js');
 
 // Real, reusable name validator: no silent overlong or blank backend writes.
 const cases=[
@@ -33,7 +33,7 @@ assert.match(source,/const back=backNavigation\(t\.back,closeTopic\)/);
 // full-width replacement page. The parent stays available on Back.
 assert.match(source,/gr-ma-topic-overlay\{position:fixed!important;inset:0!important/);
 assert.match(source,/\.gr-ma-topic-panel\{width:min\(590px,calc\(100vw - 28px\)\)/);
-assert.match(source,/const topicPanel=node\('section','', 'gr-ma-topic-panel'\)/);
+assert.match(source,/const topicPanel=node\('section','', 'gr-ma-topic-panel gr-ma-premium-frame'\)/);
 assert.match(source,/topicPanel\.setAttribute\('aria-modal','true'\)/);
 assert.match(source,/root\.append\(topic\);topicWindow=topic;back\.focus/);
 assert.match(source,/topicWindow\?\.remove\(\);topicWindow=null/);
@@ -67,7 +67,7 @@ assert.match(source,/prefers-reduced-motion:reduce/);
 // mutation, revision, HA admin and profile logic are left in place.
 assert.doesNotMatch(source,/window\.prompt\(/);
 assert.match(source,/const premiumRename=place=>new Promise\(resolve=>/);
-assert.match(source,/className='gr-ma-rename-panel'/);
+assert.match(source,/className='gr-ma-rename-panel gr-ma-premium-frame'/);
 assert.match(source,/input\.maxLength=120/);
 assert.match(source,/form\.addEventListener\('submit',async event=>/);
 assert.match(source,/const check=validateLocationRename\(input\.value,current\)/);

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41441','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41442','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -100,27 +100,36 @@ const server=http.createServer((req,res)=>{
   assert.equal(await checkbox.isChecked(),true);assert.equal(await checkbox.evaluate(el=>el.getRootNode().activeElement===el),true);
   await panel.getByRole('button',{name:'Auswahl aufheben',exact:true}).click();
   const rows=panel.locator('.gr-ma-row');await rows.filter({hasText:'Berlin'}).locator('.gr-ma-place-name').click();
+  const rowCopy=rows.filter({hasText:'Berlin'}).locator('.gr-ma-row-copy');
   const detail=manager.locator('.gr-ma-detail');await detail.waitFor();
   assert.equal(await detail.getAttribute('role'),'region');assert.equal(await manager.locator('[role=dialog]').count(),1);
   assert.equal(await detail.locator('.gr-ma-detail-x').isVisible(),false);
-  await detail.getByRole('button',{name:'Koordinaten kopieren',exact:true}).click();
+  await rowCopy.click();
   assert.equal(await page.evaluate(()=>f.clipboard),'52.000000, 10.000000');
-  assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
+  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/kopiert/);
   await page.evaluate(()=>{
    f.execCommand=document.execCommand.bind(document);
    navigator.clipboard.writeText=async()=>{throw Error('clipboard denied');};
    document.execCommand=()=>false;
   });
-  await detail.getByRole('button',{name:'Koordinaten kopieren',exact:true}).click();
-  assert.equal(await detail.locator('.gr-ma-coordinate-feedback').getAttribute('data-error'),'true');
+  await rowCopy.click();
+  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/Kopieren nicht verfügbar/);
   await page.evaluate(()=>{
    document.execCommand=f.execCommand;
    document.addEventListener('copy',()=>{f.fallbackValue=document.activeElement?.shadowRoot?.activeElement?.value||document.activeElement?.value;},{once:true});
   });
-  await detail.getByRole('button',{name:'Koordinaten kopieren',exact:true}).click();
-  assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
+  await rowCopy.click();
+  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/kopiert/);
   assert.equal(await page.evaluate(()=>f.fallbackValue),'52.000000, 10.000000');
   // Both modes consume the same location and persist through the provided Vault port.
+  assert.equal(await detail.locator('.gr-ma-detail-intro').count(),0,'no duplicate coordinates/status boxes');
+  assert.match(await detail.locator('.gr-ma-hero-status').innerText(),/Aktiv/);if(viewport.width<700)assert.equal(await detail.locator('.gr-ma-head-status').isVisible(),true,'mobile keeps the selected state visible');
+  if(viewport.width>=1024){
+   const geometry=await rows.filter({hasText:'Berlin'}).evaluate(row=>{const name=row.querySelector('.gr-ma-place-name').getBoundingClientRect(),coords=row.querySelector('.gr-ma-row-coordinates').getBoundingClientRect();return {row:row.getBoundingClientRect().height,delta:Math.abs((name.top+name.bottom)/2-(coords.top+coords.bottom)/2)};});
+   assert.ok(geometry.row<=60&&geometry.delta<3,'compact one-line row '+JSON.stringify(geometry));
+   assert.ok(await detail.locator('.gr-ma-hero').evaluate(n=>n.getBoundingClientRect().height>=144),'larger existing hero');
+  }
+  const frame=await panel.evaluate(n=>{const s=getComputedStyle(n,'::before');return {material:s.backgroundImage,padding:s.paddingTop,pointer:s.pointerEvents};});assert.match(frame.material,/#|rgb/);assert.equal(frame.padding,'1.6px');assert.equal(frame.pointer,'none');
   await detail.locator('.gr-ma-detail-view-toggle').click();assert.equal(await detail.getAttribute('data-ma-view'),'detailed');
   assert.equal(await page.evaluate(()=>f.view),'detailed');
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-detailed.png')});
@@ -152,12 +161,12 @@ const server=http.createServer((req,res)=>{
   await journal.click();await page.evaluate(()=>{f.owner._settingsVault.profile.id='profile-b';f.resolveJournal([]);});
   await topic.waitFor({state:'detached'});await page.evaluate(()=>{f.owner._settingsVault.profile.id='profile-a';f.delayJournal=false;});
   // GeoPoint stays above details, traps Tab, restores focus and preserves missing values.
-  await detail.getByRole('button',{name:'GeoPoint',exact:true}).click();
+  await detail.getByRole('button',{name:'Geo · Information',exact:true}).click();
   const geo=page.locator('#gr-ma-geopoint-window');await geo.waitFor();
   await roundClose(geo.locator('.close-premium img'));
   assert.match(await geo.innerText(),/keine freigegebenen Daten/);
   await page.keyboard.press('Tab');assert.equal(await geo.locator('.close-premium').evaluate(el=>el.getRootNode().activeElement===el),true);
-  await page.keyboard.press('Escape');assert.equal(await detail.getByRole('button',{name:'GeoPoint',exact:true}).evaluate(el=>el.getRootNode().activeElement===el),true);
+  await page.keyboard.press('Escape');assert.equal(await detail.getByRole('button',{name:'Geo · Information',exact:true}).evaluate(el=>el.getRootNode().activeElement===el),true);
   // Rename failure leaves name and dialog intact, retries only after explicit submit.
   await detail.getByRole('button',{name:'Standort · Koordinaten & Hauptkarte',exact:true}).click();
   await topic.getByRole('button',{name:'Umbenennen',exact:true}).click();
@@ -194,6 +203,7 @@ const server=http.createServer((req,res)=>{
   await manager.waitFor();assert.equal(await filter.inputValue(),'Nullinsel');await filter.fill('');
   await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Archivieren:/}).click();
   await page.waitForFunction(()=>f.removed.length===1);
+  assert.match(await detail.locator('.gr-ma-hero-status').innerText(),/Inaktiv/,'archive status comes from the model');
   await panel.locator('.gr-ma-accordion').last().locator(':scope > summary').click();
   await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Wiederherstellen:/}).click();
   await page.waitForFunction(()=>f.removed.length===0);
@@ -294,7 +304,7 @@ const server=http.createServer((req,res)=>{
     listShareTargets:async id=>id?[{id:id==='alice'?'profile-a':'profile-b',name:id==='alice'?'Privat':'Familie'}]:[{id:'alice',name:'Chris'},{id:'bob',name:'Alex'}],
     listProfileAccess:async(user,profile)=>({places:f.profileRows.map(p=>({...p,linked_to_profile:f.grants.get(profile).has(p.uid),can_grant:true})),cutover_verified:true,next_cursor:null}),
     listAdminPlaces:async()=>({places:[],cutover_verified:true,next_cursor:null}),
-    adminGrant:async(id,user,profile,revision)=>{f.profileCalls.push({id,user,profile,revision});f.grants.get(profile).add(id);},
+    adminGrant:async(id,user,profile,revision)=>{f.profileCalls.push({id,user,profile,revision});if(f.delayGrant)await new Promise(resolve=>f.resolveGrant=resolve);f.grants.get(profile).add(id);},
     copyProfile:async(data,commit)=>{f.profileCalls.push({copy:data,commit});return commit?{added:1,removed:0}:{nonce:'preview',add:[{name:'Zuhause'}],remove:[],blocked:[]};},refresh:async()=>{}
    });
   });
@@ -307,7 +317,11 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.evaluate(()=>f.profileCalls.length),0,'cancelled confirmation writes nothing');
   await profiles.getByRole('button',{name:'Standortfreigaben übernehmen',exact:true}).click();
   const confirmation=page.getByRole('dialog',{name:'Standortfreigaben bestätigen',exact:true});await confirmation.waitFor();
+  await page.evaluate(()=>{f.delayGrant=true;});
   await confirmation.getByRole('button',{name:'Freigaben ergänzen',exact:true}).click();
+  await page.waitForFunction(()=>typeof f.resolveGrant==='function');
+  assert.equal(await profiles.getByRole('button',{name:'Zurück',exact:true}).isDisabled(),true,'Back respects the existing pending-write lock');
+  await page.evaluate(()=>{f.delayGrant=false;f.resolveGrant();});
   await page.waitForFunction(()=>f.profileCalls.some(c=>c.profile==='profile-b'));
   await page.waitForFunction(()=>document.getElementById('host').shadowRoot.querySelector('.gr-ma022-place input').disabled);
   await profiles.getByRole('button',{name:'Berechtigungen kopieren',exact:true}).click();
@@ -318,7 +332,9 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>f.profileCalls.some(c=>c.commit));
   await profiles.getByRole('button',{name:'Freigaben',exact:true}).click();assert.equal(await subject.inputValue(),'1');
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-workspace.png')});
-  await page.keyboard.press('Escape');await profiles.waitFor({state:'detached'});
+  const profilePickerShell=subject.locator('..');assert.equal(await profilePickerShell.locator('.release-history-future-chevron').count(),1);
+  await profiles.getByRole('button',{name:'Zurück',exact:true}).click();await profiles.waitFor({state:'detached'});
+  assert.equal(await manager.isVisible(),true,'profile Chevron returns straight to Level 0');
   await filter.fill('gibt es nicht');assert.equal(await panel.locator('.gr-ma-row').count(),0);
   assert.match(await panel.innerText(),/Keine passenden Standorte/);
   await filter.fill('179');assert.equal(await panel.locator('.gr-ma-row').count(),1);
@@ -335,7 +351,7 @@ const server=http.createServer((req,res)=>{
   await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
   assert.equal(await atlas.locator('svg').getAttribute('viewBox'),camera.join(' '),'camera survives close/reopen');
   assert.match(await atlas.locator('.details').innerText(),/Datumsgrenze West/);
-  await atlas.getByRole('button',{name:'GeoPoint',exact:true}).click();
+  await atlas.getByRole('button',{name:'Geo · Information',exact:true}).click();
   assert.equal(await atlas.count(),0,'related function replaces the one Level-1 window');
   await page.locator('#gr-ma-geopoint-window').getByRole('button',{name:'Schließen',exact:true}).click();
   await panel.locator('.gr-ma-close').click();
@@ -364,6 +380,6 @@ const server=http.createServer((req,res)=>{
   evidence.push({viewport,status:'PASS',pageErrors:errors});await context.close();
  }
  fs.writeFileSync(path.join(output,'results.json'),JSON.stringify(evidence,null,2));
- console.log('PASS MA-036..041 Chromium two-level workspace: '+evidence.length+' viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
+ console.log('PASS MA-036..042 Chromium two-level workspace: '+evidence.length+' viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault');
  }finally{await browser?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,3 +1,4 @@
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41442r1';
 import {WORLD_PATHS} from './world-atlas.js?v=41441r1';
 /** Local Natural Earth atlas, read-only location projection. No map-provider traffic. */
 export const VIEWPORT_BOX=Object.freeze({width:1000,height:480});
@@ -37,14 +38,14 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const t=german?{
     title:'Standort-Sichtfenster',subtitle:'Weltkarte · Natural Earth · offline verfügbar',
     back:'Zurück',active:'Aktiv',archived:'Archiviert',all:'Alle',filter:'Standort suchen',close:'Schließen',
-    map:'Auf Hauptkarte',inspector:'GeoPoint',details:'Details',locations:'Standorte',
+    map:'Auf Hauptkarte',inspector:'Geo · Information',details:'Details',locations:'Standorte',
     doubles:'Mehrere Einträge an gleichen Koordinaten',empty:'Keine passenden Standorte',
     unselected:'Standort auswählen',origin:'Herkunft',coords:'Koordinaten',noMap:'Standortkarte nicht verfügbar',
     noGeo:'GeoPoint nicht verfügbar',readOnly:'Nur Übersicht – keine Standort- oder Tracker-Änderung'
   }:{
     title:'Location overview',subtitle:'World atlas · Natural Earth · offline available',
     back:'Back',active:'Active',archived:'Archived',all:'All',filter:'Search locations',close:'Close',
-    map:'Show on main map',inspector:'GeoPoint',details:'Details',locations:'Locations',
+    map:'Show on main map',inspector:'Geo · Information',details:'Details',locations:'Locations',
     doubles:'Multiple records at the same coordinates',empty:'No matching locations',
     unselected:'Select a location',origin:'Origin',coords:'Coordinates',noMap:'Map unavailable',
     noGeo:'GeoPoint unavailable',readOnly:'Read-only overview – no location or tracker edits'
@@ -84,7 +85,8 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
 /* GR-038 CLOSE END */
 `;
   style.textContent+=`@media(max-height:500px){#gr-ma-location-overview .panel{padding:8px;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px)}#gr-ma-location-overview header small{display:none}#gr-ma-location-overview header strong{font-size:18px}#gr-ma-location-overview .ma-back{min-height:30px;padding:3px}#gr-ma-location-overview .toolbar{flex-wrap:nowrap;overflow:auto;padding:5px 0;flex-shrink:0}#gr-ma-location-overview .toolbar>*{flex:0 0 auto;white-space:nowrap}#gr-ma-location-overview .toolbar input{width:135px;min-width:110px}#gr-ma-location-overview .plot{min-height:0}#gr-ma-location-overview .main{grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:minmax(0,1fr)}#gr-ma-location-overview .details{padding:6px;font-size:11px}#gr-ma-location-overview .details p{margin:3px 0}#gr-ma-location-overview .details strong{font-size:15px}#gr-ma-location-overview .actions{flex-wrap:nowrap;overflow:auto}#gr-ma-location-overview .actions button{white-space:nowrap}#gr-ma-location-overview .foot{font-size:10px;white-space:nowrap;overflow:hidden;margin:3px 0}}` ;
-  const panel=node('section');panel.className='panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
+  style.textContent+=MA_PREMIUM_FRAME_STYLES;
+  const panel=node('section');panel.className='panel gr-ma-premium-frame';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{overviewViewCache.set(owner,{identity,filter:filter.value,scope:scope.value,camera:{...camera},current,scroll:results.scrollTop});root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
   const header=node('header'),heading=node('div'),exit=button('',close);

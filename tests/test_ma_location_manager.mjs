@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url);
 const file=readFileSync(new URL('frontend/modules/monitored-areas/location-manager.js',root),'utf8');
 const mirror=readFileSync(new URL('custom_components/gewitterradar/frontend/modules/monitored-areas/location-manager.js',root),'utf8');
 assert.equal(file,mirror,'installed source mirror must be identical');
-const module=await import('data:text/javascript;base64,'+Buffer.from(file).toString('base64'));
+const module=await import('../frontend/modules/monitored-areas/location-manager.js');
 const place={uid:'a',name:'Havanna',latitude:23.1136,longitude:-82.3666,revision:1};
 const archived={...place,uid:'b',name:'Kiel'};
 let result=module.planLocations({enabled:false,mode:'db_active',places:[place],removed:[archived]});
@@ -25,7 +25,7 @@ for(const term of ['refresh','rename','archive','restore','focus']){
  assert.match(file,new RegExp('\\b'+term+'\\b'));
 }
 const controls=readFileSync(new URL('frontend/modules/ui/controls.js',root),'utf8');
-assert.match(controls,/import \{openLocationManager\} from '\.\.\/monitored-areas\/location-manager\.js\?v=41441r1'/);
+assert.match(controls,/import \{openLocationManager\} from '\.\.\/monitored-areas\/location-manager\.js\?v=41442r1'/);
 assert.match(controls,/gr-ma-manage-action/);
 assert.match(controls,/this\._config\?\.monitored_areas_enabled === true/);
 assert.match(controls,/port\?\.mode !== 'db_active'/);

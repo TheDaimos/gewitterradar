@@ -1,5 +1,5 @@
-import {premiumDialog} from './premium-dialog.js?v=41441r1';
-import {openProfileCopy} from './profile-copy.js?v=41441r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons} from './premium-dialog.js?v=41442r1';
+import {openProfileCopy} from './profile-copy.js?v=41442r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -91,13 +91,15 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const previousView=profileViewCache.get(owner);const savedView=previousView?.identity===openedIdentity?previousView:null;
  const returnFocus=owner.shadow.activeElement;
  const overlay=el("div",null,"gr-ma022-overlay");overlay.id="gr-ma022-overlay";
- const panel=el("section",null,"gr-ma022-panel");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",t.title);
+ const panel=el("section",null,"gr-ma022-panel gr-ma-premium-frame");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label",t.title);
  const head=el("header",null,"gr-ma022-head"),headCopy=el("div");
  headCopy.append(el("strong",t.title),el("small",t.subtitle));
  const exit=button("",()=>closeOverlay());exit.className="gr-ma022-close";exit.setAttribute("aria-label",t.close);
  const img=el("img");img.alt="";img.draggable=false;
  img.src=new URL("../../assets/gewitterradar-close-round-gold-hires.png",import.meta.url).href;
  exit.append(img);head.append(headCopy,exit);
+ const back=button(t===LANG.de?'Zurück':'Back',()=>{if(!busy)closeOverlay();});back.className='gr-ma042-profile-back';
+ const backChevron=el('span');backChevron.className='release-history-future-chevron';backChevron.setAttribute('aria-hidden','true');back.prepend(backChevron);head.append(back);
  const scroll=el("div",null,"gr-ma022-scroll");
  scroll.append(el("p",mode==="db_active"?t.note:t.pending,"gr-ma022-hint"));
  const tabs=el('nav',null,'gr-ma041-tabs'),copyPane=el('section'),advancedPane=el('section');copyPane.hidden=advancedPane.hidden=true;
@@ -325,13 +327,16 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  .gr-ma022-panel{width:min(1050px,calc(100vw - 28px))!important;height:min(760px,calc(100dvh - 28px));max-height:calc(100dvh - 28px)!important;background:linear-gradient(150deg,#102533,#07131d)!important;font:13px/1.45 system-ui!important}.gr-ma022-head{padding:14px 18px!important}.gr-ma022-head strong{font:750 20px system-ui!important;color:#eff6fc!important}.gr-ma022-head small{display:none}.gr-ma022-scroll{display:flex;flex-direction:column;padding:12px 16px!important;overflow:hidden!important;min-height:0;flex:1}.gr-ma022-scroll>p:first-child{display:none}.gr-ma041-tabs{display:flex;flex-wrap:wrap;gap:7px;flex-shrink:0;margin-bottom:12px}.gr-ma022-panel button:not(.gr-ma022-close):not(.gr-ma-topic-close){background:#112c3e!important;border:1px solid #466679!important;border-radius:9px!important;box-shadow:none!important;min-height:40px!important;padding:7px 12px!important;font:13px system-ui!important;color:#dfedf7!important}.gr-ma022-panel button[aria-pressed=true]{background:#164769!important;border-color:#32aaf4!important}.gr-ma022-grid{grid-template-columns:minmax(220px,.8fr) minmax(300px,1.2fr)!important;gap:14px!important;min-height:0;flex:1;overflow:hidden}.gr-ma022-grid>section,.gr-ma022-grid>div{min-height:0}.gr-ma022-grid>section{display:flex;flex-direction:column}.gr-ma022-place-list{min-height:0;max-height:none!important;flex:1;overflow:auto}.gr-ma022-card{background:#0b1e2b!important;border:1px solid #38536388!important;border-radius:12px!important}.gr-ma022-card h3{font:700 15px system-ui!important;background:#122b3a!important;color:#dcecf6!important;padding:12px!important}.gr-ma022-place{background:transparent!important;border-bottom:1px solid #2d4655!important;padding:10px!important}.gr-ma022-panel :is(input[type=search],input[type=text],select){background:#081a26!important;color:#dfedf7!important;border:1px solid #45677b!important;border-radius:9px;min-height:40px}.gr-ma022-foot{flex-shrink:0;padding:10px 16px!important;background:#091b28!important}.gr-ma022-panel [hidden]{display:none!important}.gr-ma022-scroll>section:not([hidden]){overflow:auto;min-height:0}.gr-ma022-scroll>section.gr-ma039-panel{border:0!important;box-shadow:none!important}.gr-ma022-panel .gr-ma039-body{padding:8px 4px}.gr-ma022-panel .gr-ma039-panel footer{padding:10px 4px}.gr-ma022-panel label select{width:100%;box-sizing:border-box}.gr-ma022-panel .gr-ma039-body label{display:block;margin:10px 0}.gr-ma022-panel .gr-ma039-body label small{display:block;color:#a7bdcd}.gr-ma022-panel .gr-ma039-body select{display:block;width:100%;margin-top:7px}.gr-ma022-panel .gr-ma039-panel footer{display:flex;gap:8px;flex-wrap:wrap}.gr-ma022-panel input[type=checkbox]{accent-color:#56b6ef}.gr-ma022-card>p{padding:0 12px}.gr-ma022-card>label{display:block;padding:8px 12px}
  @media(max-width:650px){.gr-ma022-grid{grid-template-columns:1fr!important;grid-template-rows:auto minmax(180px,1fr)}.gr-ma022-grid>div .gr-ma022-card>p{display:none}.gr-ma022-grid>div .gr-ma022-card h3{display:none}.gr-ma022-grid>div .gr-ma022-card{padding:0}.gr-ma022-scroll{padding:8px!important}.gr-ma022-panel{width:calc(100vw - 12px)!important;height:calc(100dvh - 12px)!important;max-height:calc(100dvh - 12px)!important}.gr-ma041-tabs{gap:4px}}
  @media(max-height:500px){.gr-ma022-grid{display:block;overflow:auto}.gr-ma022-grid>.gr-ma022-card{margin-top:8px}.gr-ma022-grid .gr-ma022-place-list{flex:none;overflow:visible}.gr-ma022-head{padding:6px 12px!important}.gr-ma022-scroll{padding:6px 10px!important}.gr-ma041-tabs{margin-bottom:5px}.gr-ma022-foot{padding:6px 10px!important}.gr-ma022-status{max-height:42px}}
- `;overlay.append(redesign);
+ `+MA_PREMIUM_FRAME_STYLES+MA_PROFILE_CHEVRON_STYLES+`
+.gr-ma022-head{display:grid!important;grid-template-columns:minmax(0,1fr) 44px;gap:3px 12px!important;padding:10px 18px 5px!important}.gr-ma022-panel .gr-ma022-head>button.gr-ma042-profile-back{grid-column:1/-1;justify-self:start;display:flex;align-items:center;gap:11px;min-height:34px!important;padding:3px 4px!important;background:transparent!important;border:0!important;box-shadow:none!important;font-weight:700!important;color:#eed08a!important}.gr-ma022-panel .gr-ma042-profile-back:disabled{opacity:.42;cursor:default}.gr-ma022-head .gr-ma042-profile-back>.release-history-future-chevron{transform:rotate(135deg);width:10px;height:10px;margin:0}
+`;overlay.append(redesign);
+ const disposeChevrons=observePremiumChevrons(panel);
  const fullscreen=owner.shadow.getElementById("map-fullscreen-dialog");
  (fullscreen?.open?fullscreen:owner.shadow).append(overlay);
  const selectedPlace=()=>{if(!permitted()||picked.size!==1)throw Error(t.one);
   const x=places.find(p=>p.uid===[...picked][0]);if(!x)throw Error(t.one);return x};
  const setBusy=value=>{
-  busy=value;for(const control of [subjectSelect,filter,shareTab,copyTab,advancedTab,exit])control.disabled=value;
+  busy=value;for(const control of [subjectSelect,filter,shareTab,copyTab,advancedTab,exit,back])control.disabled=value;
   for(const x of [all,clear,linksBtn,prefBtn])x.disabled=value||mode!=="db_active";
   for(const x of [ownBtn,user,profile,ownSelect,directoryUser,directoryProfile])
     x.disabled=value||!permitted();
@@ -456,7 +461,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const onVaultChange=()=>{if(!verifyContext())closeOverlay()};
  function closeOverlay(){
   const subject=subjects[Number(subjectSelect.value)];profileViewCache.set(owner,{identity:openedIdentity,query:filter.value,subject:subject?subject.user+'|'+subject.profile:null,mode:currentMode,scroll:list.scrollTop});
-  clearTimeout(searchTimer);owner._settingsVault?.removeEventListener?.("change",onVaultChange);
+  disposeChevrons();clearTimeout(searchTimer);owner._settingsVault?.removeEventListener?.("change",onVaultChange);
   overlay.remove();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
  }
  overlay.__dispose=closeOverlay;

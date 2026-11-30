@@ -8,7 +8,7 @@ const controls=file('frontend/modules/ui/controls.js');
 const skeleton=file('frontend/modules/ui/skeleton.js');
 const port=file('frontend/modules/monitored-areas/location-port.js');
 const schema=file('custom_components/gewitterradar/vault_schema.py');
-const mod=await import('data:text/javascript;base64,'+Buffer.from(manager).toString('base64'));
+const mod=await import('../frontend/modules/monitored-areas/location-manager.js');
 assert.equal(mod.normalizeDetailView('clean'),'clean');
 assert.equal(mod.normalizeDetailView('detailed'),'detailed');
 assert.equal(mod.normalizeDetailView('garbage'),'clean');

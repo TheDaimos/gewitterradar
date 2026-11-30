@@ -5,7 +5,7 @@ const root=new URL('../',import.meta.url);
 const file=readFileSync(new URL('frontend/modules/monitored-areas/location-manager.js',root),'utf8');
 const mirror=readFileSync(new URL('custom_components/gewitterradar/frontend/modules/monitored-areas/location-manager.js',root),'utf8');
 assert.equal(file,mirror,'installed source mirror drift');
-const detail=await import('data:text/javascript;base64,'+Buffer.from(file).toString('base64'));
+const detail=await import('../frontend/modules/monitored-areas/location-manager.js');
 const place={uid:'havana',name:'Havanna',latitude:23.1136,longitude:-82.3666,revision:7,provider:'monitored_areas_sqlite'};
 const model=detail.detailLocation(place);
 assert.deepEqual(model,{name:'Havanna',latitude:23.1136,longitude:-82.3666,archived:false,revision:7,origin:'monitored_areas_sqlite'});

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../frontend/modules/monitored-areas/location-manager.js',import.meta.url),'utf8');
 // DOM-only code stays inert when loaded; ensure a real export can be imported.
-const module=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const module=await import('../frontend/modules/monitored-areas/location-manager.js');
 const a={uid:'a',name:'Zürich',latitude:47,longitude:8,revision:1};
 const b={uid:'b',name:'Berlin',latitude:52,longitude:13,revision:2};
 const c={uid:'c',name:'Hamburg',latitude:53,longitude:10,revision:1};

@@ -106,8 +106,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA041-Chromium-evidence-${{ github.sha }}
-          path: .task41441/browser/
+          name: MA042-Chromium-evidence-${{ github.sha }}
+          path: .task41442/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -271,14 +271,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.41"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.42"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41441" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41441" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41442" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41442" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.41-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41441/
+          name: GR-V4.14.42-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41442/
           if-no-files-found: error
           retention-days: 30

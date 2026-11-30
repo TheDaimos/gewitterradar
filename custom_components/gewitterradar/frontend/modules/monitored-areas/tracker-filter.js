@@ -1,4 +1,4 @@
-import {element as el,premiumDialog} from './premium-dialog.js?v=41441r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41442r1';
 export const FILTER_KEY='gewitterradar:tracker-filter:v1';
 export const FILTER_CATEGORIES=Object.freeze([
  ['blitzortung','Blitzortung','In Blitzortung.org eingerichtete Locations und ihre Standortreferenzen.'],
