@@ -1,0 +1,25 @@
+{
+  "sourceCommit": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+  "buildEvidenceCommit": "82512506e25db32efb274c4a5a93cf4668293664",
+  "integrationTree": "4af383b3f43d0cfd5a6837deba0c3bed15bbef9a",
+  "version": "4.14.40",
+  "integrationVersion": "0.25.226",
+  "runtimeRevision": "41440r1",
+  "packageArtifact": {
+    "id": 15359924676,
+    "sizeBytes": 121094061,
+    "digest": "sha256:3e7e3ce2c44cf3b068a0b6c30e560b327034b6855f22989090750150ed2cd508",
+    "downloadSucceeded": true
+  },
+  "browserArtifact": 15360407007,
+  "nativeTestsPassed": 17,
+  "generalTestsPassed": 129,
+  "generalSubtestsPassed": 21,
+  "remoteVersionBlob": "6066a59741ee62ef53574d5440ba62757f160819",
+  "remoteSetupBlob": "4f762e136bda1eacb22ca4f576c4fbbcff1bbb41",
+  "realVM109Installation": "not_performed",
+  "physicalDeviceAcceptance": "not_performed",
+  "liveBlitzortungCreation": "not_performed",
+  "productionChanged": false,
+  "allTriggeredWorkflowsSucceeded": 13
+}

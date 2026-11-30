@@ -24,4 +24,19 @@ Primärquelle: [Blitzortung Config-/Optionsflow](https://github.com/mrk-its/home
 
 Lokale MA-JavaScript-Suiten, echte SQLite-Verträge, native Funktionsverträge, Spiegel-/Modulidentität sowie echter Chromium mit synthetischen HA-/Vault-Antworten werden geprüft. Der zusätzliche MA-040-Hashvertrag begrenzt die ausdrücklich autorisierten Änderungen gegenüber 4.14.39; der frühere MA-039-Vertrag bleibt unverändert erhalten. Keine neue ungetestete HEAD-Referenz.
 
-Reale VM109-/Android-/iPad-Abnahme und das Durchlaufen einer tatsächlichen fremden Blitzortung-Konfiguration bleiben Betreiberprüfungen. Kein PROD-/FINAL-Eingriff. Native HA-CI, vollständige DEV-Pakete, Commit- und Downloadnachweise werden im Abschluss ergänzt.
+Reale VM109-/Android-/iPad-Abnahme und das Durchlaufen einer tatsächlichen fremden Blitzortung-Konfiguration bleiben Betreiberprüfungen. Kein PROD-/FINAL-Eingriff. Native HA-CI, vollständige DEV-Pakete, Commit- und Downloadnachweise sind unten dokumentiert.
+
+
+## DEV-Auslieferung
+
+Neue Identität: **GR 4.14.40 DEV / HA 0.25.226**, Runtime `41440r1`, Modulset `E414-40A1`. Implementierungs-/Paketcommit `5be1a6388479c5656ef9ac768c94f90eccbb5c2d`; automatischer Dokumentations-Buildnachweis `82512506e25db32efb274c4a5a93cf4668293664`. Installierbarer Integrationsteilbaum `4af383b3f43d0cfd5a6837deba0c3bed15bbef9a`.
+
+Lokal: 40/40 MA-JavaScript-Aufrufe, elf MA-039-SQLite-/Discoverytests, neun MA-033- und 13 MA-035-Funktionsvertragsprüfungen sowie vier Registrierungsprüfungen bestanden. Vollständiger Build inklusive absichtlicher Negativproben, Modul-/Spiegelidentität und echter Chromium an vier Viewports bestanden. Browser verwendet synthetische HA-/Vault-Antworten; Kartenkacheln werden für reproduzierbare Tests absichtlich blockiert. [Browserergebnisse](evidence/gr-ma040/results.json), [kompakte Funktionen](evidence/gr-ma040/1024x768-detailed.png), [Überwachung](evidence/gr-ma040/1024x768-monitoring.png), [Einrichtung mobil](evidence/gr-ma040/390x844-blitzortung-setup.png).
+
+Native HA-CI: 17 Tests bestanden, einschließlich des neuen Admin-WS-Installationschecks für vorhanden/fehlend/Fehler/fehlende Rechte. Allgemeine Integration: 129 Tests plus 21 Untertests bestanden. [DEV-Build](https://github.com/TheDaimos/gewitterradar/actions/runs/46385464939), [SQLite/API, Chromium, native HA und Paket-Gate](https://github.com/TheDaimos/gewitterradar/actions/runs/46385464967), [allgemeine Integration/HACS/hassfest](https://github.com/TheDaimos/gewitterradar/actions/runs/46385464898). Auch die [gemeinsame Frontend-CI einschließlich beider Auslieferungsbrowser](https://github.com/TheDaimos/gewitterradar/actions/runs/46385465322) ist erfolgreich abgeschlossen.
+
+Das [vollständige DEV-Artefakt](https://github.com/TheDaimos/gewitterradar/actions/runs/46385464967/artifacts/15359924676), 121.094.061 Byte, wurde tatsächlich erfolgreich heruntergeladen. [Paketmetadaten](evidence/gr-ma040/deployment.json), [Prüfsummen](evidence/gr-ma040/SHA256SUMS-packages.txt), [CI-/Readback-Nachweis](evidence/gr-ma040/ci-verification.json). Beide lokalen ZIPs wurden aus dem unveränderlichen Commit gebaut und gegen den Git-Bestand geprüft.
+
+DRA: vollständige Version auf dem bestehenden Repository-Contents-Kanal `feature/v4.14-monitored-areas` verfügbar. Version und neuer Einrichtungsassistent remote gelesen; Git-Blobs stimmen mit lokal überein. Keine DRA-Konfigurationsänderung und keine behauptete Installation auf VM109.
+
+Alle 13 gestarteten Workflows auf dem Implementierungscommit sind erfolgreich: [vollständige Workflowliste](evidence/gr-ma040/workflow-results.json). Der Dokumentationsabschluss verändert keine installierbaren Dateien.

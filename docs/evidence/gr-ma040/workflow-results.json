@@ -1,0 +1,93 @@
+[
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385464929,
+    "name": "Diagnostic contract",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465208,
+    "name": "MA-025 Blitzortung read-only inventory",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465245,
+    "name": "MA-023 read-only tracker name contracts",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465014,
+    "name": "MA frontend module registration DEV",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465017,
+    "name": "MA-004 targeted frontend contract",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385464875,
+    "name": "Hi-Res asset retention",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465024,
+    "name": "MA-020 journal schema contracts",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465021,
+    "name": "MA-015 authenticated API and native Vault ownership",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385464898,
+    "name": "Validate Gewitterradar integration",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385464939,
+    "name": "Build V4.14.40 MA opt-in and migration DEV mirrors",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465188,
+    "name": "MA-GATE-P02 T2 authorized API and SQLite integration",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385464967,
+    "name": "MA V9 consolidated regression gate",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "5be1a6388479c5656ef9ac768c94f90eccbb5c2d",
+    "id": 46385465322,
+    "name": "Validate shared Gewitterradar frontend",
+    "status": "completed"
+  }
+]
