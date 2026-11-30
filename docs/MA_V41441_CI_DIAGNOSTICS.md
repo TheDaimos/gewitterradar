@@ -9,31 +9,31 @@ TAP version 13
 # Subtest: default OFF / invalid flags: no runtime start, no owner writes or listeners
 ok 1 - default OFF / invalid flags: no runtime start, no owner writes or listeners
   ---
-  duration_ms: 7.054884
+  duration_ms: 6.729754
   type: 'test'
   ...
 # Subtest: ON: one runtime start, idempotent teardown and restart
 ok 2 - ON: one runtime start, idempotent teardown and restart
   ---
-  duration_ms: 5.615595
+  duration_ms: 6.119539
   type: 'test'
   ...
 # Subtest: disconnect and OFF terminate active runtime, no restart
 ok 3 - disconnect and OFF terminate active runtime, no restart
   ---
-  duration_ms: 0.732674
+  duration_ms: 0.857993
   type: 'test'
   ...
 # Subtest: optional initialization and teardown failures remain isolated
 ok 4 - optional initialization and teardown failures remain isolated
   ---
-  duration_ms: 0.661857
+  duration_ms: 1.715896
   type: 'test'
   ...
 # Subtest: regular optional registration and exact inventory/mirror hashes
 ok 5 - regular optional registration and exact inventory/mirror hashes
   ---
-  duration_ms: 9.373068
+  duration_ms: 12.414839
   type: 'test'
   ...
 1..5
@@ -44,7 +44,7 @@ ok 5 - regular optional registration and exact inventory/mirror hashes
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 77.570261
+# duration_ms 80.755339
 PASS MA-023 model, mode gate, no implicit migration, UI integration and mirror
 PASS MA-021 Havanna detail read-only geometry, drag and safety
 PASS MA-021 real OSM tiles, clean/detailed view, Vault setting and topic editors
@@ -71,19 +71,67 @@ PASS MA-040 setup states, no error-as-missing, original close variants and no de
 PASS MA-041 one workspace, unchanged worldwide search, local atlas and slot-specific close asset
 ........
 ----------------------------------------------------------------------
-Ran 8 tests in 0.435s
+Ran 8 tests in 0.523s
 
 OK
 Checking viewport 1440 1000
 Checking viewport 1280 800
 Checking viewport 1024 768
-AssertionError [ERR_ASSERTION]: core functions fit without scrolling: {"height":391,"content":394,"items":[["gr-ma-hero",74],["gr-ma-detail-intro",82.875],["gr-ma-context-monitor",16.1875],["gr-ma-detail-shortcuts",38],["gr-ma-functions",121],["gr-ma-detail-tech",0],["gr-ma-detail-message",0]]}
-    at /home/runner/work/gewitterradar/gewitterradar/scripts/test-ma-036-browser.cjs:128:230 {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
+Checking viewport 390 844
+locator.click: Timeout 12000ms exceeded.
+Call log:
+  - waiting for locator('#gr-ma-location-overview').getByRole('button', { name: 'Details', exact: true })
+    - locator resolved to <button type="button">Details</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is visible, enabled and stable
+      - scrolling into view if needed
+      - done scrolling
+      - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events
+    - retrying click action
+      - waiting 100ms
+    23 × waiting for element to be visible, enabled and stable
+       - element is visible, enabled and stable
+       - scrolling into view if needed
+       - done scrolling
+       - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events
+     - retrying click action
+       - waiting 500ms
+
+    at /home/runner/work/gewitterradar/gewitterradar/scripts/test-ma-036-browser.cjs:182:66 {
+  log: [
+    "  - waiting for locator('#gr-ma-location-overview').getByRole('button', { name: 'Details', exact: true })",
+    '    - locator resolved to <button type="button">Details</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is visible, enabled and stable',
+    '      - scrolling into view if needed',
+    '      - done scrolling',
+    '      - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    23 × waiting for element to be visible, enabled and stable',
+    '       - element is visible, enabled and stable',
+    '       - scrolling into view if needed',
+    '       - done scrolling',
+    '       - <p class="foot">1 Standorte · 0 Mehrere Einträge an gleichen Koor…</p> intercepts pointer events',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
 }
 ~~~
