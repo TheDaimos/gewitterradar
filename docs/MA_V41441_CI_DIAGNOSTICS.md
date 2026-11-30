@@ -9,31 +9,31 @@ TAP version 13
 # Subtest: default OFF / invalid flags: no runtime start, no owner writes or listeners
 ok 1 - default OFF / invalid flags: no runtime start, no owner writes or listeners
   ---
-  duration_ms: 9.2411
+  duration_ms: 7.054884
   type: 'test'
   ...
 # Subtest: ON: one runtime start, idempotent teardown and restart
 ok 2 - ON: one runtime start, idempotent teardown and restart
   ---
-  duration_ms: 6.914868
+  duration_ms: 5.615595
   type: 'test'
   ...
 # Subtest: disconnect and OFF terminate active runtime, no restart
 ok 3 - disconnect and OFF terminate active runtime, no restart
   ---
-  duration_ms: 1.007074
+  duration_ms: 0.732674
   type: 'test'
   ...
 # Subtest: optional initialization and teardown failures remain isolated
 ok 4 - optional initialization and teardown failures remain isolated
   ---
-  duration_ms: 1.899003
+  duration_ms: 0.661857
   type: 'test'
   ...
 # Subtest: regular optional registration and exact inventory/mirror hashes
 ok 5 - regular optional registration and exact inventory/mirror hashes
   ---
-  duration_ms: 11.930753
+  duration_ms: 9.373068
   type: 'test'
   ...
 1..5
@@ -44,7 +44,7 @@ ok 5 - regular optional registration and exact inventory/mirror hashes
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 97.232114
+# duration_ms 77.570261
 PASS MA-023 model, mode gate, no implicit migration, UI integration and mirror
 PASS MA-021 Havanna detail read-only geometry, drag and safety
 PASS MA-021 real OSM tiles, clean/detailed view, Vault setting and topic editors
@@ -68,33 +68,22 @@ PASS MA-037 original 1254px round asset, inventory, every MA close, shared contr
 PASS MA-039 circular contour, no rectangular frame; close states, glyph focus feedback and explicit control scope
 PASS MA-039 default/multi/empty filters, preserved hidden selection, profile persistence and readable duplicates
 PASS MA-040 setup states, no error-as-missing, original close variants and no decorative rings
-fatal: path 'frontend/modules/ui/controls.js' exists on disk, but not in '5be1a6388479c5656ef9ac768c94f90eccbb5c2d'
-node:internal/errors:983
-  const err = new Error(message);
-              ^
+PASS MA-041 one workspace, unchanged worldwide search, local atlas and slot-specific close asset
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.435s
 
-Error: Command failed: git show 5be1a6388479c5656ef9ac768c94f90eccbb5c2d:frontend/modules/ui/controls.js
-fatal: path 'frontend/modules/ui/controls.js' exists on disk, but not in '5be1a6388479c5656ef9ac768c94f90eccbb5c2d'
-
-    at genericNodeError (node:internal/errors:983:15)
-    at wrappedFn (node:internal/errors:537:14)
-    at checkExecSyncError (node:child_process:916:11)
-    at execFileSync (node:child_process:952:15)
-    at file:///home/runner/work/gewitterradar/gewitterradar/tests/test_ma041_workspace.mjs:8:16
-    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
-    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
-  status: 128,
-  signal: null,
-  output: [
-    null,
-    '',
-    "fatal: path 'frontend/modules/ui/controls.js' exists on disk, but not in '5be1a6388479c5656ef9ac768c94f90eccbb5c2d'\n"
-  ],
-  pid: 3146,
-  stdout: '',
-  stderr: "fatal: path 'frontend/modules/ui/controls.js' exists on disk, but not in '5be1a6388479c5656ef9ac768c94f90eccbb5c2d'\n"
+OK
+Checking viewport 1440 1000
+Checking viewport 1280 800
+Checking viewport 1024 768
+AssertionError [ERR_ASSERTION]: core functions fit without scrolling: {"height":391,"content":394,"items":[["gr-ma-hero",74],["gr-ma-detail-intro",82.875],["gr-ma-context-monitor",16.1875],["gr-ma-detail-shortcuts",38],["gr-ma-functions",121],["gr-ma-detail-tech",0],["gr-ma-detail-message",0]]}
+    at /home/runner/work/gewitterradar/gewitterradar/scripts/test-ma-036-browser.cjs:128:230 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
 }
-
-Node.js v22.23.5
 ~~~
