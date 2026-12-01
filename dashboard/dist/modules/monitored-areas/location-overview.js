@@ -164,7 +164,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
     if(!root.isConnected||!verifyContext())return;
     if(group!==undefined){const items=hitGroups[Number(group)];if(!items)return;groupPicker.replaceChildren(node('strong',(german?'Standorte an diesem Punkt':'Locations at this point')+' · '+items.length));
       const dismiss=button(german?'Auswahl schließen':'Close selection',()=>{groupPicker.hidden=true;svg.focus({preventScroll:true});});groupPicker.append(dismiss);
-      for(const p of items){const b=button((p.name||p.summary||'Standort')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));b.dataset.locationId=p.uid;groupPicker.append(b);}groupPicker.hidden=false;groupPicker.querySelector('button')?.focus({preventScroll:true});return;}
+      for(const [index,p] of [...items].sort((a,b)=>a.uid.localeCompare(b.uid)).entries()){const b=button((index+1)+'. '+(p.name||p.summary||'Standort')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));b.dataset.locationId=p.uid;groupPicker.append(b);}groupPicker.hidden=false;groupPicker.querySelector('button')?.focus({preventScroll:true});return;}
     const place=clean.find(p=>p.uid===id);if(!place)return;current=id;groupPicker.hidden=true;onSelection?.(place);root.dataset.view='map';render();
   }
   groupPicker.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();groupPicker.hidden=true;svg.focus({preventScroll:true});}});
