@@ -34,6 +34,16 @@ def field(name):
     return re.search(name + r':"([^"]+)"', source).group(1)
 
 version, integration = field("version"), field("integrationVersion")
+# A build can create an untracked helper in both mirrors. Equal mirrors alone
+# would then let git archive omit it from BOTH packages. Require every canonical
+# JS module and entry point from this exact commit before writing any ZIP.
+canonical_modules = {}
+with tarfile.open(fileobj=io.BytesIO(git("archive", "--format=tar", head,
+        "frontend/modules", "frontend/gewitterradar.js", "frontend/panel.js",
+        "frontend/module-manifest.js", "frontend/version.js"))) as archive:
+    for member in archive.getmembers():
+        if member.isfile():
+            canonical_modules[member.name.removeprefix("frontend/")] = archive.extractfile(member).read()
 packages, payloads = {}, {}
 for tree, prefix, filename in [
     ("custom_components/gewitterradar", "custom_components/gewitterradar/", f"gewitterradar-{integration}-dev.zip"),
@@ -51,6 +61,9 @@ for tree, prefix, filename in [
             content[prefix + member.name.removeprefix(tree + "/")] = data
             if member.name.endswith(".py"):
                 ast.parse(data.decode("utf-8"))
+    module_prefix = prefix + ("frontend/" if tree == "custom_components/gewitterradar" else "")
+    for name, data in canonical_modules.items():
+        assert content.get(module_prefix + name) == data, "Missing/stale canonical module in committed package: " + name
     target = OUT / filename
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for name, data in sorted(content.items()):

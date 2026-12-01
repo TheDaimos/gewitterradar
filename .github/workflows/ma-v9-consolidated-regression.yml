@@ -8,6 +8,7 @@ on:
       - 'scripts/test-ma-*.py'
       - 'tests/test_ma_*.py'
       - 'scripts/build-frontend.mjs'
+      - 'scripts/build-dev-packages.py'
       - 'frontend/modules/monitored-areas/**'
       - 'scripts/test-ma-036-browser.cjs'
       - 'scripts/test-ma-043-profile-flow.cjs'
