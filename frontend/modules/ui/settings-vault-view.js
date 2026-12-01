@@ -1,8 +1,8 @@
 import {mountVaultSetup} from './settings-vault-setup.js?v=41443r1';
 import {
   acquireSettingsSlot, releaseSettingsSlot, requestId, SettingsVaultClient,
-} from '../core/settings-vault.js?v=41443r1';
-import {APPLICATION_RELEASE} from '../../version.js?v=41443r1';
+} from '../core/settings-vault.js?v=41444r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41444r1';
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const ERRORS = {

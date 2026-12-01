@@ -1,4 +1,4 @@
-import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41443r1';
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41444r1';
 // MA-026: show the existing Weather Engine GeoPoint output above MA dialogs.
 // All values are read from the real inspector, never synthesized here.
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=String(text);return el;};

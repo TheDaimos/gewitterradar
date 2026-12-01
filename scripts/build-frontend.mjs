@@ -51,6 +51,7 @@ export async function expectedPayload(){
   if(series==='414'&&Number(releasePatch)>=39)support.push('modules/monitored-areas/premium-dialog.js','modules/monitored-areas/profile-copy.js','modules/monitored-areas/tracker-filter.js');
   if(series==='414'&&Number(releasePatch)>=40)support.push('modules/monitored-areas/blitzortung-setup.js');
   if(series==='414'&&Number(releasePatch)>=41)support.push('modules/monitored-areas/world-atlas.js');
+  if(series==='414'&&Number(releasePatch)>=44)support.push('modules/monitored-areas/mobile-workspace.js');
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('V4.11.165 module inventory mismatch');
   const runtimeVersions=new Map(runtime.modules.map(item=>[item.id,item.version]));
@@ -77,6 +78,7 @@ export async function expectedPayload(){
   const support=['modules/weather/snake-preview.js','modules/weather/wind-studio-data.js','modules/weather/wind-studio.js','modules/fullscreen/compass-picker-chevron-left-brass.js','modules/fullscreen/compass-picker-chevron-left-silver.js','modules/fullscreen/compass-picker-chevron-right-brass.js','modules/fullscreen/compass-picker-chevron-right-silver.js','modules/instruments/medallion-arrow-calibration-1.js','modules/instruments/medallion-arrow-calibration-2.js','modules/instruments/medallion-arrow-calibration-3.js','modules/instruments/medallion-arrow-calibration-4.js','modules/weather/p7-010/raster-tile-url.js','modules/weather/p7-010/raster-tile-clip.js','modules/weather/p7-010/raster-compositor.js','modules/weather/p7-010/raster-mosaic-contract.js','modules/weather/p7-010/raster-mosaic-tile-loader.js','modules/weather/p7-010/raster-mosaic-grid-layer.js','modules/weather/p7-010/raster-mosaic-consumer.js','modules/weather/p7-010/raster-mosaic-coverage.js','modules/weather/p7-010/opera-diagnostic-tile.js','modules/weather/p7-010/nasa-spatial.js','modules/weather/p7-010/radar-mask.js'];
   if(series==='414'&&Number(releasePatch)>=40)support.push('modules/monitored-areas/blitzortung-setup.js');
   if(series==='414'&&Number(releasePatch)>=41)support.push('modules/monitored-areas/world-atlas.js');
+  if(series==='414'&&Number(releasePatch)>=44)support.push('modules/monitored-areas/mobile-workspace.js');
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('V4.11.108 module inventory mismatch');
   const runtimeVersions=new Map(runtime.modules.map(item=>[item.id,item.version]));

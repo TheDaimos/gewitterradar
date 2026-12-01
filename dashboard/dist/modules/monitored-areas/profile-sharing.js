@@ -1,5 +1,5 @@
-import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons} from './premium-dialog.js?v=41443r1';
-import {openProfileCopy} from './profile-copy.js?v=41443r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons} from './premium-dialog.js?v=41444r1';
+import {openProfileCopy} from './profile-copy.js?v=41444r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;

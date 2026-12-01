@@ -1,4 +1,5 @@
-import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41443r1';
+import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace} from './mobile-workspace.js?v=41444r1';
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41444r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -311,10 +312,12 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
 `;
   const panel=document.createElement('section');panel.className='gr-ma-panel gr-ma-premium-frame';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null;
+  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null,mobileWorkspace=null,closed=false;
+  const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES;
   const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label','Ausgewählter Standort');
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
+    if(closed)return;closed=true;mobileWorkspace?.dispose();for(const timer of tapTimers)clearTimeout(timer);tapTimers.clear();
     owner.shadow.getElementById('gr-ma-geopoint-window')?.__dispose?.();
     owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
     owner.shadow.getElementById('gr-ma022-overlay')?.__dispose?.();
@@ -328,7 +331,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const pressed=event.target?.closest?.('button');
     if(!pressed||pressed.disabled)return;
     pressed.dataset.maTapped='true';
-    setTimeout(()=>{if(pressed.isConnected)delete pressed.dataset.maTapped;},170);
+    const timer=setTimeout(()=>{tapTimers.delete(timer);if(pressed.isConnected)delete pressed.dataset.maTapped;},170);tapTimers.add(timer);
   },true);
   const header=document.createElement('header'),heading=document.createElement('div');
   heading.append(node('h2',t.title),node('small',t.subtitle));
@@ -401,6 +404,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const notice=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle('gr-ma-error',error);};
   const render=()=>{
     if(!root.isConnected)return;
+    const scrollBefore=list.scrollTop;
     const plan=planLocations(state),term=filter.value;
     const letters=locationLetters([...plan.active,...plan.archived],term);
     if(initial&&!letters.includes(initial))initial='';
@@ -419,7 +423,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const availableIds=new Set([...plan.active,...plan.archived].map(p=>p.uid));
     for(const id of selected)if(!availableIds.has(id))selected.delete(id);
     const selectionActive=plan.mode==='db_active';
-    selectionToolbar.hidden=!selectionActive||!selected.size;
+    selectionToolbar.hidden=!selectionActive||!selected.size;mobileWorkspace?.update(selected.size);
     selectVisibleButton.disabled=state.busy||!visibleRows().length;
     clearSelectionButton.disabled=state.busy||!selected.size;
     archiveSelectedButton.disabled=state.busy||!batchLocationPlan({...plan,selected:[...selected],operation:'archive'}).length||typeof archive!=='function';
@@ -467,7 +471,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         copyButton.className='gr-ma-row-copy';copyButton.setAttribute('aria-label',t.detailCopy);copyButton.title=t.detailCopy;const copyImage=document.createElement('img');copyImage.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;copyImage.alt='';copyButton.append(copyImage);coordinates.append(copyButton);copy.append(coordinates);
         const actions=node('div','', 'gr-ma-actions');
         const menu=document.createElement('details');menu.className='gr-ma-context';const trigger=node('summary','⋯');trigger.setAttribute('aria-label','Weitere Aktionen: '+(place.name||place.summary));menu.append(trigger);
-        const menuBody=node('div');menuBody.setAttribute('popover','auto');menu.append(menuBody);menu.addEventListener('toggle',()=>{if(menu.open){menuBody.showPopover();const r=trigger.getBoundingClientRect();menuBody.style.cssText='position:fixed;inset:auto;margin:0;left:'+Math.max(8,Math.min(innerWidth-210,r.right-190))+'px;top:'+Math.min(innerHeight-115,r.bottom)+'px;width:190px';}else if(menuBody.matches(':popover-open'))menuBody.hidePopover();});
+        const menuBody=node('div');menuBody.setAttribute('popover','auto');menu.append(menuBody);menu.addEventListener('toggle',()=>{if(!menu.isConnected)return;if(menu.open){menuBody.showPopover();const r=trigger.getBoundingClientRect();menuBody.style.cssText='position:fixed;inset:auto;margin:0;left:'+Math.max(8,Math.min(innerWidth-210,r.right-190))+'px;top:'+Math.min(innerHeight-115,r.bottom)+'px;width:190px';}else if(menuBody.matches(':popover-open'))menuBody.hidePopover();});
         const add=(name,fn)=>{const action=button(name,()=>{menu.open=false;if(menuBody.matches(':popover-open'))menuBody.hidePopover();fn();});action.disabled=state.busy;menuBody.append(action);};
         if(typeof focus==='function')add(t.focus,()=>{focus({latitude:place.latitude,longitude:place.longitude});close();});
         if(plan.canRename&&!place.archived&&typeof rename==='function')add(t.rename,()=>void mutate('rename',place));
@@ -482,20 +486,21 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     addGroup(t.active,plan.active);addGroup(t.archived,plan.archived);
     if(focusedUid)[...list.querySelectorAll('[data-location-id]')].find(row=>row.dataset.locationId===focusedUid)?.querySelector('input')?.focus({preventScroll:true});
     if(!list.children.length)list.append(node('p',t.empty));
+    list.scrollTop=scrollBefore;
     if(!feedback.textContent)notice(!state.enabled?t.setupHint:plan.canRename?t.dbHint:t.legacyHint);
   };
   const openOverview=async()=>{
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41443r1');
+    const module=await import('./location-overview.js?v=41444r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
       getPlaces:()=>{const current=planLocations(state);return [...current.active,...current.archived];},
       places:[...before.active,...before.archived],initialLocationId:activeLocation,
       verifyContext:()=>root.isConnected&&verifyContext()&&String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
-      onSelection:place=>showDetails(place),
+      onSelection:place=>{if(activeLocation!==place.uid)showDetails(place);},
       onDetails:place=>{owner.shadow.getElementById('gr-ma-location-overview')?.remove();showDetails(place);},
       onMap:place=>{
         if(typeof focus==='function'){focus({latitude:place.latitude,longitude:place.longitude});close();}
@@ -521,7 +526,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const widget=document.createElement('section');widget.className='gr-ma-detail';
     widget.__onBack=onBack;
     const detailTrigger=owner.shadow.activeElement||document.activeElement;
-    const closeDetails=()=>{disposeDetail();widget.remove();detailWindow=null;onBack?.();
+    const closeDetails=()=>{disposeDetail();widget.remove();detailWindow=null;mobileWorkspace?.show('list');onBack?.();
       if(detailTrigger?.isConnected)detailTrigger.focus?.({preventScroll:true});};
     widget.dataset.maContext='true';widget.setAttribute('role','region');
     widget.setAttribute('aria-label',t.detailTitle+': '+data.name);
@@ -869,7 +874,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     context.replaceChildren(widget);detailWindow=widget;
     let lastMapSize='';
     const renderMapPreview=()=>{
-      if(!widget.isConnected)return;
+      if(!widget.isConnected||!hero.getClientRects().length)return;
       const width=Math.round(heroTiles.clientWidth||widget.clientWidth||360);
       const height=Math.round(heroTiles.clientHeight||150);
       const dimensions=width+':'+height;
@@ -953,6 +958,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       globalThis.removeEventListener?.('resize',onResize);
       globalThis.visualViewport?.removeEventListener?.('resize',onResize);
     };
+    if((globalThis.visualViewport?.width||innerWidth)<=600)mobileWorkspace?.show('details');
     widget.addEventListener('keydown',event=>{if(event.key==='Escape'&&widget.dataset.maContext!=='true'){
       event.preventDefault();event.stopPropagation();
       if(topicWindow)topicWindow.querySelector('.gr-ma-nav-back')?.click();
@@ -965,7 +971,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     // Never leave stale details visible after a profile/mode/list reload.
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     state.places=next.places;state.removed=next.removed;
-    state.mode=planLocations({enabled:state.enabled,mode:next.mode}).mode;selected.clear();notice('');const scroll=list.scrollTop;render();list.scrollTop=scroll;const current=planLocations(state);const active=[...current.active,...current.archived].find(p=>p.uid===activeLocation);if(active)showDetails(active);else context.replaceChildren(node('p','Standort auswählen'));};
+    state.mode=planLocations({enabled:state.enabled,mode:next.mode}).mode;selected.clear();notice('');const scroll=list.scrollTop;render();list.scrollTop=scroll;const current=planLocations(state);const active=[...current.active,...current.archived].find(p=>p.uid===activeLocation);if(active&&((globalThis.visualViewport?.width||innerWidth)>600||mobileWorkspace?.pane==='details'))showDetails(active);else context.replaceChildren(node('p','Standort auswählen'));};
   const premiumRename=place=>new Promise(resolve=>{
     if(!root.isConnected){resolve(null);return;}
     if(cancelRename){resolve(null);return;}
@@ -1080,5 +1086,6 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     catch(error){notice(t.error,true);}
     finally{state.busy=false;reloadButton.disabled=false;render();}
   };
-  filter.addEventListener('input',render);sorter.addEventListener('change',render);render();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first)showDetails(first);filter.focus({preventScroll:true});return root;
+  mobileWorkspace=installMobileWorkspace({root,panel,header,tools,filterRow,actionRow,alphabet,reloadButton,profileButton,selectVisibleButton,selectionToolbar,list,context,german:t===COPY.de,onDetails:()=>{if(!detailWindow){const plan=planLocations(state),place=[...plan.active,...plan.archived].find(p=>p.uid===activeLocation);if(place)showDetails(place);else context.replaceChildren(node('p',t.empty));}}});
+  filter.addEventListener('input',render);sorter.addEventListener('change',render);render();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first){activeLocation=first.uid;if((globalThis.visualViewport?.width||innerWidth)>600)showDetails(first);}filter.focus({preventScroll:true});return root;
 }

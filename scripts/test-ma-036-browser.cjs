@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41443','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41444','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -53,7 +53,7 @@ const server=http.createServer((req,res)=>{
  try{
  browser=await chromium.launch({headless:true});
  const evidence=[];
- for(const viewport of [{width:1440,height:1000},{width:1280,height:800},{width:1024,height:768},{width:390,height:844},{width:740,height:360}].filter(v=>!process.env.MA_VIEWPORT||v.width+'x'+v.height===process.env.MA_VIEWPORT)){
+ for(const viewport of [{width:1440,height:1000},{width:1280,height:800},{width:1024,height:768},{width:820,height:1180},{width:740,height:360}].filter(v=>!process.env.MA_VIEWPORT||v.width+'x'+v.height===process.env.MA_VIEWPORT)){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',hasTouch:viewport.width<800}),page=await context.newPage();
   page.setDefaultTimeout(12000);
   console.log('Checking viewport',viewport.width,viewport.height);
@@ -345,7 +345,8 @@ const server=http.createServer((req,res)=>{
   await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
   const atlas=page.locator('#gr-ma-location-overview');await atlas.getByRole('searchbox').fill('');await atlas.getByRole('button',{name:'Welt',exact:true}).click();await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-world-base.png')});await atlas.getByRole('button',{name:'Auf Standorte einpassen',exact:true}).click();
   const camera=(await atlas.locator('svg').getAttribute('viewBox')).split(' ').map(Number);assert.ok(camera[2]<200&&camera[0]>850,'dateline fit uses the short arc');
-  await atlas.locator('circle[data-location-id=west]').last().click();
+  const westHit=atlas.locator('circle.ma-atlas-hit[data-location-id=west]');
+  if(await westHit.count())await westHit.click();else{await atlas.locator('circle[data-group-id]').first().click();await atlas.locator('.ma-atlas-group button[data-location-id=west]').click();}
   assert.match(await atlas.locator('.details').innerText(),/Datumsgrenze West/);
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-world-atlas.png')});
   await atlas.getByRole('button',{name:'Zurück',exact:true}).click();assert.match(await detail.innerText(),/Datumsgrenze West/);

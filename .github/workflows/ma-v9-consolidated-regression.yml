@@ -11,6 +11,8 @@ on:
       - 'frontend/modules/monitored-areas/**'
       - 'scripts/test-ma-036-browser.cjs'
       - 'scripts/test-ma-043-profile-flow.cjs'
+      - 'scripts/test-ma-044-mobile-atlas.cjs'
+      - 'scripts/test-ma-044-performance.cjs'
       - 'tests/fixtures/ma043_backend_bridge.py'
       - 'tests/fixtures/ma043-reviewed-changes.json'
       - 'tests/settings-vault-client.test.mjs'
@@ -105,18 +107,23 @@ jobs:
           node-version: '22'
       - name: Install isolated browser runtime
         run: |
-          npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1
+          npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1 leaflet@1.9.4
           /tmp/ma036-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Actual Chromium behavior at five viewports with mocked HA and Vault
         run: |
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-036-browser.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-043-profile-flow.cjs
+          NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-mobile-atlas.cjs
+          NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-performance.cjs after
           node --test tests/settings-vault-client.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA043-Chromium-evidence-${{ github.sha }}
-          path: .task41443/browser/
+          name: MA044-Chromium-evidence-${{ github.sha }}
+          path: |
+            .task41444/browser/
+            .task41444/performance-after.json
+            .task41443/browser/
           include-hidden-files: true
   sqlite-and-api:
     runs-on: ubuntu-latest
@@ -280,14 +287,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.43"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.44"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41443" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41443" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41444" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41444" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.43-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41443/
+          name: GR-V4.14.44-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41444/
           if-no-files-found: error
           retention-days: 30

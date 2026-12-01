@@ -1,4 +1,4 @@
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41443r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41444r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 // MA-042: material and Chevron geometry copied from the existing worldwide-search/settings components.
 export const MA_PREMIUM_FRAME_STYLES=`

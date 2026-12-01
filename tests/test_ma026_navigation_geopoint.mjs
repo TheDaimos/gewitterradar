@@ -27,9 +27,9 @@ for(const source of [overview,create]){
   assert.match(source,/background:transparent!important;border:0!important/);
 }
 assert.match(overview,/#gr-ma-location-overview \.ma-back\{flex:0 0 auto;display:inline-flex!important/);
-assert.match(overview,/panel\.append\(header,back,toolbar,main,footer\)/);
+assert.match(overview,/panel\.append\(header,back,toolbar,views,main,footer\)/);
 assert.match(controls,/await open\.call\(this,position\)/);
-assert.match(controls,/geopoint-window\.js\?v=41443r1/);
+assert.match(controls,/geopoint-window\.js\?v=41444r1/);
 assert.match(controls,/popup\.openGeoPointWindow\(this/);
 assert.match(weather,/this\._weatherTemperaturePointRender\(\)/);
 assert.match(portal,/readGeoPointSnapshot\(source\)/);

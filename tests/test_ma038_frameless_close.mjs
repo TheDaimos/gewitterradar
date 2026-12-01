@@ -10,7 +10,7 @@ assert.ok(css.includes('#gr-weather-source-popup button.close'));
 assert.doesNotMatch(css,/button\.compass-calibration-close[,)]/,'dock/minimize controls share this class and must stay unchanged');
 assert.doesNotMatch(css,/button\[class\*=|:has\(/,'use explicit close controls only');
 for(const file of ['frontend/modules/ui/skeleton.js','frontend/modules/weather/consumer-client.js',
- ...readdirSync(new URL('../frontend/modules/monitored-areas/',import.meta.url)).filter(n=>n.endsWith('.js')&&!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','premium-dialog.js'].includes(n)).map(n=>'frontend/modules/monitored-areas/'+n)]){
+ ...readdirSync(new URL('../frontend/modules/monitored-areas/',import.meta.url)).filter(n=>n.endsWith('.js')&&!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','premium-dialog.js','mobile-workspace.js'].includes(n)).map(n=>'frontend/modules/monitored-areas/'+n)]){
  const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');
  assert.ok(source.includes(css)||source.includes(JSON.stringify(css)),file+' must retain the exact canonical close styles when mounted independently');
 }
