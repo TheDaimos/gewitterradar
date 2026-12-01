@@ -1,0 +1,12 @@
+[
+  {
+    "label": "before",
+    "detailReads": 1,
+    "preparedTileImages": 6
+  },
+  {
+    "label": "after",
+    "detailReads": 0,
+    "preparedTileImages": 0
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "path": "frontend/version.js",
+    "remoteBlob": "e68548a4103a08563e9a98f67ae5e6cb36780126",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/frontend/version.js",
+    "expectedBlob": "e68548a4103a08563e9a98f67ae5e6cb36780126"
+  },
+  {
+    "path": "custom_components/gewitterradar/manifest.json",
+    "remoteBlob": "fffc2269c904e7a3708e48828a26acb2276ecf4e",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/manifest.json",
+    "expectedBlob": "fffc2269c904e7a3708e48828a26acb2276ecf4e"
+  },
+  {
+    "path": "custom_components/gewitterradar/dra-deployment-provenance.json",
+    "remoteBlob": "a6c81b2fe4ac63ff9c86e06c92670b77d3826aea",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/dra-deployment-provenance.json",
+    "expectedBlob": "a6c81b2fe4ac63ff9c86e06c92670b77d3826aea"
+  },
+  {
+    "path": "custom_components/gewitterradar/frontend/modules/monitored-areas/location-manager.js",
+    "remoteBlob": "02cbb763b04a76b7c00a22bada193384d6fb16a5",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/frontend/modules/monitored-areas/location-manager.js",
+    "expectedBlob": "02cbb763b04a76b7c00a22bada193384d6fb16a5"
+  },
+  {
+    "path": "custom_components/gewitterradar/frontend/modules/monitored-areas/location-overview.js",
+    "remoteBlob": "9ada74a608081433f9dccd2b03375509989c395c",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/frontend/modules/monitored-areas/location-overview.js",
+    "expectedBlob": "9ada74a608081433f9dccd2b03375509989c395c"
+  },
+  {
+    "path": "custom_components/gewitterradar/frontend/modules/monitored-areas/mobile-workspace.js",
+    "remoteBlob": "5e2c02c4be8a30d7886b57967680b0af871d3cd2",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/frontend/modules/monitored-areas/mobile-workspace.js",
+    "expectedBlob": "5e2c02c4be8a30d7886b57967680b0af871d3cd2"
+  }
+]

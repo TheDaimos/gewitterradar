@@ -29,3 +29,31 @@ In beiden Fassungen bleiben über alle fünf Messpunkte **75 globale Listener, f
 Die Rohdaten enthalten Messdauer, Ladezeit, tatsächliche FPS, Renderhäufigkeit/-kosten, Heap, DOM-/Listenerzahlen, Timer, CDP-Skript-/Task-/Layoutzeiten, Feld-/Kachelabrufe und Worker-Metriken. Der Windrenderer nutzt Canvas 2D; der SVG-Atlas erzeugt keine WebGL-Karte. Die Karte-/Canvaszahlen sind gemessene Frontendzustände; Live-WebSocket-Subscriptions sind im synthetischen Transport nicht messbar und werden nicht als geprüft ausgegeben. HA-Viewwechsel auf einem physischen Companion-Gerät bleiben von den simulierten Renderer-/Sichtbarkeitswechseln zu unterscheiden.
 
 Der [Performance-Finalisierungsplan](GR_414_PERFORMANCE_FINALIZATION_GATE.md) definiert die noch notwendigen Android-/iPad-/Desktop-Langzeitläufe, echte HA-Ansichtswechsel und fortlaufenden Lightning-/Überwachungsnachweise. Verbindliche offene Betreiberabnahme: VM109 und physische Geräte einschließlich Tastatur, Systemleisten, thermischem Verhalten und Live-Ereignissen. Kein behaupteter Wind-Langzeitfix ohne Gerätetrace.
+
+| Lokale Messung | V4.14.43 | V4.14.44-Kandidat |
+|---|---:|---:|
+| Laufdauer | 67,16 s | 65,87 s |
+| Initialer Start bis stabiler Windlauf | 3.057 ms | 2.109 ms |
+| Tatsächliche Wind-Zeichnungen, fünf Messfenster | 29,83–30,19 FPS | 29,86–30,24 FPS |
+| Heap nach GC, erster/letzter Messpunkt | 9,29 / 10,13 MiB | 9,39 / 10,16 MiB |
+| CDP-Taskzeit / Messzeit zwischen erstem und letztem Punkt | 23,64 % | 22,15 % |
+| CDP-Skriptzeit zwischen diesen Punkten | 4,085 s | 3,836 s |
+| WorkerGlobalScopes, letzter Punkt | 0 | 0 |
+| Detail-Callback beim Öffnen der mobilen Liste, separate Probe | 1 | 0 |
+| Vorbereitete versteckte Hero-Kachelelemente, separate Probe | 6 | 0 |
+
+Die Unterschiede der einzelnen Zeitmessungen sind nicht statistisch abgesichert und werden nicht als allgemeiner Geschwindigkeitsgewinn ausgegeben. [Vorher-Rohdaten](evidence/gr-ma044/performance-before.json), [Nachher-Rohdaten](evidence/gr-ma044/performance-after.json), [separate Detail-/Elementprobe](evidence/gr-ma044/hidden-preview-probe.json). Bilder: [mobile Liste](evidence/gr-ma044/390x844-list.png), [mobile Details](evidence/gr-ma044/390x844-details.png), [mobile Weltkarte](evidence/gr-ma044/390x844-atlas.png), [iPad-One-Pager](evidence/gr-ma044/1024x768-list.png), [iPad-Atlas](evidence/gr-ma044/1024x768-atlas.png). [Fünf Viewports](evidence/gr-ma044/results.json).
+
+Zusätzlicher Auslieferungsschutz: Der Vorab-Commit `5382e65f` enthielt noch nicht die neuen, lokal generierten Spiegeldateien. Der bestehende Build-Workflow ergänzte beide bytegleichen Dateien mit `6bd4d844`. Der Paketbau prüft nun zusätzlich jeden kanonischen JavaScript-Baustein und Einstiegspunkt gegen den tatsächlich archivierten Commit; die Gleichheit zweier unvollständiger Spiegel reicht nicht mehr aus. Die Negativprobe auf 5382e65f wird mit dem konkreten fehlenden Mobile-Helfer abgelehnt; das vollständige Archiv besteht. Identische Namen und Koordinaten erhalten in der Markergruppenwahl außerdem stabile sichtbare Eintragsnummern, während interne Kennungen verborgen bleiben.
+
+## Verifizierte DEV-Bereitstellung
+
+Endgültiger getesteter und paketierter Quellcommit: **`bcc5d6bd4a32459f0a29615de56456cbefc98ac6`**. Implementierung `5382e65f`, erste Spiegelergänzung `6bd4d844`, zusätzliche Paketprüfung `2d19a5ac`, abschließende eindeutige Markerbeschriftung bcc5d6bd. Der automatische Erfolgsnachweis **`a31b8c8220907fbc4d4242a76c4d7e48a7aed12a`** ändert ausschließlich Dokumentation.
+
+**Alle elf Workflows auf bcc5d6bd sind erfolgreich:** [vollständige Liste](evidence/gr-ma044/workflow-results.json). Das [konsolidierte Gate](https://github.com/TheDaimos/gewitterradar/actions/runs/46650138253) bestätigt SQLite/API, **17 native HA-Tests**, die bestehenden und neuen Browserprüfungen, den tatsächlichen Wind-/Lifecycle-Kurzlauf und vollständige DEV-Pakete. Die [allgemeine HA-Integration](https://github.com/TheDaimos/gewitterradar/actions/runs/46650137835) besteht **129 Tests und 21 Untertests**, HACS, hassfest und Paketvertrag. Die [gemeinsame Frontend-CI](https://github.com/TheDaimos/gewitterradar/actions/runs/46650137943) mit ihren bisherigen Auslieferungsbrowsern ist ebenfalls grün. [CI-Zusammenfassung](evidence/gr-ma044/ci-verification.json).
+
+Das [vollständige DEV-Artefakt](https://github.com/TheDaimos/gewitterradar/actions/runs/46650138253/artifacts/15488463990), **121.249.810 Byte**, wurde tatsächlich heruntergeladen. Alle drei Einträge seiner SHA256SUMS-Datei stimmen. Die ZIP-Dateilisten und CRC wurden geprüft und sämtliche **309 Integrationsdateien sowie 273 Dashboarddateien bytegenau mit den kanonischen Git-Blobs von bcc5d6bd** verglichen. Enthalten sind insbesondere die neuen Mobile-Helfer in beiden Auslieferungen. [Downloadprüfung](evidence/gr-ma044/download-verification.json), [Paketmetadaten](evidence/gr-ma044/deployment.json), [Prüfsummen](evidence/gr-ma044/SHA256SUMS-packages.txt). Lokale Windows-Archivkonvertierungen dienen nicht als Referenz für diesen Bytevergleich.
+
+**DRA:** Der bestehende Contents-Kanal **`TheDaimos/gewitterradar@feature/v4.14-monitored-areas`** liefert GR **4.14.44 DEV / HA 0.25.230**, Runtime `41444r1`, Modulset `E414-44A1`. Version, Integrationsmanifest, Provenienz und die tatsächlich ausgelieferten Manager-/Atlas-/Mobile-Module wurden remote zurückgelesen; alle sechs Blobs stimmen mit bcc5d6bd überein. [Remote-Nachweis](evidence/gr-ma044/remote-readback.json). Der vollständige geprüfte Integrationsteilbaum **`490775170a778426f197a85fc0678deda2489730`** bleibt durch die Abschlussdokumentation unverändert.
+
+Der V4.14.40-Rückfalltag zeigt weiterhin auf `5be1a6388479c5656ef9ac768c94f90eccbb5c2d`. Keine SQLite-Migration und keine Backend-/Berechtigungs-/Tracker-/Lightning-/Provideränderung. Keine neue DRA-Konfiguration, keine Promotion zu deploy/dev, kein öffentliches DEV-/FINAL-Release und kein PROD-Eingriff. VM109-Installation, tatsächlich auf HA geöffneter DRA-Angebotsdialog, physische Geräte und Live-Ereignisse wurden nicht beobachtet. Die technische DEV-Auslieferung und ihr tatsächlicher Download sind verifiziert; die oben beschriebene Betreiber- und Langzeitabnahme bleibt offen.

@@ -1,0 +1,52 @@
+[
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": [],
+    "initialScroll": 420
+  },
+  {
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": [],
+    "initialScroll": 420
+  },
+  {
+    "viewport": {
+      "width": 414,
+      "height": 736
+    },
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": [],
+    "initialScroll": 420
+  },
+  {
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": [],
+    "initialScroll": 420
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": [],
+    "initialScroll": 420
+  }
+]
