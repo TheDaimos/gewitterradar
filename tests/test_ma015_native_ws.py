@@ -10,7 +10,7 @@ from custom_components.gewitterradar.monitored_areas.config import CONF_MONITORE
 
 
 async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing(
-    hass, hass_ws_client, hass_access_token, hass_read_only_access_token, hass_user
+    hass, hass_ws_client, hass_access_token, hass_read_only_access_token
 ):
     assert await async_setup_component(hass, "websocket_api", {})
     assert await async_setup_component(hass, DOMAIN, {})
@@ -82,6 +82,8 @@ async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing
     await reader.send_json_auto_id({"type":"gewitterradar/blitzortung_setup_status"})
     assert not (await reader.receive_json())["success"]
     # MA-043: native authenticated WS -> Vault Store/SQLite -> independent read.
+    authenticated = hass.auth.async_validate_access_token(hass_access_token)
+    assert authenticated is not None and authenticated.user.is_admin
     source = await settings_create(admin, "Xiaomi17U", legacy={
         "gewitterradar:tracker-filter:v1": '["blitzortung","persons"]'})
     target = await settings_create(admin, "iPas")
@@ -100,10 +102,10 @@ async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing
         ids.add(result["result"]["location"]["location_id"])
     def verified(c):
         c.execute("INSERT INTO migration_finalizations(finalization_id,actor_user_id,vault_profile_id,source_entity_id,source_digest,item_count,state,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
-            (str(uuid4()),hass_user.id,source,"todo.gewitterradar_orte","c"*64,43,"verified",1760000000000000,1760000000000000))
+            (str(uuid4()),authenticated.user.id,source,"todo.gewitterradar_orte","c"*64,43,"verified",1760000000000000,1760000000000000))
     await entry.runtime_data.monitored_areas.api._repo._write(verified)
-    data = {"source_user_id":hass_user.id,"source_profile_id":source,
-        "target_user_id":hass_user.id,"target_profile_id":target,"mode":"append"}
+    data = {"source_user_id":authenticated.user.id,"source_profile_id":source,
+        "target_user_id":authenticated.user.id,"target_profile_id":target,"mode":"append"}
     forbidden = await send(reader, "profile_copy_preview", {"profile_id":reader_profile,"payload":data})
     assert not forbidden["success"] and forbidden["error"]["code"] == "forbidden"
     for mode in ("append", "replace"):
@@ -126,7 +128,7 @@ async def test_ma015_ws_uses_authenticated_identity_and_rejects_profile_spoofing
         replay = await send(admin, "profile_copy_commit", commit)
         assert replay["success"] and replay["result"] == result["result"]
         readback = await send(admin, "profile_access_list", {"profile_id":source,
-            "payload":{"target_user_id":hass_user.id,"target_profile_id":target}})
+            "payload":{"target_user_id":authenticated.user.id,"target_profile_id":target}})
         assert readback["success"], readback
         assert {r["uid"] for r in readback["result"]["places"] if r["linked_to_profile"]} == ids
     # Existing routes must become inert after unload, even though HA keeps WS registrations.

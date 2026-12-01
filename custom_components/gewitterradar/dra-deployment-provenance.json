@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 safeguards retained; DEV VM109 profile recovery and verified permission copy; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 profile recovery and verified permission copy; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
