@@ -1,0 +1,66 @@
+[
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914154",
+    "id": 46604914154,
+    "name": "MA-015 authenticated API and native Vault ownership",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914268",
+    "id": 46604914268,
+    "name": "Validate Gewitterradar integration",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914298",
+    "id": 46604914298,
+    "name": "Build V4.14.43 MA opt-in and migration DEV mirrors",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914230",
+    "id": 46604914230,
+    "name": "MA-GATE-P02 T2 authorized API and SQLite integration",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914248",
+    "id": 46604914248,
+    "name": "Hi-Res asset retention",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914158",
+    "id": 46604914158,
+    "name": "MA-004 targeted frontend contract",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914520",
+    "id": 46604914520,
+    "name": "MA V9 consolidated regression gate",
+    "status": "completed"
+  },
+  {
+    "conclusion": "success",
+    "head_sha": "d200931a47a3b444e9f229cb58ca6175062d39db",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46604914421",
+    "id": 46604914421,
+    "name": "Validate shared Gewitterradar frontend",
+    "status": "completed"
+  }
+]

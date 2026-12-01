@@ -1,0 +1,38 @@
+[
+  {
+    "path": "frontend/version.js",
+    "remoteBlob": "f506acca36d9055639f07415504f00ad7855df97",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/frontend/version.js",
+    "expectedBlob": "f506acca36d9055639f07415504f00ad7855df97"
+  },
+  {
+    "path": "custom_components/gewitterradar/manifest.json",
+    "remoteBlob": "16f3241587d895ac88f9f0e52e4cb96fe638ce04",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/manifest.json",
+    "expectedBlob": "16f3241587d895ac88f9f0e52e4cb96fe638ce04"
+  },
+  {
+    "path": "custom_components/gewitterradar/dra-deployment-provenance.json",
+    "remoteBlob": "80f77e30dc639885d7930426057291c5a5273853",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/dra-deployment-provenance.json",
+    "expectedBlob": "80f77e30dc639885d7930426057291c5a5273853"
+  },
+  {
+    "path": "custom_components/gewitterradar/frontend/modules/monitored-areas/profile-copy.js",
+    "remoteBlob": "9508c2bfabece93e9fde669af79a8a36d097ceaf",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/frontend/modules/monitored-areas/profile-copy.js",
+    "expectedBlob": "9508c2bfabece93e9fde669af79a8a36d097ceaf"
+  },
+  {
+    "path": "custom_components/gewitterradar/frontend/modules/core/settings-vault.js",
+    "remoteBlob": "2b6093db8a1c7ca3721541f6c817a372ba82a92e",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/frontend/modules/core/settings-vault.js",
+    "expectedBlob": "2b6093db8a1c7ca3721541f6c817a372ba82a92e"
+  },
+  {
+    "path": "custom_components/gewitterradar/monitored_areas/profile_copy.py",
+    "remoteBlob": "28e04628a3b902e299d1ab06b12b242700a43915",
+    "remoteUrl": "https://github.com/TheDaimos/gewitterradar/blob/feature/v4.14-monitored-areas/custom_components/gewitterradar/monitored_areas/profile_copy.py",
+    "expectedBlob": "28e04628a3b902e299d1ab06b12b242700a43915"
+  }
+]

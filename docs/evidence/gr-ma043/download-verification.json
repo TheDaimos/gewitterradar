@@ -1,0 +1,41 @@
+{
+  "commit": "d200931a47a3b444e9f229cb58ca6175062d39db",
+  "identity": {
+    "version": "4.14.43",
+    "integrationVersion": "0.25.229",
+    "runtimeRevision": "41443r1",
+    "moduleSetId": "E414-43A1"
+  },
+  "downloadedChecksums": [
+    {
+      "file": "gewitterradar-0.25.229-dev.zip",
+      "sha256": "0943865816481fa998d7c61339742b2b61a2f59194ac791e01a584d185f68f80"
+    },
+    {
+      "file": "gewitterradar-dashboard-4.14.43-dev.zip",
+      "sha256": "f7b6d1db94e2c42d907d6c211a2da742090809e12f411fde72e56acfc8bea9a8"
+    },
+    {
+      "file": "deployment.json",
+      "sha256": "359799d656316de6567e40b61dba7df975f6f746ce77197647037be46d9267a4"
+    }
+  ],
+  "packages": [
+    {
+      "package": "gewitterradar-0.25.229-dev.zip",
+      "files": 308,
+      "gitBlobBytesEqual": true,
+      "zipCrc": "PASS",
+      "completeFileList": "PASS"
+    },
+    {
+      "package": "gewitterradar-dashboard-4.14.43-dev.zip",
+      "files": 272,
+      "gitBlobBytesEqual": true,
+      "zipCrc": "PASS",
+      "completeFileList": "PASS"
+    }
+  ],
+  "source": "Downloaded GitHub Actions artifact; exact canonical Git blobs, no working-tree or Windows archive comparison",
+  "realInstallation": "not_performed"
+}
