@@ -9,7 +9,7 @@ from .storage import repositories as sql
 
 def snapshot(c, source, target, mode):
     def rows(identity):
-        return c.execute("SELECT p.link_id,p.location_id,p.revision,l.revision,l.name "
+        return c.execute("SELECT p.link_id,p.location_id,p.revision,l.revision,l.name,l.lat,l.lon "
                          "FROM profile_links p JOIN locations l ON l.location_id=p.location_id "
                          "WHERE p.ha_user_id=? AND p.vault_profile_id=? ORDER BY p.location_id", identity).fetchall()
     source_rows, target_rows = rows(source), rows(target)
@@ -33,8 +33,12 @@ class ProfileCopy:
         if len(self.pending) >= 100:
             raise ValueError("preview_busy")
         self.pending[nonce] = (actor, active_profile, source, target, mode, digest, time.monotonic() + 120)
-        names = lambda rows: [{"name": r[4]} for r in sorted(rows, key=lambda r: (r[4], r[1]))]
-        return {"nonce": nonce, "add": names(added), "remove": names(removed), "blocked": names(blocked), "mode": mode}
+        names = lambda rows: [{"name": r[4], "location_id": r[1], "latitude": r[5], "longitude": r[6]} for r in sorted(rows, key=lambda r: (r[4], r[1]))]
+        target_ids = {row[0] for row in c.execute("SELECT location_id FROM profile_links WHERE ha_user_id=? AND vault_profile_id=?", target)}
+        expected = ({row[0] for row in c.execute("SELECT location_id FROM profile_links WHERE ha_user_id=? AND vault_profile_id=?", source)}
+                    | (target_ids if mode == "append" else set()))
+        return {"nonce": nonce, "add": names(added), "remove": names(removed), "blocked": names(blocked), "mode": mode,
+                "expected_target_ids": sorted(expected), "expires_in_seconds": 120}
 
     def commit(self, c, actor, active_profile, source, target, mode, nonce, explicit, error):
         proof = self.pending.get(nonce)
@@ -56,4 +60,6 @@ class ProfileCopy:
                 c.execute(f"DELETE FROM {table} WHERE link_id=?", (row[0],))
         for row in added + removed:
             c.execute("UPDATE locations SET revision=revision+1 WHERE location_id=?", (row[1],))
-        return {"added": len(added), "removed": len(removed), "mode": mode}
+        return {"added": len(added), "removed": len(removed), "mode": mode,
+                "target_location_ids": sorted(row[0] for row in c.execute(
+                    "SELECT location_id FROM profile_links WHERE ha_user_id=? AND vault_profile_id=?", target))}

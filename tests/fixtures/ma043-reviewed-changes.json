@@ -1,0 +1,30 @@
+{
+  "baseline": "b8689c88bb1b368766c37b788f9cbb8bbd1a7ff1",
+  "scope": "Operator-requested profile hydration, setup busy guard, error translations, stable copy request IDs and preview/readback contract; no weather/Lightning changes.",
+  "files": {
+    "frontend/modules/core/settings-vault.js": {
+      "before": "c2e2ebc1a2fd325b502df2f4472ce8a02957808e4a1e4b08b84bacf148e6f674",
+      "after": "356a8285725f77f03508ec045d641a7839da31238bcc11a196659aee24bea202"
+    },
+    "frontend/modules/ui/settings-vault-view.js": {
+      "before": "16d9cc60ff8153ed43e93f1d7b7129ddf6b17fa57a53cd3f265d2a75a0d461db",
+      "after": "a2035a1ea182c49a8ed1052c7e9d240196235ed88b853cf2ee013e3a3737db2f"
+    },
+    "frontend/modules/ui/settings-vault-setup.js": {
+      "before": "27e37ca6129174a15771a94c7d3a8dc8d78986d6fa55e31c4dbbf0df3892d5d4",
+      "after": "7ad2358474d3900017dae1d0aa8ba8c27922460bc284ea8d7a7770a846b5b662"
+    },
+    "frontend/modules/ui/presentation-locales.js": {
+      "before": "983ffef24db96699eadc24aff0639217ef7ad2703b67f5a14905aaf30cc86cca",
+      "after": "08e7e9e0f28e70d97664db708b4c8864bda5296d01acb1b3b641c06bbf425237"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "6411892fde498496c63992351bdf578f65c73395ca265efd61bd2fea031d18d8",
+      "after": "da5a1370c3305d72f0cee91790952d67e2b9c46fc9ea7674436280a54215e5de"
+    },
+    "custom_components/gewitterradar/monitored_areas/profile_copy.py": {
+      "before": "41d4bac4f5782e5c54566d14f904b50a7764cf2f17aa8a4e662170aa996c14c6",
+      "after": "142618e4bb0d7749327d8a2924f6d3e06913d47f0a679ee9a3b9a6fc7d9fd947"
+    }
+  }
+}

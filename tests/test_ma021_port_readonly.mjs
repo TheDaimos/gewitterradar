@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const path=new URL('../frontend/modules/monitored-areas/location-port.js',import.meta.url);
-const {createLocationPort}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(path)).toString('base64'));
+const {createLocationPort}=await import('../frontend/modules/monitored-areas/location-port.js');
 const locationId='1d5e22ae-933f-4e51-9b51-7ad2a6a987ba';
 const calls=[];
 let mode='migration_pending';

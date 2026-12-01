@@ -1,4 +1,4 @@
-import {APPLICATION_RELEASE} from '../../version.js?v=41442r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41443r1';
 
 export const VAULT_SCHEMA = 1;
 const PREFIX = 'gewitterradar/settings/';
@@ -175,11 +175,11 @@ export class SettingsVaultClient extends EventTarget {
 
   validateProfile(profile, expectedId = profile?.id) {
     if (!validProfileHeader(profile) || profile.id !== expectedId || !profile.settings
-      || Object.getPrototypeOf(profile.settings) !== Object.prototype) throw codeError('settings_storage');
+      || Object.getPrototypeOf(profile.settings) !== Object.prototype) throw codeError('settings_profile_data');
     for (const [key, value] of Object.entries(profile.settings)) {
       if (!this.keys.has(key) || (this.jsonKeys.has(key)
-        ? !value || Object.getPrototypeOf(value) !== Object.prototype
-        : typeof value !== 'string')) throw codeError('settings_storage');
+        ? !value || !(Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype)
+        : typeof value !== 'string')) throw codeError('settings_profile_data');
     }
   }
 
@@ -207,11 +207,20 @@ export class SettingsVaultClient extends EventTarget {
   }
 
   async choose(profileId) {
-    const result = await this.call('get', {profileId});
-    this.readLookup(result);
-    this.validateProfile(result.profile, profileId);
-    if (result.recovery) this.hydrate(result.profile);
-    else this.select(result.profile);
+    if (!validProfileId(profileId)) throw codeError('settings_not_found');
+    if (this.choosing) {
+      if (this.choosingId !== profileId) throw codeError('settings_pending');
+      return this.choosing;
+    }
+    this.choosingId = profileId;
+    this.choosing = Promise.resolve().then(async () => {
+      const result = await this.call('get', {profileId});
+      this.readLookup(result);
+      this.validateProfile(result.profile, profileId);
+      if (result.recovery) this.hydrate(result.profile);
+      else this.select(result.profile);
+    }).finally(() => { this.choosing = null; this.choosingId = null; });
+    return this.choosing;
   }
 
   readLegacy() {
@@ -408,7 +417,7 @@ export class SettingsVaultClient extends EventTarget {
   failureStatus(error) {
     if (error?.code === 'settings_conflict') return 'conflict';
     if (['settings_reload', 'settings_schema'].includes(error?.code)) return 'reload';
-    if (['settings_storage', 'settings_limit', 'invalid_settings', 'unknown_command', 'unauthorized'].includes(error?.code)) return 'error';
+    if (['settings_storage', 'settings_profile_data', 'settings_limit', 'invalid_settings', 'unknown_command', 'unauthorized'].includes(error?.code)) return 'error';
     return 'offline';
   }
 

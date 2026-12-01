@@ -1,14 +1,15 @@
-import {mountVaultSetup} from './settings-vault-setup.js?v=411224r1';
+import {mountVaultSetup} from './settings-vault-setup.js?v=41443r1';
 import {
   acquireSettingsSlot, releaseSettingsSlot, requestId, SettingsVaultClient,
-} from '../core/settings-vault.js?v=41442r1';
-import {APPLICATION_RELEASE} from '../../version.js?v=41442r1';
+} from '../core/settings-vault.js?v=41443r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41443r1';
 
 const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 const ERRORS = {
   settings_conflict: 'conflictError', settings_limit: 'limitError', settings_not_found: 'notFoundError',
   settings_pending: 'pendingError', settings_reload: 'reloadError', settings_schema: 'schemaError',
   settings_storage: 'storageError', settings_timeout: 'timeoutError', invalid_settings: 'invalidError',
+  settings_profile_data: 'profileDataError', disconnected: 'offlineHelp', cannot_connect: 'offlineHelp',
   unknown_command: 'serviceMissing', vault_binding: 'bindingError',
 };
 

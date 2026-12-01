@@ -1,4 +1,4 @@
-import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41442r1';
+import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41443r1';
 import {WORLD_PATHS} from './world-atlas.js?v=41441r1';
 /** Local Natural Earth atlas, read-only location projection. No map-provider traffic. */
 export const VIEWPORT_BOX=Object.freeze({width:1000,height:480});

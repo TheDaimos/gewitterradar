@@ -142,7 +142,7 @@ test('startup shares one read and only an explicit retry restarts a failed looku
 });
 
 test('malformed profiles are rejected before hydration and local recovery cannot persist', async () => {
-  const remote = {...payload, settings: {[KEY]: []}};
+  const remote = {...payload, settings: {[KEY]: null}};
   const {makeClient, calls, local} = environment({remote});
   const client = makeClient();
   await client.start();
@@ -157,6 +157,47 @@ test('malformed profiles are rejected before hydration and local recovery cannot
   assert.equal(calls.length, 1);
   assert.equal(local.getItem('gewitterradar:vault:v1:binding:scope'), ID);
   assert.equal(local.getItem(KEY), '{"grouped":false}');
+});
+
+test('cache-cleared choose preserves persisted JSON arrays and coalesces duplicate taps without writes', async () => {
+  const remote = {...payload, settings: {[KEY]: ['blitzortung', 'persons']}};
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  let count = 0;
+  const {makeClient, calls, local} = environment({remote, onGet: async () => {
+    if (++count > 1) await waiting;
+  }});
+  local.removeItem('gewitterradar:vault:v1:binding:scope');
+  const client = makeClient();
+  await client.start();
+  assert.equal(client.status, 'choose');
+  const first = client.choose(ID), second = client.choose(ID);
+  await assert.rejects(client.choose('db'.repeat(16)), {code: 'settings_pending'});
+  release();
+  await Promise.all([first, second]);
+  assert.equal(client.profileId, ID);
+  assert.deepEqual(JSON.parse(client.getItem(KEY)), ['blitzortung', 'persons']);
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.type.endsWith('/get')));
+  assert.equal(local.getItem('gewitterradar:vault:v1:binding:scope'), ID);
+  assert.deepEqual(remote.settings[KEY], ['blitzortung', 'persons']);
+});
+
+test('choose rejects foreign, malformed and stale-session replies without changing the saved binding', async () => {
+  for (const settings of [{[KEY]: 2}, {[KEY]: false}, {[KEY]: null}]) {
+    const {makeClient, local} = environment({remote: {...payload, settings}});
+    const client = makeClient();
+    await assert.rejects(client.choose(ID), {code: 'settings_profile_data'});
+    assert.equal(client.profile, undefined);
+    assert.equal(local.getItem('gewitterradar:vault:v1:binding:scope'), ID);
+  }
+  const {makeClient, local} = environment({onGet: () => { throw exception('settings_not_found'); }});
+  const client = makeClient();
+  await assert.rejects(client.choose(ID), {code: 'settings_not_found'});
+  assert.equal(client.profile, undefined);
+  assert.equal(local.getItem('gewitterradar:vault:v1:binding:scope'), ID);
+  client.retired = true;
+  await assert.rejects(client.choose(ID), {code: 'unauthorized'});
 });
 
 test('an obsolete binding asks for the available profiles once and preserves the local hint', async () => {

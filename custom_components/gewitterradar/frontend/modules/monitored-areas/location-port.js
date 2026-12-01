@@ -1,3 +1,4 @@
+import {migrationRequestUUID} from './migration-wizard.js?v=41440r1';
 // MA-016: opt-in read adapter for the existing saved-location UI.
 // It must not replace the Local-To-do inventory before the verified MA-020 cutover.
 // No browser-supplied identity, direct DB access, or implicit reference-tracker updates.
@@ -51,9 +52,9 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       if(response.next_cursor!=null&&!uuidV4(response.next_cursor))throw new Error('MA_PROFILE_INVENTORY_INVALID');
       return response;
     },
-    async copyProfile(payload,commit=false){
+    async copyProfile(payload,commit=false,requestId){
       return request(commit?'profile_copy_commit':'profile_copy_preview',payload,
-        commit?{request_id:crypto.randomUUID()}:{});
+        commit?{request_id:requestId||migrationRequestUUID()}:{});
     },
     // An arbitrary browser flag cannot declare the DB authoritative. The
     // backend must report db_active after a verified MA-020 finalization.

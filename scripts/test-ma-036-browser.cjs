@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..');
-const output=path.join(root,'.task41442','browser');fs.mkdirSync(output,{recursive:true});
+const output=path.join(root,'.task41443','browser');fs.mkdirSync(output,{recursive:true});
 const roundClose=async locator=>{
  await locator.evaluate(img=>img.decode());
  assert.equal(await locator.evaluate(img=>img.naturalWidth),1254,'original round hi-res image');
@@ -274,20 +274,21 @@ const server=http.createServer((req,res)=>{
    f.copyCalls=[];
    await openProfileCopy(f.owner,{anchor:f.owner.shadow.querySelector('.gr-ma-close'),valid:()=>true,
     listShareTargets:async id=>id?[{id:id==='alice'?'profile-a':'profile-b',name:'Familie'}]:[{id:'alice',name:'Chris'},{id:'bob',name:'Alex'}],
-    copyProfile:async(data,commit)=>{f.copyCalls.push({data,commit});return commit?{added:1,removed:data.mode==='replace'?1:0}:{nonce:'preview',add:[{name:'Zuhause'}],remove:data.mode==='replace'?[{name:'Garten'}]:[],blocked:[]};}
+    listProfileAccess:async()=>({places:[{uid:'11111111-1111-4111-8111-111111111111',linked_to_profile:true}],cutover_verified:true}),
+    copyProfile:async(data,commit)=>{f.copyCalls.push({data,commit});const id='11111111-1111-4111-8111-111111111111';return commit?{added:1,removed:data.mode==='replace'?1:0,mode:data.mode,target_location_ids:[id]}:{nonce:'33333333-3333-4333-8333-333333333333',add:[{name:'Zuhause',location_id:id,latitude:50,longitude:10}],remove:data.mode==='replace'?[{name:'Garten',location_id:'22222222-2222-4222-8222-222222222222',latitude:51,longitude:11}]:[],blocked:[],mode:data.mode,expires_in_seconds:120,expected_target_ids:[id]};}
    });
   });
   const copy=page.getByRole('dialog',{name:'Berechtigungen kopieren',exact:true});
   assert.equal(await copy.locator('select').count(),2);
-  await copy.locator('select').last().selectOption('0');assert.equal(await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).isDisabled(),true);
+  await copy.locator('select').last().selectOption('0');assert.equal(await copy.getByRole('button',{name:'Auswirkungen prüfen'}).isDisabled(),true);
   await copy.locator('select').last().selectOption('1');
   assert.match(await copy.locator('select').first().innerText(),/Familie \(Chris\)/);
-  await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).click();
+  await copy.getByRole('button',{name:'Auswirkungen prüfen'}).click();
   await copy.getByRole('button',{name:'Berechtigungen ergänzen',exact:true}).click();
-  await page.waitForFunction(()=>f.copyCalls.some(c=>c.commit));
+  await page.waitForFunction(()=>document.getElementById('host').shadowRoot.querySelector('.gr-ma043-copy-workspace')?.dataset.phase==='success');
   assert.equal(await page.evaluate(()=>f.copyCalls.at(-1).data.mode),'append');
-  await copy.locator('summary').click();await copy.getByRole('checkbox').first().check();
-  await copy.getByRole('button',{name:'Auswirkungen anzeigen'}).click();
+  await copy.getByRole('checkbox').first().check();
+  await copy.getByRole('button',{name:'Auswirkungen prüfen'}).click();
   assert.equal(await copy.getByRole('button',{name:'Berechtigungen ersetzen',exact:true}).isDisabled(),true);
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-copy-preview.png')});
   await copy.getByRole('checkbox').last().check();
@@ -305,7 +306,7 @@ const server=http.createServer((req,res)=>{
     listProfileAccess:async(user,profile)=>({places:f.profileRows.map(p=>({...p,linked_to_profile:f.grants.get(profile).has(p.uid),can_grant:true})),cutover_verified:true,next_cursor:null}),
     listAdminPlaces:async()=>({places:[],cutover_verified:true,next_cursor:null}),
     adminGrant:async(id,user,profile,revision)=>{f.profileCalls.push({id,user,profile,revision});if(f.delayGrant)await new Promise(resolve=>f.resolveGrant=resolve);f.grants.get(profile).add(id);},
-    copyProfile:async(data,commit)=>{f.profileCalls.push({copy:data,commit});return commit?{added:1,removed:0}:{nonce:'preview',add:[{name:'Zuhause'}],remove:[],blocked:[]};},refresh:async()=>{}
+    copyProfile:async(data,commit)=>{f.profileCalls.push({copy:data,commit});const id=f.profileRows[0].uid,expected=[...new Set([...f.grants.get(data.target_profile_id),id])];if(commit){f.grants.get(data.target_profile_id).add(id);return {added:1,removed:0,mode:data.mode,target_location_ids:expected};}return {nonce:'33333333-3333-4333-8333-333333333333',add:[{name:'Zuhause',location_id:id,latitude:50,longitude:10}],remove:[],blocked:[],mode:data.mode,expires_in_seconds:120,expected_target_ids:expected};},refresh:async()=>{}
    });
   });
   const profiles=page.getByRole('dialog',{name:'Profile & Freigaben',exact:true});await profiles.waitFor();
@@ -327,9 +328,9 @@ const server=http.createServer((req,res)=>{
   await profiles.getByRole('button',{name:'Berechtigungen kopieren',exact:true}).click();
   const inline=profiles.locator('.gr-ma039-body');await inline.getByRole('combobox').first().waitFor();
   assert.equal(await profiles.locator('[role=dialog]').count(),0,'copy stays in the same Level-1 surface');
-  await profiles.getByRole('button',{name:'Auswirkungen anzeigen',exact:true}).click();
+  await profiles.getByRole('button',{name:'Auswirkungen prüfen',exact:true}).click();
   await profiles.getByRole('button',{name:'Berechtigungen ergänzen',exact:true}).click();
-  await page.waitForFunction(()=>f.profileCalls.some(c=>c.commit));
+  await page.waitForFunction(()=>document.getElementById('host').shadowRoot.querySelector('.gr-ma043-copy-workspace')?.dataset.phase==='success').catch(async error=>{console.error(await profiles.locator('.gr-ma043-copy-workspace').innerText(),await page.evaluate(()=>({rows:f.profileRows,grants:[...f.grants].map(([k,v])=>[k,[...v]]),calls:f.profileCalls})));throw error;});
   await profiles.getByRole('button',{name:'Freigaben',exact:true}).click();assert.equal(await subject.inputValue(),'1');
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-profile-workspace.png')});
   const profilePickerShell=subject.locator('..');assert.equal(await profilePickerShell.locator('.release-history-future-chevron').count(),1);

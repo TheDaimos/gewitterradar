@@ -1,0 +1,32 @@
+# V4.14.43 DEV – Profil-Hotfix und Berechtigungs-UX
+
+Ausgang: `b8689c88bb1b368766c37b788f9cbb8bbd1a7ff1`, Feature-Branch sauber im getrackten Bestand. GR 4.14.42 / HA 0.25.228. Vorhandene unversionierte Arbeitsverzeichnisse bewahren; 4.14.40-Rückfalltag unverändert. Bootstrap, Partner-/Modulschutz und geschütztes Referenzpaar gelesen; GR deploy/dev 5798b534 / WR deploy/dev 850c3542 geprüft. PROD/FINAL bleiben unangetastet.
+
+## Vor Änderung reproduzierte Befunde
+
+P0: Das Backend erlaubt `gewitterradar:tracker-filter:v1` als JSON-Liste. `SettingsVaultClient.validateProfile` lehnt jedoch sämtliche JSON-Werte ab, deren Prototyp nicht Object.prototype ist. Eine gültige gespeicherte Filterliste reproduziert nach leerer lokaler Bindung beim `choose()` den Fehler `settings_storage`; kein Profil wird aktiviert. Das ist eine frontendseitige Fehlbewertung gültiger Serverdaten, kein nachgewiesener Speicherfehler auf dem echten Android-Gerät.
+
+P1: `LocationPort.copyProfile(..., true)` ruft direkt `crypto.randomUUID()` auf. In einem nachgestellten lokalen HTTP-Kontext mit getRandomValues, aber ohne randomUUID, scheitert die Übernahme vor dem ersten API-Aufruf. Vorschau benötigt keine UUID und funktioniert deshalb trotzdem. Zusätzlich umfasst das bisherige UI-Catch auch das spätere Aktualisieren des Elternfensters; ein dortiger Fehler kann eine bereits bestätigte Mutation irreführend als unbestätigt darstellen.
+
+Geplante begrenzte Eingriffe: Vault-Client/Setup und zugehörige Fehlermeldungen, bestehender MA-Port, Berechtigungskopie-Vorschau um stabile Standortreferenzen ergänzen, Kopieransicht mit Read-after-write und idempotenter Wiederholung sowie zwei Spalten. Keine Schemaänderung; Autorisierung, Vault-Sperre, SQLite-Transaktion/Rollback, Vorschauablauf und Schutz des letzten Zugriffs bleiben erhalten. Unabhängige Wetter-/Eye-/Lightning-/WR-Module und originale Ortssuche schützen. Neue Hashnachweise begrenzen ausdrücklich autorisierte Änderungen gegenüber dem bisherigen Stand; historische Prüfungen bleiben bestehen.
+
+## Tatsächlich umgesetzt
+
+GR **4.14.43 DEV / HA 0.25.229**, Runtime `41443r1`, Modulset `E414-43A1`. Die V4.14.42-One-Pager-Architektur bleibt Grundlage. Cache-Abhängigkeiten und Spiegel wurden durch den vorhandenen Versions-/Buildprozess synchronisiert; keine Änderung unabhängiger Wetterlogik.
+
+P0: Der Client akzeptiert die vom Backend erlaubten JSON-Listen neben JSON-Objekten. Ungültige Profildaten erhalten einen eigenen Fehler statt einer irreführenden Speicherbestätigung. Vorhandenes Profil auswählen bleibt eine authentifizierte Leseoperation mit lokaler Bindung, ohne Profilanlage oder serverseitiges Überschreiben. Gleichzeitige Zuordnungsversuche desselben Profils werden zusammengeführt; Setup-Bedienelemente sind während laufender Vorgänge gesperrt. Offline-Wiederholung, ungültige Daten und veraltete Sitzungen bleiben abgesichert.
+
+P1: Die Kopie verwendet den vorhandenen sicheren UUID-Fallback und eine bei Wiederholung unveränderte Vorgangskennung. Nach der Commit-Antwort liest das Frontend alle Seiten der tatsächlichen Zielrechte erneut und vergleicht die vollständige Standort-ID-Menge mit der gültigen Vorschau. Erst danach erscheint Erfolg. Bei Antwortverlust wird derselbe serverseitig idempotente Vorgang erneut geprüft; keine neue Mutation mit anderer Kennung. Fehler beim anschließenden Aktualisieren des Elternfensters widerrufen einen bereits bestätigten Erfolg nicht. Vorschau-/Commit-Antworten wurden additiv um stabile Standortreferenzen, Koordinaten, Ablaufzeit und erwartete/tatsächliche Zielmenge erweitert. SQL-Schreibschutz, Bestätigung, Autorisierung, Sperrreihenfolge und Rollback bleiben unverändert.
+
+P2: Links filterbare, intern scrollbare Standortvorschau mit Ergänzen/Entfernen/Geschützt und Zählern; rechts Profilwahl, direkte Ersetzen-Checkbox, Zustand und sichtbare Aktionen. Gleiche Namen bleiben über Nummer und Koordinaten unterscheidbar. Keine zusätzliche Pflichtauswahl, kein Checkbox-Akkordeon und keine neue Dialogebene. Smartphone untereinander; bestehender Rahmen, Original-Close-X und Chevrons bleiben erhalten.
+
+## Lokal ausgeführte Prüfungen
+
+- Neuer Chromium-Lauf `scripts/test-ma-043-profile-flow.cjs`: tatsächliche Frontendmodule → synthetischer HA-Transport → reale Vault-Domänenlogik mit atomarem Test-Diskadapter und realer SQLite-Datei → erneute API-Abfrage. Keine vorgegebenen Erfolgsantworten für Vault oder SQL. Cache-Leerung, gespeicherte Filterliste, Offline-Wiederholung, Doppelklick, 43 Orte einschließlich zwei `afrika`, verlorene Commit-Antwort, gleiche Wiederholungskennung, verzögertes Zurücklesen, bestätigtes Ersetzen, Schutz des letzten Zugriffs, konkurrierende Änderung, veraltete/abgelaufene Vorschau, Adminschutz und Eltern-Refreshfehler bestanden. Desktop 1280×800, iPad-Viewport 1024×768 und Smartphone 390×844; Aktionen sichtbar, Vorschau scrollbar, Tastaturfolge geprüft. Keine PageErrors.
+- Bestehender Chromium-Lauf: fünf Viewports 1440×1000, 1280×800, 1024×768, 390×844 und 740×360 erfolgreich. Filter-/Profil-/Standort-/Navigations- und Close-X-Prüfungen bleiben erhalten. HA-/Vault-Antworten sind hier wie bisher synthetisch.
+- Bestehender Vault-Browserlauf: Profilerstellung und Namensbearbeitung per Touch/Tastatur, Startup bei HA-/WS-Wechseln, idempotente Wiederholung, Cache-Verlust, getrennte Geräte/Konten und V181-Migration erfolgreich.
+- Neun Vault-Clienttests erfolgreich; 41 MA-JavaScript-Verträge erfolgreich (zwei veraltete explizite Cache-Revisionsassertionen auf die tatsächliche 43er-Version aktualisiert).
+- 31 lokal ausführbare Python-Verträge erfolgreich; die drei nativen HA-Dateien können lokal mangels Home Assistant nicht importiert werden. Der vorhandene native CI-Job führt diese mit echtem HA aus; sein WebSocket-Test enthält zusätzlich Persistenz/Filterliste und die vollständige 43-Orte-Kopie mit erneutem Lesen und Serverautorisierung.
+- Vollständiger Frontend-Build samt negativen Source-/Asset-/Spiegel-/Inventarproben erfolgreich. Isolation schützt weiterhin 130 unabhängige Dateien mit historischer Vergleichskette und zusätzlich begrenzten geprüften MA-043-Hashes.
+
+Keine physische Android-/iPad- oder VM109-Abnahme behauptet. Die beiden reproduzierten Codefehler erklären die gemeldeten Fehlerbilder; ohne Live-Gerätelogs ist die konkrete Ursache des Betreibergeräts noch nicht abschließend bewiesen. Bestehende Wetter-/Lightning-Funktionen und reale DRA-Installation bleiben Betreiberprüfung. CI-, Commit- und Downloadnachweise werden nach tatsächlicher Bereitstellung ergänzt.

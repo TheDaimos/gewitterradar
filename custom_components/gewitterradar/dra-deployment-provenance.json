@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.42",
-  "build": "V4.14.42-DEV-2026-11-30",
-  "runtimeRevision": "41442r1",
-  "moduleSetId": "E414-42A1",
-  "baselineFeatureHead": "7759a8f8c4512bf3ea17eb016ee7cfff3c6f0529",
+  "productVersion": "4.14.43",
+  "build": "V4.14.43-DEV-2026-12-01",
+  "runtimeRevision": "41443r1",
+  "moduleSetId": "E414-43A1",
+  "baselineFeatureHead": "b8689c88bb1b368766c37b788f9cbb8bbd1a7ff1",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 safeguards retained; DEV VM109 premium refinement round 1; existing two-level workspace and unchanged SQLite safeguards; operator device acceptance pending; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 safeguards retained; DEV VM109 profile recovery and verified permission copy; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

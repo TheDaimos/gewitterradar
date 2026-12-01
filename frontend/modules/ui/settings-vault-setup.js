@@ -220,12 +220,16 @@ export function mountVaultSetup(owner, client, {retry, boot, safeError, fileDown
   async function run(operation, message = t('checking')) {
     if (busy) return;
     busy = true;
+    root.setAttribute('aria-busy','true');
+    const enabled=[...root.querySelectorAll('button,input,select')].filter(n=>!n.disabled);enabled.forEach(n=>{n.disabled=true;});
     status.textContent = message;
     alert.textContent = '';
     try { await operation(); }
     catch (error) { alert.textContent = safeError(error); }
     finally {
       busy = false;
+      root.setAttribute('aria-busy','false');
+      enabled.forEach(n=>{n.disabled=false;});
       status.textContent = '';
     }
   }

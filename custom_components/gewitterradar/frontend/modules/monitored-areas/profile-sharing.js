@@ -1,5 +1,5 @@
-import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons} from './premium-dialog.js?v=41442r1';
-import {openProfileCopy} from './profile-copy.js?v=41442r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons} from './premium-dialog.js?v=41443r1';
+import {openProfileCopy} from './profile-copy.js?v=41443r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -106,7 +106,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const shareTab=button('Freigaben',()=>switchMode('share')),copyTab=button('Berechtigungen kopieren',()=>void switchMode('copy')),advancedTab=button('Erweiterte Verwaltung',()=>switchMode('advanced'));
  tabs.append(shareTab,copyTab,advancedTab);head.after(tabs);
  let copyMounted=false,advancedLoaded=false,currentMode='share';
- function switchMode(value){currentMode=value;if(value==='advanced'&&!advancedLoaded){advancedLoaded=true;if(admin)void loadAdminPlaces();void loadDirectory();}grid.hidden=value!=='share';copyPane.hidden=value!=='copy';advancedPane.hidden=value!=='advanced';footBtns.hidden=value!=='share';for(const [tab,key] of [[shareTab,'share'],[copyTab,'copy'],[advancedTab,'advanced']])tab.setAttribute('aria-pressed',String(value===key));if(value==='copy'&&!copyMounted){copyMounted=true;void openProfileCopy(owner,{mount:copyPane,listShareTargets,copyProfile,valid:verifyContext,refresh:async()=>{await loadProfileAccess();await refresh?.();}});}}
+ function switchMode(value){currentMode=value;if(value==='advanced'&&!advancedLoaded){advancedLoaded=true;if(admin)void loadAdminPlaces();void loadDirectory();}grid.hidden=value!=='share';copyPane.hidden=value!=='copy';advancedPane.hidden=value!=='advanced';footBtns.hidden=value!=='share';for(const [tab,key] of [[shareTab,'share'],[copyTab,'copy'],[advancedTab,'advanced']])tab.setAttribute('aria-pressed',String(value===key));if(value==='copy'&&!copyMounted){copyMounted=true;void openProfileCopy(owner,{mount:copyPane,listShareTargets,copyProfile,listProfileAccess,valid:verifyContext,refresh:async()=>{await loadProfileAccess();await refresh?.();}});}}
  copyTab.hidden=!admin||typeof copyProfile!=='function';
  const grid=el("div",null,"gr-ma022-grid"),left=el("section",null,"gr-ma022-card");
  left.append(el("h3","Standortfreigaben"),el("p","Bestehende Zugriffe bleiben erhalten. Markiere weitere Standorte zum Ergänzen.","gr-ma022-hint"));
@@ -461,7 +461,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const onVaultChange=()=>{if(!verifyContext())closeOverlay()};
  function closeOverlay(){
   const subject=subjects[Number(subjectSelect.value)];profileViewCache.set(owner,{identity:openedIdentity,query:filter.value,subject:subject?subject.user+'|'+subject.profile:null,mode:currentMode,scroll:list.scrollTop});
-  disposeChevrons();clearTimeout(searchTimer);owner._settingsVault?.removeEventListener?.("change",onVaultChange);
+  copyPane.__disposeCopy?.();disposeChevrons();clearTimeout(searchTimer);owner._settingsVault?.removeEventListener?.("change",onVaultChange);
   overlay.remove();if(returnFocus?.isConnected)returnFocus.focus({preventScroll:true});
  }
  overlay.__dispose=closeOverlay;

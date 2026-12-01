@@ -24,7 +24,10 @@ const approved=JSON.parse(readFileSync(new URL('../tests/fixtures/ma039-reviewed
 const hash=text=>createHash('sha256').update(normalize(text)).digest('hex');
 const approved40=JSON.parse(readFileSync(new URL('../tests/fixtures/ma040-reviewed-changes.json',import.meta.url),'utf8'));
 const approved41=JSON.parse(readFileSync(new URL('../tests/fixtures/ma041-reviewed-changes.json',import.meta.url),'utf8'));
+const approved43=JSON.parse(readFileSync(new URL('../tests/fixtures/ma043-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const fix43=approved43.files[path];if(fix43){const prior=git('show',approved43.baseline+':'+path);assert.equal(hash(current),fix43.after,path+' MA-043 reviewed change');assert.equal(hash(prior),fix43.before,path+' MA-043 baseline');current=prior;}
+
  const fix41=approved41.files[path];if(fix41){const prior=git('show',approved41.baseline+':'+path);assert.equal(hash(current),fix41.after,path+' MA-041 reviewed change');assert.equal(hash(prior),fix41.before,path+' MA-041 baseline');current=prior;}
 
  const fix=approved40.files[path];if(fix){const prior=git('show',approved40.baseline+':'+path);assert.equal(hash(current),fix.after,path+' MA-040 reviewed change');assert.equal(hash(prior),fix.before,path+' MA-040 baseline');current=prior;}
@@ -48,4 +51,5 @@ for(const dir of ['custom_components/gewitterradar/monitored_areas','custom_comp
  }
 }
 for(const path of ['custom_components/gewitterradar/__init__.py','custom_components/gewitterradar/vault_schema.py'])reviewed(path,readFileSync(path,'utf8'));
-console.log('PASS MA-036/039 isolation:',checked,'independent frontend/backend files identical after delivery identity normalization');
+for(const path of Object.keys(approved43.files))reviewed(path,readFileSync(path,'utf8'));
+console.log('PASS MA-036/039/043 isolation:',checked,'independent frontend/backend files identical after delivery identity normalization');

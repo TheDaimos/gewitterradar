@@ -1,4 +1,4 @@
-import {element as el,premiumDialog} from './premium-dialog.js?v=41442r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41443r1';
 export const REMINDER_KEY='gewitterradar:blitzortung-setup:v1';
 export function setupNeeded(status,snapshot){
  if(status?.installed!==true||!Array.isArray(snapshot?.entries))return false;
