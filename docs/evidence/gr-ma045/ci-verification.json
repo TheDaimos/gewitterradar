@@ -1,0 +1,40 @@
+{
+  "sourceCommit": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+  "ciDocumentationCommit": "fd19ec9a568b5231378cc8af287fa698b4eee2d0",
+  "tests": {
+    "nativeHA": 17,
+    "integration": 129,
+    "integrationSubtests": 21
+  },
+  "runs": {
+    "consolidated": 46914442061,
+    "integration": 46914442779,
+    "sharedFrontend": 46914443263
+  },
+  "artifact": {
+    "id": 15624898429,
+    "name": "GR-V4.14.45-DEV-verified-3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "bytes": 121257006,
+    "url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442061/artifacts/15624898429"
+  },
+  "browserEvidenceArtifact": {
+    "id": 15625045493,
+    "url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442061/artifacts/15625045493"
+  },
+  "logEvidence": {
+    "native": [
+      "2026-12-02T15:28:14.4736134Z 17 passed in 1.27s"
+    ],
+    "integration": [
+      "2026-12-02T15:28:47.1175635Z 129 passed, 21 subtests passed in 5.87s"
+    ],
+    "browser": [
+      "2026-12-02T15:27:24.8542097Z PASS MA-036..042 Chromium two-level workspace: 5 viewports; circular close initial/focus/hover/pointer-down/pressed; tracker filters, persistence, touch simulation, profile copy preview/confirmation; stacked headers, both sources and location workflows; mocked HA/Vault",
+      "2026-12-02T15:27:29.0948518Z PASS MA-043 full frontend/API/persistent Vault+SQLite/readback; synthetic HA transport",
+      "2026-12-02T15:27:46.6845125Z PASS MA-044 mobile state, compact rows, copy, batch archive, atlas groups/pan/select and desktop/iPad",
+      "2026-12-02T15:28:18.9977016Z PASS MA-045 layering, DPR2, touch geometry, atlas toolbar, scroll and selection, content height, profile tabs/footer and native modal hosts",
+      "2026-12-02T15:29:24.2966607Z PASS performance after ["
+    ]
+  },
+  "physicalHAOrMobileAcceptance": "not_performed"
+}

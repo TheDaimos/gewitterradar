@@ -1,0 +1,90 @@
+[
+  {
+    "id": 46914442224,
+    "name": "Build V4.14.45 MA opt-in and migration DEV mirrors",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442224"
+  },
+  {
+    "id": 46914442326,
+    "name": "MA-020 journal schema contracts",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442326"
+  },
+  {
+    "id": 46914442779,
+    "name": "Validate Gewitterradar integration",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442779"
+  },
+  {
+    "id": 46914442061,
+    "name": "MA V9 consolidated regression gate",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442061"
+  },
+  {
+    "id": 46914442698,
+    "name": "Hi-Res asset retention",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442698"
+  },
+  {
+    "id": 46914442679,
+    "name": "MA-004 targeted frontend contract",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442679"
+  },
+  {
+    "id": 46914442000,
+    "name": "MA frontend module registration DEV",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442000"
+  },
+  {
+    "id": 46914442346,
+    "name": "MA-023 read-only tracker name contracts",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442346"
+  },
+  {
+    "id": 46914441866,
+    "name": "Diagnostic contract",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914441866"
+  },
+  {
+    "id": 46914442126,
+    "name": "MA-025 Blitzortung read-only inventory",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914442126"
+  },
+  {
+    "id": 46914443263,
+    "name": "Validate shared Gewitterradar frontend",
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "3ca93be7dee6ea81e0460b6d9385a491c69c00fd",
+    "html_url": "https://github.com/TheDaimos/gewitterradar/actions/runs/46914443263"
+  }
+]
