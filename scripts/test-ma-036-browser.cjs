@@ -137,7 +137,7 @@ const server=http.createServer((req,res)=>{
   if(viewport.width>=1024){const box=await detail.locator('.gr-ma-detail-details').evaluate(n=>({height:n.clientHeight,content:n.scrollHeight,items:[...n.children].map(c=>[c.className,c.getBoundingClientRect().height])}));assert.ok(box.content<=box.height+2,'core functions fit without scrolling: '+JSON.stringify(box));}
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-clean.png')});
   await detail.getByRole('button',{name:'Überwachung · Radien & Aufzeichnung',exact:true}).click();
-  const topic=manager.locator('.gr-ma-topic-overlay');await topic.locator('input[type=number]').first().waitFor();
+  const topic=page.locator('.gr-ma-topic-overlay');await topic.locator('input[type=number]').first().waitFor();
   await headerRows(topic.locator('header'));
   const radius=topic.locator('input[type=number]').first(),alarm=topic.locator('input[type=number]').last();
   await radius.fill('');await topic.getByRole('button',{name:'Einstellungen speichern'}).click();

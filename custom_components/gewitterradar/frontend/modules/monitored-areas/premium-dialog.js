@@ -1,5 +1,33 @@
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41444r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41445r1';
+import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
+// Every MA level shares its active native/modal host. Equal stack levels plus
+// DOM order avoid competing magic z-indices and escaping a native top layer.
+const locationLayers=new WeakMap();
+export function mountLocationLayer(owner,overlay,{anchor}={}){
+ let stack=locationLayers.get(owner);if(!stack){stack=[];locationLayers.set(owner,stack);}
+ const prior=stack.at(-1),previous=anchor||owner.shadow.activeElement;
+ const native=previous?.closest?.('dialog[open]')||owner.shadow.getElementById('map-fullscreen-dialog');
+ const settings=owner.shadow.getElementById('settings-backdrop');
+ const owned=prior&&(!previous?.isConnected||prior.overlay.contains(previous));
+ const host=owned?prior.host:(native?.open?native:settings?.classList.contains('open')?settings:owner.shadow);
+ let contextual=previous;while(contextual?.parentNode&&contextual.parentNode!==host)contextual=contextual.parentNode;
+ let underlying=owned?prior.overlay:previous?.closest?.('[role=dialog]')?(contextual?.parentNode===host?contextual:previous.closest('[role=dialog]')):prior?.overlay;
+ for(const popup of underlying?.querySelectorAll('[popover]')||[])if(popup.matches(':popover-open'))popup.hidePopover();
+ host.append(overlay);
+ if(underlying?.contains(overlay))underlying=null;
+ if(underlying&&underlying!==host){const level=getComputedStyle(underlying).zIndex;if(level!=='auto')overlay.style.setProperty('z-index',level,'important');}
+ const saved=underlying?{inert:underlying.inert,hidden:underlying.getAttribute('aria-hidden')}:null;
+ overlay.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+ if(underlying){underlying.inert=true;underlying.setAttribute('aria-hidden','true');}
+ const entry={overlay,host,released:false};stack.push(entry);
+ return ()=>{if(entry.released)return;entry.released=true;
+  const index=stack.indexOf(entry);for(const child of stack.slice(index+1).reverse())child.overlay.__dispose?.();
+  if(index>=0)stack.splice(stack.indexOf(entry),1);
+  if(underlying){underlying.inert=saved.inert;if(saved.hidden===null)underlying.removeAttribute('aria-hidden');else underlying.setAttribute('aria-hidden',saved.hidden);}
+  if(!stack.length)locationLayers.delete(owner);
+ };
+}
 // MA-042: material and Chevron geometry copied from the existing worldwide-search/settings components.
 export const MA_PREMIUM_FRAME_STYLES=`
 .gr-ma-premium-frame{position:relative;isolation:isolate;border:1px solid transparent!important;border-radius:18px!important;background:radial-gradient(circle at 12% 0,rgba(31,64,88,.26),transparent 38%),linear-gradient(180deg,rgba(11,24,35,.992),rgba(5,14,22,.997))!important;box-shadow:0 30px 95px rgba(0,0,0,.76),0 0 42px rgba(67,157,231,.08),inset 0 1px 0 rgba(255,255,255,.025)!important}
@@ -17,6 +45,19 @@ export const MA_PROFILE_CHEVRON_STYLES=`
 @media(prefers-reduced-motion:reduce){.gr-ma022-panel .release-history-future-chevron,.gr-ma039-panel .release-history-future-chevron{transition:none}}
 @media(forced-colors:active){.gr-ma-select-shell select{appearance:auto!important}.gr-ma-select-shell>.release-history-future-chevron{display:none}}
 `;
+
+// Scoped MA material; original Close-X, Eye and scroll assets retain their surfaces.
+export const MA_METAL_CONTROLS_STYLES=`
+.gr-ma-panel.gr-ma-panel :is(.gr-ma-tools button,.gr-ma-more>summary,.gr-ma-mobile-tabs button,.gr-ma-batch-toolbar button),.gr-ma-detail :is(.gr-ma-detail-shortcuts button,.gr-ma-functions .gr-ma-detail-theme),.gr-ma-topic-panel button.gr-ma-topic-save,.gr-ma022-panel.gr-ma022-panel :is(.gr-ma041-tabs button,.gr-ma022-foot button),#gr-ma-location-overview :is(.toolbar button,.ma-atlas-views button,.actions button){border:1px solid #6b8190!important;border-radius:8px!important;background:linear-gradient(180deg,#b6c4cd 0%,#556c7a 3%,#243c4c 12%,#142a3a 49%,#102333 83%,#40596a 97%,#8d9fab 100%)!important;box-shadow:inset 0 1px #eaf5ff66,inset 1px 0 #c1d9e822,0 2px 4px #0007!important;color:#e3edf5!important;text-shadow:0 1px 1px #000;font-weight:600!important;touch-action:manipulation}
+.gr-ma-panel .gr-ma-alphabet{scroll-padding-inline:6px;overscroll-behavior-x:contain;touch-action:pan-x;padding:4px 2px!important;max-height:none!important}
+.gr-ma-panel .gr-ma-alphabet button{flex:none;min-width:36px!important;min-height:38px!important;border:1px solid #83949f!important;border-radius:7px!important;background:linear-gradient(160deg,#d9e1e6 0%,#8697a3 3%,#354b5b 12%,#1d3343 47%,#112635 77%,#596e7b 96%,#b5c3cc 100%)!important;box-shadow:inset 0 1px #f4faff99,inset 1px 0 #c7dce833,0 2px 4px #0008!important;color:#e6eef3!important;font:600 14px/1 Georgia,serif!important;letter-spacing:.025em;text-shadow:0 1px 2px #000;touch-action:manipulation}
+.gr-ma-panel .gr-ma-alphabet button[aria-pressed=true],.gr-ma-panel.gr-ma-panel .gr-ma-mobile-tabs button[aria-selected=true],.gr-ma022-panel.gr-ma022-panel .gr-ma041-tabs button[aria-pressed=true],#gr-ma-location-overview .ma-atlas-views button[aria-pressed=true]{border-color:#69bdf2!important;background:linear-gradient(180deg,#b0dbf5 0%,#3b83ad 4%,#1a4c6c 15%,#103650 80%,#36688a 97%,#8ec9ee 100%)!important;color:#f0f8ff!important}
+@media(hover:hover){.gr-ma-panel.gr-ma-panel :is(.gr-ma-tools button,.gr-ma-more>summary,.gr-ma-mobile-tabs button,.gr-ma-batch-toolbar button):hover:not(:disabled),.gr-ma-detail :is(.gr-ma-detail-shortcuts button,.gr-ma-functions .gr-ma-detail-theme):hover:not(:disabled),.gr-ma-topic-panel button.gr-ma-topic-save:hover:not(:disabled),.gr-ma022-panel.gr-ma022-panel :is(.gr-ma041-tabs button,.gr-ma022-foot button):hover:not(:disabled),#gr-ma-location-overview :is(.toolbar button,.ma-atlas-views button,.actions button):hover:not(:disabled),.gr-ma-panel .gr-ma-alphabet button:hover:not(:disabled){filter:brightness(1.13)}}
+.gr-ma-panel.gr-ma-panel :is(.gr-ma-tools button,.gr-ma-more>summary,.gr-ma-mobile-tabs button,.gr-ma-batch-toolbar button):active:not(:disabled),.gr-ma-detail :is(.gr-ma-detail-shortcuts button,.gr-ma-functions .gr-ma-detail-theme):active:not(:disabled),.gr-ma-topic-panel button.gr-ma-topic-save:active:not(:disabled),.gr-ma022-panel.gr-ma022-panel :is(.gr-ma041-tabs button,.gr-ma022-foot button):active:not(:disabled),#gr-ma-location-overview :is(.toolbar button,.ma-atlas-views button,.actions button):active:not(:disabled),.gr-ma-panel .gr-ma-alphabet button:active:not(:disabled){transform:translateY(1px);filter:brightness(.88);box-shadow:inset 0 2px 5px #0009,inset 0 -1px #c7dceb44!important}
+.gr-ma-panel.gr-ma-panel :is(.gr-ma-tools button,.gr-ma-more>summary,.gr-ma-mobile-tabs button,.gr-ma-batch-toolbar button):focus-visible,.gr-ma-detail :is(.gr-ma-detail-shortcuts button,.gr-ma-functions .gr-ma-detail-theme):focus-visible,.gr-ma-topic-panel button.gr-ma-topic-save:focus-visible,.gr-ma022-panel.gr-ma022-panel :is(.gr-ma041-tabs button,.gr-ma022-foot button):focus-visible,#gr-ma-location-overview :is(.toolbar button,.ma-atlas-views button,.actions button):focus-visible,.gr-ma-panel .gr-ma-alphabet button:focus-visible{outline:2px solid #b9dfff;outline-offset:2px}
+.gr-ma-panel.gr-ma-panel :is(.gr-ma-tools button,.gr-ma-more>summary,.gr-ma-mobile-tabs button,.gr-ma-batch-toolbar button):disabled,.gr-ma-detail :is(.gr-ma-detail-shortcuts button,.gr-ma-functions .gr-ma-detail-theme):disabled,.gr-ma-topic-panel button.gr-ma-topic-save:disabled,.gr-ma022-panel.gr-ma022-panel :is(.gr-ma041-tabs button,.gr-ma022-foot button):disabled,#gr-ma-location-overview :is(.toolbar button,.ma-atlas-views button,.actions button):disabled,.gr-ma-panel .gr-ma-alphabet button:disabled{opacity:.45;cursor:default}
+`;
+
 export function observePremiumChevrons(root){
  const decorate=()=>{
   for(const select of root.querySelectorAll('select'))if(!select.parentElement.classList.contains('gr-ma-select-shell')){
@@ -47,12 +88,9 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  `+FRAMELESS_CLOSE_STYLES+MA_PREMIUM_FRAME_STYLES+MA_PROFILE_CHEVRON_STYLES;
  overlay.append(style,panel);
  const previous=anchor||owner.shadow.activeElement;
- const underlying=previous?.closest('[role=dialog]');const inert=underlying?.inert;
- if(underlying)underlying.inert=true;
- const portal=owner.shadow.getElementById('map-fullscreen-dialog')?.open?owner.shadow.getElementById('map-fullscreen-dialog'):owner.shadow.getElementById('settings-backdrop')?.classList.contains('open')?owner.shadow.getElementById('settings-backdrop'):owner.shadow;
- portal.append(overlay);
+ const lifetime=new AbortController();const releaseLayer=mountLocationLayer(owner,overlay,{anchor:previous});bindMobileViewport(overlay,{signal:lifetime.signal});
  const disposeChevrons=observePremiumChevrons(panel);
- function close(){if(!overlay.isConnected)return;disposeChevrons();overlay.remove();onClose?.();if(underlying)underlying.inert=inert;if(previous?.isConnected&&valid())previous.focus({preventScroll:true});}
+ function close(){if(!overlay.isConnected)return;lifetime.abort();disposeChevrons();releaseLayer();overlay.remove();onClose?.();if(previous?.isConnected&&valid())previous.focus({preventScroll:true});}overlay.__dispose=close;
  exit.onclick=back.onclick=close;
  overlay.addEventListener('keydown',event=>{
   if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();close();}

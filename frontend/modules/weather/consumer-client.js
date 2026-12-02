@@ -1,9 +1,9 @@
-import {openBlitzortungSetup,REMINDER_KEY} from '../monitored-areas/blitzortung-setup.js?v=41444r1';
-import {openTrackerFilter,readTrackerFilter,visibleTrackers} from '../monitored-areas/tracker-filter.js?v=41444r1';
+import {openBlitzortungSetup,REMINDER_KEY} from '../monitored-areas/blitzortung-setup.js?v=41445r1';
+import {openTrackerFilter,readTrackerFilter,visibleTrackers} from '../monitored-areas/tracker-filter.js?v=41445r1';
 import {buildRasterMosaicV2Request} from './p7-010/raster-mosaic-consumer.js?v=411229r1';
 import {validateRasterMosaicV2} from './p7-010/raster-mosaic-contract.js?v=411229r1';
 import { defineModule } from '../core/runtime.js?v=41109r1';
-export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.34',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
+export const MODULE_META=Object.freeze({id:'weather.consumer-client',version:'1.2.35',group:'Weather-Engine',function:'WeatherRouter Consumer V1/V2',subfunctions:['Discovery','Capability-Katalog','Resolve','Quellenstatus','Diagnose-Trace','Weather Engine Diagnose'],file:'modules/weather/consumer-client.js'});
 /* WeatherRouter Consumer V1 – independent, read-only adapter.
  * No provider binding, no internal WeatherRouter import, no implicit HA/home location.
  * WeatherRouter is optional; this client never touches the existing Blitzortung pipeline.

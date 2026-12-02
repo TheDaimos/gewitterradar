@@ -1,6 +1,6 @@
-import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41444r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41445r1';
 import {WORLD_PATHS} from './world-atlas.js?v=41441r1';
-import {bindMobileViewport} from './mobile-workspace.js?v=41444r1';
+import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 /** Local Natural Earth atlas, read-only location projection. No map-provider traffic. */
 export const VIEWPORT_BOX=Object.freeze({width:1000,height:480});
 const NS='http://www.w3.org/2000/svg';
@@ -92,8 +92,19 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
  @media(max-width:600px){#gr-ma-location-overview{padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))}#gr-ma-location-overview .panel{height:100%;max-height:100%;padding:8px}#gr-ma-location-overview header strong{font:750 18px system-ui}#gr-ma-location-overview header small{display:none}#gr-ma-location-overview .ma-back{min-height:32px!important;padding:2px 7px}#gr-ma-location-overview .toolbar{padding:4px 0;gap:4px}#gr-ma-location-overview .toolbar input{flex:1;min-width:100px;width:0}#gr-ma-location-overview .toolbar button{min-height:34px;padding:4px;font-size:11px}#gr-ma-location-overview .toolbar select{font-size:12px;width:85px}#gr-ma-location-overview .ma-atlas-views{display:flex;gap:4px;padding:4px 0;flex:none}#gr-ma-location-overview .ma-atlas-views button{flex:1;min-height:34px;padding:4px}#gr-ma-location-overview .ma-atlas-views button[aria-pressed=true]{border-color:#59b7f4;background:#153b58}#gr-ma-location-overview .main{display:flex;flex-direction:column;min-height:0}#gr-ma-location-overview .plot{flex:1;min-height:0}#gr-ma-location-overview .sidebar{flex:1;min-height:0}#gr-ma-location-overview[data-view=map] .sidebar,#gr-ma-location-overview[data-view=list] .plot{display:none}#gr-ma-location-overview .details{position:absolute;bottom:26px;left:6px;right:6px;max-height:45%;overflow:auto;padding:6px;background:#0b1c28ee;z-index:2}#gr-ma-location-overview .details>strong{display:none}#gr-ma-location-overview .ma-atlas-detail-toggle{display:block;width:100%;text-align:left;overflow-wrap:anywhere;min-height:36px;font-size:13px;font-weight:700}#gr-ma-location-overview .details:not([data-expanded=true])>p{display:none}#gr-ma-location-overview .details p{font-size:11px}#gr-ma-location-overview .actions{margin-top:4px}#gr-ma-location-overview .actions button{min-height:34px;font-size:11px}#gr-ma-location-overview .foot{max-height:26px;overflow:auto;font-size:9px}#gr-ma-location-overview .results{contain:content}}
  `;
   const panel=node('section');panel.className='panel gr-ma-premium-frame';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
+  style.textContent+=MA_METAL_CONTROLS_STYLES+MA_PROFILE_CHEVRON_STYLES+`
+ #gr-ma-location-overview .ma-atlas-filter-row,#gr-ma-location-overview .ma-atlas-map-row{display:flex;align-items:center;gap:6px;min-width:0}#gr-ma-location-overview .ma-atlas-filter-row{flex:1}#gr-ma-location-overview .ma-atlas-filter-row input{min-width:140px;width:0}
+ #gr-ma-location-overview .gr-ma-select-shell{flex:none}#gr-ma-location-overview .gr-ma-select-shell>.release-history-future-chevron{display:block;width:10px;height:10px;border-right:2px solid #f1ca74;border-bottom:2px solid #f1ca74;transform:rotate(45deg);top:calc(50% - 7px);right:13px;filter:drop-shadow(0 1px 1px #4c301c)}
+ #gr-ma-location-overview .ma-atlas-group{display:flex;flex-direction:column;overflow:hidden;padding:7px;gap:5px;max-height:70%}#gr-ma-location-overview .ma-atlas-group>strong,#gr-ma-location-overview .ma-atlas-group>button{flex:none}#gr-ma-location-overview .ma-atlas-group-list{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}#gr-ma-location-overview .ma-atlas-group-list button{min-height:40px;padding:6px 8px;line-height:1.35;margin-top:3px;border-color:#587181;background:linear-gradient(#1b3546,#102433)}
+ @media(max-width:600px){
+ #gr-ma-location-overview .toolbar{display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px;padding:5px 0!important;overflow:visible}
+ #gr-ma-location-overview .ma-atlas-filter-row{display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:5px;width:100%}#gr-ma-location-overview .ma-atlas-filter-row input{width:100%!important;min-width:0!important;font-size:12px;min-height:40px}#gr-ma-location-overview .ma-atlas-filter-row select{width:94px;min-height:40px;padding-left:9px}
+ #gr-ma-location-overview .ma-atlas-map-row{display:grid;grid-template-columns:40px 40px minmax(0,1fr) 60px;gap:5px;width:100%}#gr-ma-location-overview .ma-atlas-map-row button{min-height:40px!important;min-width:0;padding:5px;font-size:12px;white-space:nowrap}#gr-ma-location-overview .ma-atlas-map-row button:nth-child(-n+2){font-size:19px}
+ #gr-ma-location-overview .ma-atlas-group{max-height:70%;font-size:12px}#gr-ma-location-overview .ma-atlas-group>button{min-height:36px;margin-top:0;padding:5px 8px}
+ }
+`;
   const returnFocus=owner.shadow.activeElement||document.activeElement;
-  const lifetime=new AbortController();let disposed=false;const close=()=>{if(disposed)return;disposed=true;lifetime.abort();resizeObserver?.disconnect();mobileMedia.removeEventListener('change',moveDetail);pointers.clear();overviewViewCache.set(owner,{identity,filter:filter.value,scope:scope.value,camera:{...camera},current,scroll:results.scrollTop});root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
+  const lifetime=new AbortController();let disposed=false;const close=()=>{if(disposed)return;disposed=true;releaseLayer?.();lifetime.abort();disposeChevrons();resizeObserver?.disconnect();mobileMedia.removeEventListener('change',moveDetail);pointers.clear();overviewViewCache.set(owner,{identity,filter:filter.value,scope:scope.value,camera:{...camera},current,scroll:results.scrollTop});root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
   const header=node('header'),heading=node('div'),exit=button('',close);
   exit.setAttribute('aria-label',t.close);exit.className='close-premium';
   const closeIcon=node('img');closeIcon.src=new URL('../../assets/gewitterradar-close-round-gold-hires.png',import.meta.url).href;
@@ -105,7 +116,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const filter=node('input');filter.type='search';filter.placeholder=t.filter;filter.setAttribute('aria-label',t.filter);
   const scope=node('select');scope.setAttribute('aria-label',t.locations);
   for(const [key,title] of [['active',t.active],['archived',t.archived],['all',t.all]]){const option=node('option',title);option.value=key;scope.append(option);}
-  filter.value=savedView?.filter||'';scope.value=savedView?.scope||'active';toolbar.append(filter,scope);
+  filter.value=savedView?.filter||'';scope.value=savedView?.scope||'active';const filterRow=node('div');filterRow.className='ma-atlas-filter-row';filterRow.append(filter,scope);const mapRow=node('div');mapRow.className='ma-atlas-map-row';toolbar.append(filterRow,mapRow);
   const main=node('div');main.className='main';
   const plot=node('div');plot.className='plot';const svg=svgNode('svg',{viewBox:'0 0 1000 480',role:'group','aria-label':t.title});
   const grid=svgNode('g',{'aria-hidden':'true'}),markers=svgNode('g'),hits=svgNode('g');
@@ -125,7 +136,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
     const xs=positions.map(p=>p.x).sort((a,b)=>a-b);let gap=-1,start=0;for(let i=0;i<xs.length;i++){const next=i===xs.length-1?xs[0]+1000:xs[i+1];if(next-xs[i]>gap){gap=next-xs[i];start=next%1000;}}
     const mapped=positions.map(p=>({...p,x:p.x<start?p.x+1000:p.x})),minY=Math.min(...mapped.map(p=>p.y)),maxY=Math.max(...mapped.map(p=>p.y)),width=Math.max(90,(1000-gap)*1.18,(maxY-minY)*2.4);camera={x:start-(width-(1000-gap))/2,y:(minY+maxY)/2-width*.24,width,height:width*.48};applyCamera();};
   function projectLocationSafe(place){return projectLocation(place);}
-  toolbar.append(button('＋',()=>zoom(.7)),button('−',()=>zoom(1.4)),button('Auf Standorte einpassen',fit),button('Welt',()=>{camera={x:0,y:0,width:1000,height:480};applyCamera();}));
+  mapRow.append(button('＋',()=>zoom(.7)),button('−',()=>zoom(1.4)),Object.assign(button(german?'Einpassen':'Fit',fit),{ariaLabel:german?'Auf Standorte einpassen':'Fit locations',title:german?'Auf Standorte einpassen':'Fit locations'}),button('Welt',()=>{camera={x:0,y:0,width:1000,height:480};applyCamera();}));
   svg.addEventListener('wheel',event=>{event.preventDefault();zoom(event.deltaY<0?.8:1.25,point(event));},{passive:false});
   svg.addEventListener('pointerdown',event=>{
     if(event.button!==0)return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});svg.setPointerCapture(event.pointerId);
@@ -157,14 +168,13 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   toolbar.after(views);
   const footer=node('p',t.readOnly);footer.className='foot';
   panel.append(header,back,toolbar,views,main,footer);root.append(style,panel);
-  const host=owner.shadow.getElementById('map-fullscreen-dialog');
-  (host?.open?host:owner.shadow).append(root);
+  const disposeChevrons=observePremiumChevrons(toolbar);const releaseLayer=mountLocationLayer(owner,root,{anchor:returnFocus});
   let current=initialLocationId||savedView?.current||clean[0]?.uid||null;
   function activate(id,group){
     if(!root.isConnected||!verifyContext())return;
     if(group!==undefined){const items=hitGroups[Number(group)];if(!items)return;groupPicker.replaceChildren(node('strong',(german?'Standorte an diesem Punkt':'Locations at this point')+' · '+items.length));
-      const dismiss=button(german?'Auswahl schließen':'Close selection',()=>{groupPicker.hidden=true;svg.focus({preventScroll:true});});groupPicker.append(dismiss);
-      for(const [index,p] of [...items].sort((a,b)=>a.uid.localeCompare(b.uid)).entries()){const b=button((index+1)+'. '+(p.name||p.summary||'Standort')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));b.dataset.locationId=p.uid;groupPicker.append(b);}groupPicker.hidden=false;groupPicker.querySelector('button')?.focus({preventScroll:true});return;}
+      const dismiss=button(german?'Auswahl schließen':'Close selection',()=>{groupPicker.hidden=true;svg.focus({preventScroll:true});});groupPicker.append(dismiss);const groupList=node('div');groupList.className='ma-atlas-group-list';groupPicker.append(groupList);
+      for(const [index,p] of [...items].sort((a,b)=>a.uid.localeCompare(b.uid)).entries()){const b=button((index+1)+'. '+(p.name||p.summary||'Standort')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));b.dataset.locationId=p.uid;groupList.append(b);}groupPicker.hidden=false;groupPicker.querySelector('button')?.focus({preventScroll:true});return;}
     const place=clean.find(p=>p.uid===id);if(!place)return;current=id;groupPicker.hidden=true;onSelection?.(place);root.dataset.view='map';render();
   }
   groupPicker.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();groupPicker.hidden=true;svg.focus({preventScroll:true});}});

@@ -35,7 +35,7 @@ assert.match(source,/gr-ma-topic-overlay\{position:fixed!important;inset:0!impor
 assert.match(source,/\.gr-ma-topic-panel\{width:min\(590px,calc\(100vw - 28px\)\)/);
 assert.match(source,/const topicPanel=node\('section','', 'gr-ma-topic-panel gr-ma-premium-frame'\)/);
 assert.match(source,/topicPanel\.setAttribute\('aria-modal','true'\)/);
-assert.match(source,/root\.append\(topic\);topicWindow=topic;back\.focus/);
+assert.match(source,/releaseTopic=mountLocationLayer\(owner,topic,\{anchor:trigger\}\);bindMobileViewport\(topic,\{signal:topicLifetime.signal\}\);topicWindow=topic;back\.focus/);
 assert.match(source,/topicWindow\?\.remove\(\);topicWindow=null/);
 assert.match(source,/bindPremiumModalKeys\(topic,closeTopic\)/);
 assert.match(source,/topic\.addEventListener\('click',event=>\{if\(event\.target===topic\)closeTopic\(\);\}\)/);

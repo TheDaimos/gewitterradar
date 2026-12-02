@@ -1,4 +1,4 @@
-import {MA_PREMIUM_FRAME_STYLES} from './premium-dialog.js?v=41444r1';
+import {MA_PREMIUM_FRAME_STYLES,mountLocationLayer} from './premium-dialog.js?v=41445r1';
 // MA-026: show the existing Weather Engine GeoPoint output above MA dialogs.
 // All values are read from the real inspector, never synthesized here.
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=String(text);return el;};
@@ -36,7 +36,7 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
 `;
  style.textContent+=MA_PREMIUM_FRAME_STYLES;
  const panel=node('section');panel.className='panel gr-ma-premium-frame';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',data.heading);
- const close=()=>{root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
+ const close=()=>{releaseLayer();root.remove();if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});};
  root.__dispose=close;
  const button=(label)=>{const b=node('button');b.type='button';b.setAttribute('aria-label',label);b.addEventListener('click',close);return b;};
  const header=node('header');header.append(node('strong',data.heading));
@@ -45,8 +45,7 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
  const back=button(backText);back.className='back';const arrow=node('span');arrow.className='chevron';arrow.setAttribute('aria-hidden','true');back.append(arrow,node('span',backText));
  const contents=node('div');contents.className='contents';for(const line of data.lines)contents.append(node('p',line));
  panel.append(header,back,contents);root.append(style,panel);
- const fullscreen=owner.shadow.getElementById('map-fullscreen-dialog');
- (fullscreen?.open?fullscreen:owner.shadow).append(root);
+ const releaseLayer=mountLocationLayer(owner,root,{anchor:returnFocus});
  source.hidden=true; // hide only the duplicate map-card visual
  root.addEventListener('click',e=>{if(e.target===root)close();});
  root.addEventListener('keydown',e=>{

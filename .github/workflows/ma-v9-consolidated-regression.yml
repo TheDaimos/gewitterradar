@@ -13,6 +13,7 @@ on:
       - 'scripts/test-ma-036-browser.cjs'
       - 'scripts/test-ma-043-profile-flow.cjs'
       - 'scripts/test-ma-044-mobile-atlas.cjs'
+      - 'scripts/test-ma-045-premium-polish.cjs'
       - 'scripts/test-ma-044-performance.cjs'
       - 'tests/fixtures/ma043_backend_bridge.py'
       - 'tests/fixtures/ma043-reviewed-changes.json'
@@ -103,6 +104,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -115,13 +118,15 @@ jobs:
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-036-browser.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-043-profile-flow.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-mobile-atlas.cjs
+          NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-045-premium-polish.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-performance.cjs after
           node --test tests/settings-vault-client.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: MA044-Chromium-evidence-${{ github.sha }}
+          name: MA045-Chromium-evidence-${{ github.sha }}
           path: |
+            .task41445/browser/
             .task41444/browser/
             .task41444/performance-after.json
             .task41443/browser/
@@ -288,14 +293,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.44"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.45"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41444" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41444" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41445" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41445" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.44-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41444/
+          name: GR-V4.14.45-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41445/
           if-no-files-found: error
           retention-days: 30
