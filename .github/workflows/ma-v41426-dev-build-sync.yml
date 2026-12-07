@@ -159,7 +159,7 @@ jobs:
         run: node scripts/build-frontend.mjs
       - name: Install isolated Chromium UI test runtime
         run: |
-          npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1
+          npm install --prefix /tmp/ma036-browser --no-package-lock --no-audit --no-fund playwright@1.65.1 leaflet@1.9.4
           /tmp/ma036-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Validate MA-004 lifecycle, registration and MA-023 management
         id: regression
