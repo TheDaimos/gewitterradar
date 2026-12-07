@@ -25,7 +25,10 @@ const hash=text=>createHash('sha256').update(normalize(text)).digest('hex');
 const approved40=JSON.parse(readFileSync(new URL('../tests/fixtures/ma040-reviewed-changes.json',import.meta.url),'utf8'));
 const approved41=JSON.parse(readFileSync(new URL('../tests/fixtures/ma041-reviewed-changes.json',import.meta.url),'utf8'));
 const approved43=JSON.parse(readFileSync(new URL('../tests/fixtures/ma043-reviewed-changes.json',import.meta.url),'utf8'));
+// V4.14.46: operator-requested Moon silver glass designs; only the listed files and exact hashes are accepted.
+const approved46=JSON.parse(readFileSync(new URL('../tests/fixtures/moon41446-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const fix46=approved46.files[path];if(fix46){const prior=git('show',approved46.baseline+':'+path);assert.equal(hash(current),fix46.after,path+' GR-MOON-41446 reviewed change');assert.equal(hash(prior),fix46.before,path+' GR-MOON-41446 baseline');current=prior;}
  const fix43=approved43.files[path];if(fix43){const prior=git('show',approved43.baseline+':'+path);assert.equal(hash(current),fix43.after,path+' MA-043 reviewed change');assert.equal(hash(prior),fix43.before,path+' MA-043 baseline');current=prior;}
 
  const fix41=approved41.files[path];if(fix41){const prior=git('show',approved41.baseline+':'+path);assert.equal(hash(current),fix41.after,path+' MA-041 reviewed change');assert.equal(hash(prior),fix41.before,path+' MA-041 baseline');current=prior;}

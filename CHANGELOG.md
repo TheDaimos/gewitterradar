@@ -1,3 +1,10 @@
+## V4.14.46 DEV · 2026/12 · Mond-Silberglas aus der Weather Station · HA 0.25.232
+
+- Mondlegende: neues wählbares Rahmenmaterial **Leuchtendes Silberglas** (aus dem Mondfenster der Weather Station übernommen): leuchtender Silberrand, Lichtreflexe mit sanftem Funkeln, Glanzlauf beim Öffnen des Fensters. Das Mondphasen-Panel übernimmt den Look automatisch (feiner Silberrand, Glas-Kachel der aktuellen Phase, Glanzlauf bei jedem Aufklappen).
+- Zwei neue Glashintergründe: **Klares Kristallglas** (Karte bleibt durch das Glas sichtbar) und **Dunkles Milchglas**. Nachtglas und Mineralglas bleiben.
+- Lange auf den Mond drücken → Einstellungen: Auswahl, Live-Vorschau und Speichern im Settings Vault (Schema erweitert, ältere Profile unverändert). Der Schalter „Premium-Lichtreflexe“ und „Reduzierte Bewegung“ schalten Funkeln und Glanzlauf ab.
+- Platin, Gold, Gold klassisch, alle anderen Module, Backend-Daten und WeatherRouter unverändert. Neuer Browsertest `test-moon-41446-silver-glass.cjs`; Isolationsprüfung mit exakt freigegebenen Datei-Hashes.
+
 ## V4.13 FINAL · 2026/11 · Mondlegende / Legend Hub · HA 0.25.186
 
 - Finale Auslieferung des abgenommenen 4.13.7-DEV-Funktionsumfangs: zusätzliche Mondlegende mit eigenen Design-/Skalenoptionen im Legend Hub.

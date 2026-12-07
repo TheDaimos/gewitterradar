@@ -1,8 +1,8 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41445r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41446r1';
 import { defineModule } from "../core/runtime.js?v=41108r1";
 export const MODULE_META=Object.freeze({
   "id": "instruments.compass-selector",
-  "version": "1.1.76",
+  "version": "1.1.77",
   "group": "Instrumente",
   "function": "Kompassauswahl",
   "subfunctions": [

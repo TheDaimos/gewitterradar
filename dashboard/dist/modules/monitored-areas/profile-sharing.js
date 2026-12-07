@@ -1,6 +1,6 @@
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41445r1';
-import {openProfileCopy} from './profile-copy.js?v=41445r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41446r1';
+import {openProfileCopy} from './profile-copy.js?v=41446r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;

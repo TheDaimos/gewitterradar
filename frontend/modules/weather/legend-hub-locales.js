@@ -156,4 +156,27 @@ const moonUiRows={
  "Sächs’sch": "Legende · Astronomie|Zumachn|Fensdergröße|Mondphasn|Mondphasn uff- oder zuklappn|Bei der Zoomstufe nich verfügbar|Bitte weider reinzoomen, um Monddadn zu sehn.|Karde nich verfügbar|Monddadn werdn geladn …|Monddadn nich verfügbar – WeatherRouter prüfn.|Koordinadn|Mondzyklus|Akduelle Mondphase|Mondaufgang|Monduntergang|Nächsde Hauptphase|Heude keen Ereignis|Daach|von|Ganze Zyklus|Daache|Ortszeid zur Kardenmidde:|UTC / Ersatz|Neimond|Zunehmende Sichel|Ersdes Vierdel|Zunehmender Mond|Vollmond|Abnehmender Mond|Ledsdes Vierdel|Abnehmende Sichel",
  "Schwäbisch": "Legende · Astronomie|Zumacha|Fenschtergröß|Mondphasa|Mondphasa uff- oder zuklappa|Bei dem Zoomgrad net verfügbar|Zoom no weiter nei, damit d Monddate siehsch.|Kart net verfügbar|Monddate werdet glada …|Monddate net verfügbar – WeatherRouter prüafa.|Koordinate|Mondzyklus|Aktuelle Mondphase|Mondaufgang|Monduntergang|Nächschte Hauptphase|Heit koi Ereignis|Dag|von|Ganze Zyklus|Dag|Ortszeit zur Kartenmitt:|UTC / Ersatz|Neimond|Zunehmende Sichel|Erschtes Viertel|Zunehmender Mond|Vollmond|Abnehmender Mond|Letschtes Viertel|Abnehmende Sichel"
 };
-export const LEGEND_HUB_TRANSLATIONS=Object.freeze(Object.fromEntries(Object.entries(rows).map(([language,text])=>[language,Object.freeze({...Object.fromEntries(["moonScaleIcon","moonScaleIcon_expand","moonScaleIcon_moon","moonScaleIcon_ruler"].map((key,i)=>[key,scaleIconRows[language].split("|")[i]])),...Object.fromEntries(moonUiKeys.map((key,i)=>[key,moonUiRows[language].split('|')[i]])),...Object.fromEntries(moonDistanceKeys.map((key,i)=>[key,moonDistanceRows[language].split('|')[i]])),...Object.fromEntries(moonKeys.map((key,i)=>[key,moonRows[language].split('|')[i]])),...Object.fromEntries(surfaceKeys.map((key,i)=>[key,surfaceRows[language].split('|')[i]])),...Object.fromEntries(keys.map((key,i)=>[key,text.split('|')[i]])),...Object.fromEntries(optionKeys.map((key,i)=>[key,(options[language]||options.Deutsch).split('|')[i]])),...Object.fromEntries(['ice','mint','champagne','autoInvert'].map((key,i)=>[key,ink[language].split('|')[i]])),...Object.fromEntries(sourceKeys.map((key,i)=>[key,sourceRows[language].split('|')[i]])),categorical:categorical[language],glassTransparency:glass[language],title:'Legend Hub',premium:'Premium',compact:'Compact Glass',clean:'Clean',precision:'Precision',thermometer:'Thermometer Premium'})])));
+// V4.14.46: silver glass frame and two glass panes taken over from the Weather Station lunar window.
+const moonGlassKeys=["moonSilverGlass","moonCrystal","moonFrost"];
+const moonGlassRows={
+ "English": "Luminous silver glass|Clear crystal glass|Dark frosted glass",
+ "Deutsch": "Leuchtendes Silberglas|Klares Kristallglas|Dunkles Milchglas",
+ "Dansk": "Lysende sølvglas|Klart krystalglas|Mørkt matglas",
+ "Español": "Vidrio plateado luminoso|Cristal transparente|Vidrio esmerilado oscuro",
+ "Français": "Verre argenté lumineux|Verre cristal clair|Verre dépoli sombre",
+ "Nederlands": "Stralend zilverglas|Helder kristalglas|Donker matglas",
+ "Polski": "Świetliste srebrne szkło|Przejrzyste szkło kryształowe|Ciemne szkło matowe",
+ "Português": "Vidro prateado luminoso|Vidro cristal transparente|Vidro fosco escuro",
+ "Svenska": "Lysande silverglas|Klart kristallglas|Mörkt frostat glas",
+ "Italiano": "Vetro argentato luminoso|Vetro cristallo trasparente|Vetro satinato scuro",
+ "Norsk bokmål": "Lysende sølvglass|Klart krystallglass|Mørkt matt glass",
+ "Suomi": "Hehkuva hopealasi|Kirkas kristallilasi|Tumma huurrelasi",
+ "Čeština": "Zářivé stříbrné sklo|Čiré křišťálové sklo|Tmavé matné sklo",
+ "Ελληνικά": "Φωτεινό ασημένιο γυαλί|Διάφανο κρυστάλλινο γυαλί|Σκούρο θαμπό γυαλί",
+ "Magyar": "Ragyogó ezüstüveg|Tiszta kristályüveg|Sötét matt üveg",
+ "Boarisch": "Leichtends Silberglas|Klars Kristallglas|Dunkls Milchglas",
+ "Plattdüütsch": "Lüchtend Sülverglas|Kloor Kristallglas|Düüster Melkglas",
+ "Sächs’sch": "Leuchdendes Silberglas|Glares Gristallglas|Dunkles Milchglas",
+ "Schwäbisch": "Leuchtends Silberglas|Klars Kristallglas|Dunkls Milchglas"
+};
+export const LEGEND_HUB_TRANSLATIONS=Object.freeze(Object.fromEntries(Object.entries(rows).map(([language,text])=>[language,Object.freeze({...Object.fromEntries(["moonScaleIcon","moonScaleIcon_expand","moonScaleIcon_moon","moonScaleIcon_ruler"].map((key,i)=>[key,scaleIconRows[language].split("|")[i]])),...Object.fromEntries(moonUiKeys.map((key,i)=>[key,moonUiRows[language].split('|')[i]])),...Object.fromEntries(moonDistanceKeys.map((key,i)=>[key,moonDistanceRows[language].split('|')[i]])),...Object.fromEntries(moonKeys.map((key,i)=>[key,moonRows[language].split('|')[i]])),...Object.fromEntries(moonGlassKeys.map((key,i)=>[key,moonGlassRows[language].split('|')[i]])),...Object.fromEntries(surfaceKeys.map((key,i)=>[key,surfaceRows[language].split('|')[i]])),...Object.fromEntries(keys.map((key,i)=>[key,text.split('|')[i]])),...Object.fromEntries(optionKeys.map((key,i)=>[key,(options[language]||options.Deutsch).split('|')[i]])),...Object.fromEntries(['ice','mint','champagne','autoInvert'].map((key,i)=>[key,ink[language].split('|')[i]])),...Object.fromEntries(sourceKeys.map((key,i)=>[key,sourceRows[language].split('|')[i]])),categorical:categorical[language],glassTransparency:glass[language],title:'Legend Hub',premium:'Premium',compact:'Compact Glass',clean:'Clean',precision:'Precision',thermometer:'Thermometer Premium'})])));

@@ -1,6 +1,6 @@
 import {COMPASS_DIALOG_FRAME} from '../fullscreen/compass-preview-style.js?v=4132r1';
-import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41445r1';
-import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41445r1';
+import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41446r1';
+import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41446r1';
 import SILVER_CHEVRON from '../fullscreen/compass-picker-chevron-right-silver.js?v=41108r1';
 
 // Isolated read-only Moon Engine v1 consumer; no radar/provider mutations.
@@ -200,6 +200,49 @@ export function ensureMoonStyle(shadow){if(shadow.getElementById('gr-moon-style'
 @container(max-width:540px){.gr-moon-header{gap:8px;padding:8px 14px}.gr-moon-header h2{font-size:30px}.gr-moon-header small{font-size:8px;letter-spacing:.16em}.gr-moon-badge{width:42px;height:42px}.gr-moon-size-controls button{gap:2px;font-size:12px}.gr-moon-size-controls button img{width:38px;height:38px}}
 .gr-moon-badge{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}.gr-moon-badge img{display:block;max-width:100%;max-height:100%;min-width:0;min-height:0;object-position:center}
 
+/* V4.14.46: Weather Station lunar glass taken over as optional designs. Everything is scoped to
+   data-frame=silverGlass or data-glass=crystal|frost; Platin, Gold, Gold klassisch, Nacht- and Mineralglas stay unchanged. */
+.gr-moon-material[data-frame=silverGlass]{--moon-metal-base:#dce6f6;--moon-metal-dark:#46557299;--moon-glint:#fff;--moon-light-rgb:226,236,255;padding:3px;border:1px solid #f2f7ffcc;
+ box-shadow:0 0 1px #ffffffb3,0 0 6px #e2ecff61,0 0 20px #acc6ff4d,0 0 64px #7898e221,0 22px 48px #00000094,inset 0 1px #ffffff6b,inset 0 -1px #ffffff24,inset 0 0 36px #a0baff17}
+.gr-moon-material[data-frame=silverGlass]::before{inset:0;padding:2px;box-shadow:none;background:conic-gradient(from 200deg at 50% 50%,#fff,#c4d6f49e 9%,#8094b86b 20%,#e8f0ffe6 31%,#92a6ca75 43%,#788cb061 56%,#f6faff 69%,#96aace75 81%,#fff)}
+.gr-moon-material[data-frame=silverGlass]::after{inset:0;padding:0;z-index:5;-webkit-mask:none;mask:none;
+ background:radial-gradient(circle at 34px 30px,#fff 0 1.4px,#e8f0ffb3 3px,#bed4ff40 10px,transparent 26px),radial-gradient(ellipse 54px 1.2px at 34px 30px,#ffffffe6,transparent),radial-gradient(ellipse 1.2px 40px at 34px 30px,#fffc,transparent),
+  radial-gradient(ellipse 22% 1.6px at 26% 2px,#ffffffe6,transparent 72%),radial-gradient(ellipse 30% 2.2px at 50% calc(100% - 2px),#fffffff2,transparent 72%),radial-gradient(circle at 50% calc(100% - 2px),#ffffffd9 0 1px,#d7e6ff4d 3px,transparent 16px),
+  radial-gradient(circle at calc(100% - 30px) 28px,#ecf3ff99 0 1px,#c8daff2e 4px,transparent 14px),radial-gradient(ellipse 1.6px 15% at 2px 46%,#deeaff8c,transparent 72%),radial-gradient(ellipse 1.6px 12% at calc(100% - 2px) 62%,#deeaff66,transparent 72%);
+ animation:grMoonGlint 7s ease-in-out infinite}
+.gr-moon-material[data-frame=silverGlass][data-reflections=false]::after{animation:none;opacity:0}
+@keyframes grMoonGlint{0%,100%{opacity:.82}45%{opacity:1}60%{opacity:.9}}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-surface{border-color:#e6eeffa6;box-shadow:inset 0 1px #ffffff6b,inset 0 -1px #ffffff24,inset 1px 0 #ffffff1a,inset -1px 0 #ffffff12,inset 0 0 36px #a0baff17}
+/* Engraved light line under the header and one sheen sweep each time the window opens. */
+.gr-moon-material[data-frame=silverGlass] .gr-moon-header{overflow:hidden;border-bottom:0;background:linear-gradient(90deg,transparent 2%,#e2ecff6b 50%,transparent 98%) bottom/100% 1px no-repeat,linear-gradient(110deg,#939fb726,#27334b73 57%,#8190ab17)}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-header::after,.gr-moon-material[data-frame=silverGlass] .gr-moon-phases-head::after{content:'';position:absolute;inset:-40% auto -40% 0;width:38%;pointer-events:none;background:linear-gradient(100deg,transparent,#ffffff29 45%,#ffffff0d 60%,transparent);transform:translateX(-140%) skewX(-12deg)}
+.gr-moon-dialog[data-frame=silverGlass] .gr-moon-header::after{animation:grMoonSheen 1.7s .25s cubic-bezier(.3,.6,.2,1) 1 both}
+@keyframes grMoonSheen{to{transform:translateX(330%) skewX(-12deg)}}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-header h2,.gr-moon-material[data-frame=silverGlass] .gr-moon-phases h3{text-shadow:0 0 10px #bed4ff59,0 2px 3px #0008}
+/* The phase panel takes the same look: fine silver rim, glass pane, sheen on every expansion. */
+.gr-moon-material[data-frame=silverGlass] .gr-moon-phases{position:relative;isolation:isolate;border-color:transparent;border-radius:24px;box-shadow:0 0 1px #ffffff99,0 0 8px #d2e1ff38,0 0 18px #9cb8f024,inset 0 1px #ffffff52,inset 0 0 24px #a0baff14}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-phases::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;background:conic-gradient(from 200deg at 50% 50%,#fff,#c4d6f49e 9%,#8094b86b 20%,#e8f0ffe6 31%,#92a6ca75 43%,#788cb061 56%,#f6faff 69%,#96aace75 81%,#fff);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-phases-head{position:relative;overflow:hidden;border-bottom:0;box-shadow:none;background:linear-gradient(90deg,transparent 2%,#e2ecff6b 50%,transparent 98%) bottom/100% 1px no-repeat}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-phases[data-expanded=true] .gr-moon-phases-head::after{animation:grMoonSheen 1.7s .2s cubic-bezier(.3,.6,.2,1) 1 both}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-phase-emblem{filter:drop-shadow(0 0 5px #d6e6ff8c)}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-tile img{filter:drop-shadow(0 0 7px #cde1ff47) drop-shadow(0 2px 3px #00000073)}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-tile[aria-current=true]{position:relative;border:1px solid transparent;background:linear-gradient(165deg,#ffffff1a,#ffffff05 55%,#aac4ff0d) padding-box,#0e14228c padding-box;box-shadow:inset 0 1px #ffffff66,inset 0 0 14px #aac8ff1f,0 0 13px 3px #add0ff3d,0 8px 16px #00000059}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-tile[aria-current=true]::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(160deg,#ffffffd9,#aac0e44d 38%,#768cb438 62%,#ecf3ffbf);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-tile[aria-current=true]::after{content:'';position:absolute;left:18%;right:18%;bottom:-1px;height:2px;border-radius:2px;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,#fffffff2,#c8deff59 45%,transparent 75%)}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-tile[aria-current=true] img{filter:drop-shadow(0 0 10px #d6e8ffa6) drop-shadow(0 2px 3px #00000073)}
+.gr-moon-material[data-frame=silverGlass] .gr-moon-hero{filter:drop-shadow(0 0 var(--moon-halo-blur) rgba(184,211,252,var(--moon-halo-alpha))) drop-shadow(0 0 2px #e6efff40)}
+/* Klares Kristallglas: light, translucent pane; map and sky stay visible through the blur. */
+.gr-moon-material[data-glass=crystal]{background:linear-gradient(160deg,#1a243840,#080e1c4a 52%,#141d3140)}
+.gr-moon-material[data-glass=crystal] .gr-moon-surface{background:linear-gradient(116deg,transparent 16%,#ffffff17 25%,#ffffff05 33%,transparent 40%),linear-gradient(116deg,transparent 53%,#ffffff09 57%,transparent 62%),radial-gradient(140% 50% at 50% 0%,#ffffff12,transparent 58%),radial-gradient(120% 75% at 50% -12%,#96b0e41f,transparent 62%),linear-gradient(160deg,#18223a52,#0a101e61 52%,#141c3052);-webkit-backdrop-filter:blur(14px) saturate(1.35);backdrop-filter:blur(14px) saturate(1.35)}
+.gr-moon-material[data-glass=crystal] .gr-moon-phases{background:linear-gradient(165deg,#ffffff0f,transparent 45%,#aac4ff0a),#0c14262e}
+.gr-moon-material[data-glass=crystal] .gr-moon-row::after{opacity:.6}
+/* Dunkles Milchglas: the deep blue frosted pane of the Weather Station lunar window. */
+.gr-moon-material[data-glass=frost]{background:linear-gradient(160deg,#161e30e6,#080c18eb 52%,#12192ae6)}
+.gr-moon-material[data-glass=frost] .gr-moon-surface{background:linear-gradient(116deg,transparent 16%,#ffffff13 25%,#ffffff05 33%,transparent 40%),linear-gradient(116deg,transparent 53%,#ffffff09 57%,transparent 62%),radial-gradient(140% 50% at 50% 0%,#ffffff16,transparent 58%),linear-gradient(0deg,#bad0ff12,transparent 24%),radial-gradient(120% 75% at 50% -12%,#96b0e424,transparent 62%),radial-gradient(80% 60% at 18% 30%,#7892c814,transparent 70%),linear-gradient(160deg,#161e30db,#080c18e6 52%,#12192ae0);-webkit-backdrop-filter:blur(16px) saturate(1.35);backdrop-filter:blur(16px) saturate(1.35)}
+.gr-moon-material[data-glass=frost] .gr-moon-phases{background:linear-gradient(165deg,#ffffff0d,transparent 50%,#aac4ff08),#070c1859}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.gr-moon-material[data-glass=crystal] .gr-moon-surface,.gr-moon-material[data-glass=frost] .gr-moon-surface{background:linear-gradient(116deg,transparent 16%,#ffffff12 25%,transparent 40%),linear-gradient(160deg,#161e30f7,#080c18fa 52%,#12192af7)}}
+@media(prefers-reduced-motion:reduce){.gr-moon-material[data-frame=silverGlass]::after,.gr-moon-material[data-frame=silverGlass] .gr-moon-header::after,.gr-moon-material[data-frame=silverGlass] .gr-moon-phases-head::after{animation:none!important}.gr-moon-material[data-frame=silverGlass] .gr-moon-header::after,.gr-moon-material[data-frame=silverGlass] .gr-moon-phases-head::after{display:none}}
+
 `;shadow.append(el);}
 function row(target,type,label,value){const div=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');div.className='gr-moon-row';div.dataset.row=type;a.textContent=label;if(typeof value==='string')b.textContent=value;else b.append(value);div.append(icon(type),a,b);target.append(div);return b;}
 function eventTime(event,zone,locale,missing){if(!event?.utc)return missing;return new Intl.DateTimeFormat(locale,{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(new Date(event.utc))+(locale.startsWith('de')?' Uhr':'');}
@@ -216,7 +259,7 @@ function validate(data,position){
 export function applyMoonMaterial(element,pref){
  element.style.setProperty('--moon-classic-border',COMPASS_DIALOG_FRAME.border);element.style.setProperty('--moon-classic-shadow',COMPASS_DIALOG_FRAME.shadow);
  element.dataset.frame=pref.frameMaterial;element.dataset.glass=pref.glass;element.dataset.reflections=String(pref.reflections);
- element.style.setProperty('--moon-metal-gradient',LEGEND_FRAME_GRADIENTS[pref.frameMaterial==='goldClassic'?'gold':pref.frameMaterial]);
+ element.style.setProperty('--moon-metal-gradient',LEGEND_FRAME_GRADIENTS[({goldClassic:'gold',silverGlass:'platinum'})[pref.frameMaterial]||pref.frameMaterial]);
  element.style.setProperty('--moon-mineral','url("'+MINERAL+'")');
  element.style.setProperty('--moon-halo-alpha',String(pref.aura/100*.22));element.style.setProperty('--moon-halo-blur',pref.aura/100*18+'px');
 }

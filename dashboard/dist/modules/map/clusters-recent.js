@@ -1,8 +1,8 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41445r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41446r1';
 import { defineModule } from "../core/runtime.js?v=41108r1";
 export const MODULE_META=Object.freeze({
   "id": "map.clusters-recent",
-  "version": "1.0.84",
+  "version": "1.0.85",
   "group": "Karte",
   "function": "Cluster & letzte Blitze",
   "subfunctions": [

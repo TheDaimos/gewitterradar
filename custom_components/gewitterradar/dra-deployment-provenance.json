@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.45",
-  "build": "V4.14.45-DEV-2026-12-02",
-  "runtimeRevision": "41445r1",
-  "moduleSetId": "E414-45A1",
-  "baselineFeatureHead": "6f845c76aec1fe2af5bf954eea5ae09ff59c218f",
+  "productVersion": "4.14.46",
+  "build": "V4.14.46-DEV-2026-12-07",
+  "runtimeRevision": "41446r1",
+  "moduleSetId": "E414-46A1",
+  "baselineFeatureHead": "a5721d6978122a9984001937467260bc12e57ee4",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 mobile premium polish and modal host correction; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Moon silver glass frame with crystal and frost glass panes; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

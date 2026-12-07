@@ -1,0 +1,28 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MOON-41446",
+  "baseline": "a5721d6978122a9984001937467260bc12e57ee4",
+  "purpose": "Operator-requested V4.14.46 DEV Moon designs: optional luminous silver glass frame (rim, glints, opening sheen, phase panel) and crystal/frost glass panes taken over from the Weather Station lunar window. Existing frames, glasses and all other modules unchanged.",
+  "files": {
+    "frontend/modules/weather/legend-hub-locales.js": {
+      "before": "b1c54a3611a673f673c98e77e6dca977721891f1135e35c180efb7ecd04d4cb0",
+      "after": "e6ff6540fc76755621322d104033a7188b3737d5f39873be0b3a761c7dd3c720"
+    },
+    "frontend/modules/weather/legend-hub-model.js": {
+      "before": "c1aa2b14430200604596fa35375633e51941df6ba4bcfc95d1ff2308cb7bc8aa",
+      "after": "c1b5db8614b13c10b519551d5c704a37e2036eab57144bbdf2eabb9ed4c623f0"
+    },
+    "frontend/modules/weather/legend-hub-view.js": {
+      "before": "b0cd17fc367c73b03ae70f431c2e2d453caceabf8f5d4799f44172830a436c1e",
+      "after": "efdf861bc2c493f7358b05344ba8706f8a2854b5324381448efe18eba884601f"
+    },
+    "frontend/modules/weather/moon-legend.js": {
+      "before": "dca31f50a87d02a28a41850c00d9b882a476577c9832d85be4886e365f83f7e0",
+      "after": "db9f98c0292401b2c7ee95a4ba12bb6495267a7208fc2753d4b45e3e9f067fe1"
+    },
+    "custom_components/gewitterradar/vault_schema.py": {
+      "before": "3ff0a2b46e243254c41290a48ad1dd937b137062af974548b0a4ff5c41f0cbaf",
+      "after": "da1cced76f3e6632f1adf030efaf9a461f0b1c37ec470326b14692c315bb3c21"
+    }
+  }
+}

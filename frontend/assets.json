@@ -94,9 +94,9 @@
   },
   {
     "file": "assets/gewitterradar-runtime-manifest.json",
-    "sha256": "b7d057644180add4452a20d86fd119aafa56be71a308425ed3417dfbcbd9c11f",
+    "sha256": "fe43ec1f34974578b34e2210b951205e7865414c75ec6e4d2eb7fd65dc2a5e64",
     "protected": false,
-    "sizeBytes": 3064
+    "sizeBytes": 3065
   },
   {
     "file": "assets/gewitterradar-trend-arrow-01.webp",
