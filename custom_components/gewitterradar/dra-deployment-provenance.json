@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "Optional Premium Map Engine renderer with device-local selection; no WeatherRouter data-path changes.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Premium Map Engine renderer with device-local selection; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

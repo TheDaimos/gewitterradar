@@ -85,7 +85,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m pip install --upgrade pip
-          python -m pip install "pytest-homeassistant-custom-component==${PYTEST_HA_CUSTOM_COMPONENT_VERSION}"
+          python -m pip install "pytest-homeassistant-custom-component==${PYTEST_HA_CUSTOM_COMPONENT_VERSION}" "habluetooth==7.2.2"  # habluetooth 10 passt nicht zu Home Assistant 2026.9.0
 
       - name: Verify documented harness pin
         run: |
