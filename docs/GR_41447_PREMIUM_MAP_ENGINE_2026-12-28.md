@@ -53,6 +53,6 @@ Grundlage: zwei Videos von Christian, 28.12.2026, 22:34 und 22:37.
 | Windlinien springen jede Sekunde zurück | Der Abgleich verglich eine neu verpackte Antwort statt des Ergebnisses; Wind, Temperatur und Synoptik entstanden jede Sekunde neu | Verglichen wird das Ergebnis des Moduls (`from`) |
 | Radar nach dem Verschieben kurz weg | Eine geänderte Antwort verwarf alle Kacheln sofort | zwei Ebenen im Wechsel, Tausch erst nach dem Laden, spätestens nach 8 s |
 | Stocken beim Bewegen, bis zu 6 stehende Bilder | vermutlich weicher Saum je Radarkachel und der Aufbau im Sekundentakt | „Präzise“ wird übernommen, „Flüssig“ senkt Pixeldichte, Wolkenstufe und Windlinien. Wirkung auf dem Gerät noch nicht gemessen |
-| Keine Wolken und Gewitter | nicht angebunden | `stormAreas()`: höchstens zehn Wolken an gemeldeten Blitzen, Neuaufbau höchstens alle 30 s; Satellitenkacheln aus dem Ebenenmenü |
+| Keine Wolken und Gewitter | nicht angebunden | `stormAreas()`: höchstens zehn Wolken an gemeldeten Blitzen, Neuaufbau höchstens alle 30 s; Satellitenkacheln aus dem Ebenenmenü. Für das Aufleuchten Blitzmodus `combined`: `cluster` und `single` zeichnen kein Licht |
 
 Weiter offen: Die verborgene bisherige Karte lädt Radarkacheln mit. Das Zusammensetzen der Radarkacheln läuft in der PME im Hauptprozess des Browsers.

@@ -24,3 +24,8 @@ test('Gewitterwolken nur an gemeldeten Blitzen der letzten 30 Minuten, mit feste
  const one=M.stormAreas([at(40,-70,5),at(40.01,-70.01,20)],{now,zoom:8});assert.equal(one.length,1);assert.ok(Math.abs(one[0].center[0]+70)<.1&&Math.abs(one[0].center[1]-40)<.1);assert.equal(one[0].rate,.1);assert.equal(M.stormAreas([at(40,-70,5),at(40.02,-70.01,1)],{now,zoom:8})[0].id,one[0].id);
  const many=M.stormAreas(Array.from({length:60},(_,i)=>at(30+i*.6,-70,3)),{now,zoom:7});assert.equal(many.length,10);assert.ok(many.every(a=>a.radiusKm>0&&a.density<=1));assert.ok(M.stormAreas([at(40,-70,5)],{now,zoom:4})[0].radiusKm>one[0].radiusKm,'weiter weg größer gezeichnet');});
 test('Satellitenwolken folgen dem Ebenenmenü',()=>{const source={url:'https://x/{z}/{x}/{y}.png'},c=s=>card({__weatherGenericStates:new Map([['weather.satellite.clouds',s]])});assert.equal(M.satelliteInput(card()),null);assert.equal(M.satelliteInput(c({enabled:false,source})),null);assert.equal(M.satelliteInput(c({enabled:true,status:'failed',source})),null);assert.equal(M.satelliteInput(c({enabled:true,status:'loading',source,naturalOpacity:.5})).opacity,.5);});
+
+test('Leuchten in Wolken nur bei frischen Blitzen',async()=>{
+ const {activityLevel}=await import('../frontend/modules/map/map-engine.js');
+ assert.equal(activityLevel(0),0);assert.ok(activityLevel(.1)>=.45);assert.ok(activityLevel(10)>activityLevel(1));assert.equal(activityLevel(1000),1);
+});

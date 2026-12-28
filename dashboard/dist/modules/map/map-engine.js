@@ -84,8 +84,8 @@ export function stormAreas(strikes,{now=Date.now(),zoom=6}={}){
  const step=v=>Math.round(v*20)/20;
  return [...cells.values()].sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id)).slice(0,STORM_AREAS).map(c=>({id:c.id,center:[step(c.lon/c.n),step(c.lat/c.n)],radiusKm:Math.round(c.size*(c.n>8?.85:.65)),density:c.n>20?.9:c.n>4?.8:.7,rate:c.fresh/10}));
 }
-/** Aktivität je Wolke aus der gemeldeten Rate (Blitze je Minute der letzten zehn Minuten), logarithmisch wie in der PME. */
-const activityLevel=rate=>Math.min(1,Math.log1p(rate)/Math.log(61));
+/** Aktivität je Wolke aus der gemeldeten Rate (Blitze je Minute der letzten zehn Minuten), logarithmisch wie in der PME; ohne frische Blitze keine. Steuert nur die Illustration. */
+export const activityLevel=rate=>rate>0?Math.min(1,.45+.55*Math.log1p(rate)/Math.log(61)):0;
 /** Satellitenwolken als Kachelquelle, so wie das Ebenenmenü sie freigegeben hat. */
 export function satelliteInput(card){
  const g=card.__weatherGenericStates?.get('weather.satellite.clouds');if(!g?.enabled||!g.source||['failed','unavailable','aus'].includes(g.status))return null;
@@ -224,7 +224,9 @@ function draw(card,s){
   // Standort und Radien nur bei Änderung setzen: Sonst entstehen Marke und Aura mit jedem Blitz neu.
   const place=JSON.stringify([input.home,input.radii,input.aura]),key=JSON.stringify([place,input.profile,input.grouped,config.storms,strikes.length,strikes.at(-1)?.id,strikes[0]?.id,strikes.reduce((n,x)=>Math.max(n,x.firstSeen),0),Math.floor(now/30000)]);
   if(s.seen.get('lightning')!==key){
-   const areas=s.stormAreas||[],r=A.fromGewitterRadar({...input,...(areas.length?{activity:{time:now,validMinutes:15,level:0,areas:areas.map(a=>({cloudId:a.id,level:activityLevel(a.rate)}))}}:{})});
+   // „cluster“ und „single“ zeichnen kein Licht; „combined“ behält Marken und Gruppierung und lässt zusätzlich aufleuchten.
+   const areas=s.stormAreas||[],r=A.fromGewitterRadar({...input,...(areas.length?{mode:'combined',activity:{time:now,validMinutes:15,level:0,areas:areas.map(a=>({cloudId:a.id,level:activityLevel(a.rate)}))}}:{})});
+   if(areas.length)for(const l of r.layers)Object.assign(l.options,{atmosphereStrength:1.4,eventStrength:1.4});
    if(s.seen.get('place')===place){delete r.reference;delete r.radii;}s.seen.set('place',place);s.seen.set('lightning',key);A.applyAdapted(map,r,'lightning');
   }
   const weather=weatherInput(card);
