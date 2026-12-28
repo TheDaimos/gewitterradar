@@ -1,0 +1,16 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-PME-41447",
+  "baseline": "27b3996779dc0411fae33da84da39763f3d5a6b3",
+  "purpose": "Operator-requested optional Premium Map Engine renderer. Hooks only: mount settings and start/stop in the map lifecycle, keep a handle on the base tile layer, exclude the premium map surface from the Leaflet gesture recovery. Default stays the previous map.",
+  "files": {
+    "frontend/modules/core/card-lifecycle.js": {
+      "before": "182d89baaffcd5e4ad6227a3889b7950391dd38cccae3082f0c6bd9cf413b563",
+      "after": "e3c618623867201254f159d76dd76ffd4c01abfc40b6c766ed264a7323f8c9c4"
+    },
+    "frontend/modules/location/radii-map.js": {
+      "before": "a3f93f7e288f0cacad313e3e66a83480bf90baece7262098d62fc8e9bef730f7",
+      "after": "ff36e65a9dcce915b56c5c7857ac857bc7bdbc4db090bbca2ca287ebdc767618"
+    }
+  }
+}

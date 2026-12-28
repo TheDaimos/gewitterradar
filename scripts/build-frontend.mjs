@@ -52,6 +52,7 @@ export async function expectedPayload(){
   if(series==='414'&&Number(releasePatch)>=40)support.push('modules/monitored-areas/blitzortung-setup.js');
   if(series==='414'&&Number(releasePatch)>=41)support.push('modules/monitored-areas/world-atlas.js');
   if(series==='414'&&Number(releasePatch)>=44)support.push('modules/monitored-areas/mobile-workspace.js');
+  if(series==='414'&&Number(releasePatch)>=47)support.push('modules/map/map-engine.js','modules/map/map-engine-locales.js');
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('V4.11.165 module inventory mismatch');
   const runtimeVersions=new Map(runtime.modules.map(item=>[item.id,item.version]));

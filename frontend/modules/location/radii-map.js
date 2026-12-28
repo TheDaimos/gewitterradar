@@ -1,7 +1,8 @@
 import { defineModule } from "../core/runtime.js?v=41132r1";
+import { mountMapEngineSettings,syncMapEngine } from "../map/map-engine.js?v=41447r1";
 export const MODULE_META=Object.freeze({
   "id": "location.radii-map",
-  "version": "1.0.28",
+  "version": "1.0.29",
   "group": "Standort & Radien",
   "function": "Standort, Radien & Kartenstart",
   "subfunctions": [
@@ -715,7 +716,7 @@ export const installLocationRadiiMap=defineModule(MODULE_META,(deps)=>{const { C
         return Array.isArray(path)&&path.length?path:[event?.target];
       };
       const interactiveMapTarget=event=>eventPath(event).some(node=>
-        !!node?.matches?.('.leaflet-control,button,a,input,select,textarea,[role="button"]'));
+        !!node?.matches?.('.leaflet-control,[data-gr-map-engine],button,a,input,select,textarea,[role="button"]'));
       const mapSurfaceEvent=event=>eventPath(event).includes(mapEl)&&!interactiveMapTarget(event);
       const surfacePointer=event=>mapSurfaceEvent(event);
       // Der WebView kann nach der Systemgeste weiterhin alte Kontakte melden.
@@ -1338,6 +1339,7 @@ export const installLocationRadiiMap=defineModule(MODULE_META,(deps)=>{const { C
     },
 
     _initMap() {
+      mountMapEngineSettings(this);
       const cssLink = this.shadow.getElementById('leaflet-css-link');
       const cssReady = new Promise((resolve) => {
         if (cssLink.sheet) return resolve();
@@ -1371,7 +1373,7 @@ export const installLocationRadiiMap=defineModule(MODULE_META,(deps)=>{const { C
         this._individualStrikeLayer = L.strikeCanvasLayer().addTo(this._map);
         this._radiusAuraSvgLayer = L.radiusAuraSvgLayer().addTo(this._map);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+        this._baseTileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
           attribution:'&copy; OpenStreetMap',
           referrerPolicy:'strict-origin-when-cross-origin',
           maxZoom:18
@@ -1452,6 +1454,7 @@ export const installLocationRadiiMap=defineModule(MODULE_META,(deps)=>{const { C
         }
 
         this._render();
+        syncMapEngine(this);
       }).catch((err) => console.warn('Lightning Detection map: Leaflet could not be loaded.',err));
     },
 

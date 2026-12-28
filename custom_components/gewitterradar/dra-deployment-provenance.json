@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.46",
-  "build": "V4.14.46-DEV-2026-12-07",
-  "runtimeRevision": "41446r1",
-  "moduleSetId": "E414-46A1",
-  "baselineFeatureHead": "a5721d6978122a9984001937467260bc12e57ee4",
+  "productVersion": "4.14.47",
+  "build": "V4.14.47-DEV-2026-12-28",
+  "runtimeRevision": "41447r1",
+  "moduleSetId": "E414-47A1",
+  "baselineFeatureHead": "27b3996779dc0411fae33da84da39763f3d5a6b3",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Moon silver glass frame with crystal and frost glass panes; NOT FINAL; no production installation authorized.",
+    "purpose": "Optional Premium Map Engine renderer with device-local selection; no WeatherRouter data-path changes.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

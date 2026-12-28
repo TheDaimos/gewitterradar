@@ -15,6 +15,8 @@ on:
       - 'scripts/test-ma-044-mobile-atlas.cjs'
       - 'scripts/test-ma-045-premium-polish.cjs'
       - 'scripts/test-moon-41446-silver-glass.cjs'
+      - 'tests/test_gr_map_engine.mjs'
+      - 'frontend/modules/map/map-engine.js'
       - 'scripts/test-v412-vault-schema.py'
       - 'scripts/test-ma-044-performance.cjs'
       - 'tests/fixtures/ma043_backend_bridge.py'
@@ -122,6 +124,7 @@ jobs:
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-mobile-atlas.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-045-premium-polish.cjs
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-moon-41446-silver-glass.cjs
+          node --test tests/test_gr_map_engine.mjs
           python3 scripts/test-v412-vault-schema.py
           NODE_PATH=/tmp/ma036-browser/node_modules node scripts/test-ma-044-performance.cjs after
           node --test tests/settings-vault-client.test.mjs
@@ -298,14 +301,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.46"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.47"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41446" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41446" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41447" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41447" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.46-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41446/
+          name: GR-V4.14.47-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41447/
           if-no-files-found: error
           retention-days: 30

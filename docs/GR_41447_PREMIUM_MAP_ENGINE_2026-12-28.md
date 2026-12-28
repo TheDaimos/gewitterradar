@@ -1,0 +1,44 @@
+# GR 4.14.47 DEV · Kartenengine wählbar
+
+**Auftrag:** Christian Köhler, 28.12.2026, 18:49. **Grundlage und Rückfall:** 4.14.46 DEV, `27b3996`. **Status:** REVIEW, Geräteprüfung auf VM109 offen. Keine Installation, keine FINAL-Freigabe.
+
+## Bedienung
+Einstellungen → Kartendarstellung. Die Wahl gilt je Gerät (`gewitterradar:map-engine:v1` im Browser, nicht im Settings Vault).
+
+| Einstellung | Werte | Vorgabe |
+|---|---|---|
+| Kartenengine | GewitterRadar-Karte, Premium Map Engine | GewitterRadar-Karte |
+| Kartenstil | fünf dunkle, fünf helle | Mitternachtsblau |
+| Sonne und Mond | Ein, Aus | Ein |
+| Sterne | Sterne und Sternbilder, Nur Sterne, Aus | Sterne und Sternbilder |
+
+Auf der Premiumkarte: zwei Finger drehen und neigen; Tasten für Norden, Neigen und Himmel. Bei hellen Stilen wird die Karte nachts dunkler, solange „Sonne und Mond“ eingeschaltet ist.
+
+## Aufbau
+- `modules/map/map-engine.js` und `map-engine-locales.js` (19 Sprachen) sind neu. Bestehende Module bekamen nur Haken: Einstellungen einhängen, Start und Ende im Kartenlebenszyklus, Griff an der Grundkarte, Ausnahme in der Gestenrettung.
+- **Leaflet bleibt das führende Kartenmodell.** Cluster-Browser, Standortflug, Radien, Wetterabrufe, Legenden und Eye arbeiten unverändert mit `card._map`. Zeichnet die PME, ist Leaflets Bild unsichtbar, die OpenStreetMap-Kacheln ruhen, die Animationen von Wind und Temperatur auch. Beide Kameras laufen gekoppelt.
+- Die PME bekommt nur fertige Ergebnisse der Module, höchstens einmal je Sekunde und nur bei Änderung. Keine eigenen Wetterabrufe, keine Bewertung. WeatherRouter unverändert.
+- Rückfall bei jeder Störung auf die bisherige Karte, mit Grund und „Erneut verbinden“; höchstens drei selbsttätige Versuche.
+
+## Auf der Premiumkarte
+| Gezeichnet | Noch nicht gezeichnet (wird in den Einstellungen genannt) |
+|---|---|
+| Blitze, Cluster, Radien, Aura, Radar, Windströmung, Temperaturfläche, Isobaren, Druckzentren, Fronten, Sonne, Mond, Sterne | Satellitenwolken, Windkarte des Modells, Windfarben, Temperaturadvektion, Windpfeile an Einzelpunkten |
+
+Wind, Temperatur und Radar sehen dort anders aus als auf der bisherigen Karte; die Schlangenoptik gibt es nur auf der bisherigen. Die verborgene bisherige Karte lädt Radarkacheln weiter mit.
+
+## 3-Finger-Joe
+- Premiumkarte: Schutz kommt mit der PME (ab 0.11.4-dev, auf Christians Gerät bestätigt).
+- Bisherige Karte: keine Änderung. Das am 28.12. gemessene Muster (Abbruch nennt nur einen von drei Fingern) wurde nachgestellt; die vorhandene Gestenrettung fängt es ab. Drei Berührungen danach verschieben, keine zoomt.
+
+## Prüfungen
+| Prüfung | Ergebnis |
+|---|---|
+| 76 Prüfungen des Entwicklungszweigs, Browser eingeschlossen | bestanden |
+| `scripts/test-ma-036-isolation.mjs` | 130 unabhängige Dateien unverändert |
+| `tests/test_gr_map_engine.mjs` | 7 von 7 |
+| PME-Repository `tests/ha/gr.py`: beide Integrationen in echtem Home Assistant, Rechner und Handyformat; Blitze, Wetter und Finger erfunden | 0 Fehler |
+
+**Offen:** Android, iPhone, iPad, echte Wetterdaten, Leistung auf dem Gerät, eigenes Kartenfenster. Übersetzungen sind nicht von Muttersprachlern geprüft.
+
+**Älterer Befund, nicht geändert:** Vor der Profilauswahl wirft `monitored-areas/blitzortung-setup.js` (`busy`, Zeile 41) einmal „Cannot read properties of undefined“, weil die Karte noch kein Shadow DOM hat.

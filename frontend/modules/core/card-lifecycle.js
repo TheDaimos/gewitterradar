@@ -1,9 +1,10 @@
-import {settingsStorage} from './settings-vault.js?v=41446r1';
-import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41446r1';
+import {settingsStorage} from './settings-vault.js?v=41447r1';
+import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41447r1';
+import {syncMapEngine,teardownMapEngine} from '../map/map-engine.js?v=41447r1';
 import { defineModule } from "./runtime.js?v=41110r1";
 export const MODULE_META=Object.freeze({
   "id": "core.card-lifecycle",
-  "version": "1.0.88",
+  "version": "1.0.89",
   "group": "Kern",
   "function": "Karten-Lebenszyklus",
   "subfunctions": [
@@ -453,6 +454,7 @@ export const installCardLifecycle=defineModule(MODULE_META,(deps)=>{const { CARD
       this._resumeWeatherSynoptic?.();
       resumeLegendHub(this);
       this._resumeMapGestureRecovery?.();
+      syncMapEngine(this);
       // V3.86 – normaler Produktivbetrieb wieder aktiv.
       // Die alten Scroll-Gegenmechanismen werden bewusst NICHT aktiviert;
       // die Ursache wird direkt im Recent-DOM behoben.
@@ -474,6 +476,7 @@ export const installCardLifecycle=defineModule(MODULE_META,(deps)=>{const { CARD
       teardownLegendHub(this);
       this._teardownWeatherWind?.();
       this._teardownWeatherSynoptic?.();
+      teardownMapEngine(this);
       this._teardownMapGestureRecovery?.();
       this._closeLanguageOnboarding(false);
       this._closeHelp(false);

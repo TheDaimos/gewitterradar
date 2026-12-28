@@ -1,3 +1,10 @@
+## V4.14.47 DEV · 2026/12 · Kartenengine wählbar · HA 0.25.233
+
+- Einstellungen → Kartendarstellung: neue Wahl **Kartenengine**. Vorgabe bleibt die bisherige GewitterRadar-Karte; optional zeichnet die **Premium Map Engine** (eigene Integration). Gilt je Gerät, Umschalten ohne Neustart.
+- Mit der Premium Map Engine: zehn Kartenstile (hell und dunkel, darunter Mitternachtsblau), Sonne, Mond, Sterne und Sternbilder für die aktuelle Zeit, Drehen und Neigen, Tasten für Norden, Neigen und Himmel.
+- Cluster, Zählung, Radien, Aura, Warnungen, Cluster-Navigation und Wetterabrufe bleiben unverändert in GewitterRadar. Noch nicht dargestellte Ebenen werden benannt.
+- Fällt die Premium Map Engine aus oder fehlt sie, zeichnet die bisherige Karte weiter, mit Grund und „Erneut verbinden“. [Bericht](docs/GR_41447_PREMIUM_MAP_ENGINE_2026-12-28.md)
+
 ## V4.14.46 DEV · 2026/12 · Mond-Silberglas aus der Weather Station · HA 0.25.232
 
 - Mondlegende: neues wählbares Rahmenmaterial **Leuchtendes Silberglas** (aus dem Mondfenster der Weather Station übernommen): leuchtender Silberrand, Lichtreflexe mit sanftem Funkeln, Glanzlauf beim Öffnen des Fensters. Das Mondphasen-Panel übernimmt den Look automatisch (feiner Silberrand, Glas-Kachel der aktuellen Phase, Glanzlauf bei jedem Aufklappen).
