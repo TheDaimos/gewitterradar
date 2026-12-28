@@ -1,4 +1,4 @@
-# GR 4.14.47 DEV · Kartenengine wählbar
+# GR 4.14.47 und 4.14.48 DEV · Kartenengine wählbar
 
 **Auftrag:** Christian Köhler, 28.12.2026, 18:49. **Grundlage und Rückfall:** 4.14.46 DEV, `27b3996`. **Status:** REVIEW, Geräteprüfung auf VM109 offen. Keine Installation, keine FINAL-Freigabe.
 
@@ -9,8 +9,10 @@ Einstellungen → Kartendarstellung. Die Wahl gilt je Gerät (`gewitterradar:map
 |---|---|---|
 | Kartenengine | GewitterRadar-Karte, Premium Map Engine | GewitterRadar-Karte |
 | Kartenstil | fünf dunkle, fünf helle | Mitternachtsblau |
+| Gewitterwolken (ab 4.14.48) | Ein, Aus | Ein |
 | Sonne und Mond | Ein, Aus | Ein |
 | Sterne | Sterne und Sternbilder, Nur Sterne, Aus | Sterne und Sternbilder |
+| Darstellung (ab 4.14.48) | Automatisch, Flüssig, Hohe Qualität | Automatisch |
 
 Auf der Premiumkarte: zwei Finger drehen und neigen; Tasten für Norden, Neigen und Himmel. Bei hellen Stilen wird die Karte nachts dunkler, solange „Sonne und Mond“ eingeschaltet ist.
 
@@ -23,7 +25,7 @@ Auf der Premiumkarte: zwei Finger drehen und neigen; Tasten für Norden, Neigen 
 ## Auf der Premiumkarte
 | Gezeichnet | Noch nicht gezeichnet (wird in den Einstellungen genannt) |
 |---|---|
-| Blitze, Cluster, Radien, Aura, Radar, Windströmung, Temperaturfläche, Isobaren, Druckzentren, Fronten, Sonne, Mond, Sterne | Satellitenwolken, Windkarte des Modells, Windfarben, Temperaturadvektion, Windpfeile an Einzelpunkten |
+| Blitze, Cluster, Radien, Aura, Radar, Windströmung, Temperaturfläche, Isobaren, Druckzentren, Fronten, Sonne, Mond, Sterne; ab 4.14.48 Satellitenwolken und Gewitterwolken (Illustration) | Windkarte des Modells, Windfarben, Temperaturadvektion, Windpfeile an Einzelpunkten |
 
 Wind, Temperatur und Radar sehen dort anders aus als auf der bisherigen Karte; die Schlangenoptik gibt es nur auf der bisherigen. Die verborgene bisherige Karte lädt Radarkacheln weiter mit.
 
@@ -42,3 +44,15 @@ Wind, Temperatur und Radar sehen dort anders aus als auf der bisherigen Karte; d
 **Offen:** Android, iPhone, iPad, echte Wetterdaten, Leistung auf dem Gerät, eigenes Kartenfenster. Übersetzungen sind nicht von Muttersprachlern geprüft.
 
 **Älterer Befund, nicht geändert:** Vor der Profilauswahl wirft `monitored-areas/blitzortung-setup.js` (`busy`, Zeile 41) einmal „Cannot read properties of undefined“, weil die Karte noch kein Shadow DOM hat.
+
+## 4.14.48: Befund vom Gerät und Änderung
+Grundlage: zwei Videos von Christian, 28.12.2026, 22:34 und 22:37.
+
+| Befund | Ursache | Änderung |
+|---|---|---|
+| Windlinien springen jede Sekunde zurück | Der Abgleich verglich eine neu verpackte Antwort statt des Ergebnisses; Wind, Temperatur und Synoptik entstanden jede Sekunde neu | Verglichen wird das Ergebnis des Moduls (`from`) |
+| Radar nach dem Verschieben kurz weg | Eine geänderte Antwort verwarf alle Kacheln sofort | zwei Ebenen im Wechsel, Tausch erst nach dem Laden, spätestens nach 8 s |
+| Stocken beim Bewegen, bis zu 6 stehende Bilder | vermutlich weicher Saum je Radarkachel und der Aufbau im Sekundentakt | „Präzise“ wird übernommen, „Flüssig“ senkt Pixeldichte, Wolkenstufe und Windlinien. Wirkung auf dem Gerät noch nicht gemessen |
+| Keine Wolken und Gewitter | nicht angebunden | `stormAreas()`: höchstens zehn Wolken an gemeldeten Blitzen, Neuaufbau höchstens alle 30 s; Satellitenkacheln aus dem Ebenenmenü |
+
+Weiter offen: Die verborgene bisherige Karte lädt Radarkacheln mit. Das Zusammensetzen der Radarkacheln läuft in der PME im Hauptprozess des Browsers.

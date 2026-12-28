@@ -1,8 +1,8 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41447r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41448r1';
 import { defineModule } from "../core/runtime.js?v=41108r1";
 export const MODULE_META=Object.freeze({
   "id": "diagnostics.cockpit",
-  "version": "1.5.80",
+  "version": "1.5.81",
   "group": "Diagnose",
   "function": "Diagnose & Kalibrierung",
   "subfunctions": [

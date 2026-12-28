@@ -1,3 +1,12 @@
+## V4.14.48 DEV · 2026/12 · Premiumkarte ruhiger, mit Gewitterwolken · HA 0.25.234
+
+- **Behoben:** Wind, Temperatur und Fronten wurden auf der Premiumkarte jede Sekunde neu aufgebaut, die Windlinien sprangen dabei zurück (Befund Christian, 28.12.2026). Neu gezeichnet wird nur noch bei neuen Daten.
+- **Behoben:** Nach dem Verschieben verschwand das Radarbild, bis das neue geladen war. Jetzt bleibt das alte stehen und wird dann ersetzt.
+- „Präzise“ gilt auch auf der Premiumkarte; das spart dort Rechenzeit je Radarkachel. Standortmarke und Aura entstehen nicht mehr mit jedem Blitz neu.
+- **Neu: Gewitterwolken** mit Blitzen in den Wolken, dort wo in den letzten 30 Minuten Blitze gemeldet wurden. Reine Illustration und auf der Karte so benannt; Zählung, Cluster, Radien und Warnungen bleiben unberührt. Abschaltbar.
+- **Neu: Satellitenwolken** aus dem Ebenenmenü auch auf der Premiumkarte.
+- **Neu: Darstellung** Automatisch, Flüssig oder Hohe Qualität, je Gerät.
+
 ## V4.14.47 DEV · 2026/12 · Kartenengine wählbar · HA 0.25.233
 
 - Einstellungen → Kartendarstellung: neue Wahl **Kartenengine**. Vorgabe bleibt die bisherige GewitterRadar-Karte; optional zeichnet die **Premium Map Engine** (eigene Integration). Gilt je Gerät, Umschalten ohne Neustart.

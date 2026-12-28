@@ -2,7 +2,7 @@
   "schema": "gewitterradar.reviewed-changes.v1",
   "change": "GR-PME-41447",
   "baseline": "27b3996779dc0411fae33da84da39763f3d5a6b3",
-  "purpose": "Operator-requested optional Premium Map Engine renderer. Hooks only: mount settings and start/stop in the map lifecycle, keep a handle on the base tile layer, exclude the premium map surface from the Leaflet gesture recovery. Default stays the previous map.",
+  "purpose": "Operator-requested optional Premium Map Engine renderer. Hooks only: mount settings and start/stop in the map lifecycle, keep a handle on the base tile layer, exclude the premium map surface from the Leaflet gesture recovery. Default stays the previous map. 4.14.48: layer-menu.js additionally keeps the approved satellite tile source for the premium map.",
   "files": {
     "frontend/modules/core/card-lifecycle.js": {
       "before": "182d89baaffcd5e4ad6227a3889b7950391dd38cccae3082f0c6bd9cf413b563",
@@ -11,6 +11,10 @@
     "frontend/modules/location/radii-map.js": {
       "before": "a3f93f7e288f0cacad313e3e66a83480bf90baece7262098d62fc8e9bef730f7",
       "after": "ff36e65a9dcce915b56c5c7857ac857bc7bdbc4db090bbca2ca287ebdc767618"
+    },
+    "frontend/modules/weather/layer-menu.js": {
+      "before": "bcc566f813705113eba4f6878306dc969cbaed4fd57bd6fd8d28d74ca968641c",
+      "after": "77e29e03b4ef97575a8c32466e0f13059f3bf1180ca3bf1b5dc054fc0a692c80"
     }
   }
 }

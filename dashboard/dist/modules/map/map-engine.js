@@ -7,23 +7,25 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41447r1';
-import {mapEngineText} from './map-engine-locales.js?v=41447r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41448r1';
+import {mapEngineText} from './map-engine-locales.js?v=41448r1';
 
 export const PME_DOMAIN='premium_map_engine',PME_CLIENT='/premium_map_engine/client.js';
 export const ENGINE_STORAGE_KEY='gewitterradar:map-engine:v1';
 export const RETRY_DELAYS=Object.freeze([15000,60000,300000]); // höchstens drei selbsttätige Versuche
 const LIMITS={handshakeTimeout:6000,loadTimeout:30000,readyTimeout:45000};
-const REQUEST={required:['core.map','data.gewitterradar','lightning.clusters'],optional:['precipitation.radar_tiles','wind.flow','synoptic.pressure','synoptic.temperature','celestial.sun_moon','celestial.stars'],dataContracts:{'pme.layers':[1],'weather_router.consumer':[1,2]}};
+const REQUEST={required:['core.map','data.gewitterradar','lightning.clusters'],optional:['precipitation.radar_tiles','wind.flow','synoptic.pressure','synoptic.temperature','celestial.sun_moon','celestial.stars','atmosphere.clouds','atmosphere.motion','lightning.event_flash','lightning.atmospheric'],dataContracts:{'pme.layers':[1],'weather_router.consumer':[1,2]}};
 export const THEMES=Object.freeze([['mitternacht','dark'],['graphit','dark'],['meteo-dark','dark'],['aurora-dark','dark'],['horizont','dark'],['platin','light'],['bronze','light'],['meteo-light','light'],['aurora-light','light'],['aurora-color','light']]);
 const STARS=['figures','stars','off'];
-export const DEFAULTS=Object.freeze({engine:'own',theme:'mitternacht',sky:true,stars:'figures'});
+/** Darstellungsaufwand. ratio = höchste Pixeldichte der Karte, clouds/motion = Wolkenstufe und -bewegung der PME. */
+export const DETAIL=Object.freeze({auto:{ratio:2,clouds:'auto',motion:'calm',wind:140},fast:{ratio:1.25,clouds:'eco',motion:'static',wind:80},high:{ratio:3,clouds:'high',motion:'calm',wind:140}});
+export const DEFAULTS=Object.freeze({engine:'own',theme:'mitternacht',sky:true,stars:'figures',storms:true,detail:'auto'});
 const TICK_MS=1000,SKY_MS=60000,CONTEXT_MS=12000;
 
 /* ---------- Einstellung, je Gerät ---------- */
 export function normalizeEngineConfig(value){
  const v=value&&typeof value==='object'?value:{};
- return {engine:v.engine==='pme'?'pme':'own',theme:THEMES.some(([id])=>id===v.theme)?v.theme:DEFAULTS.theme,sky:v.sky!==false,stars:STARS.includes(v.stars)?v.stars:DEFAULTS.stars};
+ return {engine:v.engine==='pme'?'pme':'own',theme:THEMES.some(([id])=>id===v.theme)?v.theme:DEFAULTS.theme,sky:v.sky!==false,stars:STARS.includes(v.stars)?v.stars:DEFAULTS.stars,storms:v.storms!==false,detail:Object.hasOwn(DETAIL,v.detail)?v.detail:DEFAULTS.detail};
 }
 let volatile=null;
 export function readEngineConfig(){try{return normalizeEngineConfig(JSON.parse(globalThis.localStorage.getItem(ENGINE_STORAGE_KEY)));}catch{return normalizeEngineConfig(volatile);}}
@@ -40,7 +42,7 @@ const sessions=new WeakMap();
 const fail=code=>Object.assign(new Error(code),{code});
 const hassOf=card=>card?._hass||null;
 const installed=card=>!!card._pmeHost||!!hassOf(card)?.config?.components?.includes?.(PME_DOMAIN);
-export const mapEngineState=card=>{const s=sessions.get(card);return {engine:s?.view?'pme':'own',phase:s?.phase||'off',code:s?.code||null,wanted:readEngineConfig().engine,missing:s?missingLayers(card):[],pmeVersion:s?.version||null};};
+export const mapEngineState=card=>{const s=sessions.get(card);return {engine:s?.view?'pme':'own',phase:s?.phase||'off',code:s?.code||null,wanted:readEngineConfig().engine,missing:s?missingLayers(card):[],pmeVersion:s?.version||null,applied:s?.applied||0};};
 
 /** Laufende Premiumkarte (Karte, Engine) und ihre MapLibre-Karte, für Diagnose und Prüfungen. */
 export const mapEngineView=card=>sessions.get(card)?.view||null;
@@ -59,19 +61,39 @@ export function lightningInput(card,now=Date.now()){
   strikes,now,profile:['early','balanced','late','classic'].includes(card._clusterResolutionProfileV40822)?card._clusterResolutionProfileV40822:'classic',grouped,mode:grouped?'cluster':'single',source:'Blitzortung'};
 }
 const alive=f=>!!f&&(f.deadline?f.deadline>Date.now():Date.parse(f.valid_until)>Date.now());
-/** Nur was GewitterRadar gerade selbst zeigt und freigegeben hat. */
+/** Nur was GewitterRadar gerade selbst zeigt und freigegeben hat. `from` ist das Ergebnis des Moduls: Nur ein neues Ergebnis zeichnet neu. */
 export function weatherInput(card){
  const out=[],radar=card.__weatherRadarState,wind=card.__weatherWind,temperature=card.__weatherTemperature,synoptic=card.__weatherSynoptic;
- if(radar?.enabled&&radar.v2Snapshot?.contract_version===2)out.push({group:'radar',kind:'radar',answer:radar.v2Snapshot,opacity:card._weatherRadarEffectiveOpacity?.(1)??1});
- if(wind?.config?.visible&&wind.config.enabled&&alive(wind.field))out.push({group:'wind',kind:'wind',answer:{status:'ready',frame:wind.field}});
- if(temperature?.config?.visible&&temperature.config.surface&&alive(temperature.field))out.push({group:'temperature',kind:'temperature',answer:{status:'ready',frame:temperature.field}});
- if(synoptic?.config?.visible)for(const part of ['isobars','centers','fronts'])if(synoptic.config[part]&&alive(synoptic.frames?.[part]))out.push({group:'synoptic-'+part,kind:'synoptic',answer:{status:'ready',frame:synoptic.frames[part]}});
+ if(radar?.enabled&&radar.v2Snapshot?.contract_version===2)out.push({group:'radar',kind:'radar',from:radar.v2Snapshot,answer:radar.v2Snapshot,mode:['precise','soft'].includes(card._weatherDisplayStyle?.('precipitation'))?card._weatherDisplayStyle('precipitation'):'soft',opacity:card._weatherRadarEffectiveOpacity?.(1)??1});
+ if(wind?.config?.visible&&wind.config.enabled&&alive(wind.field))out.push({group:'wind',kind:'wind',from:wind.field,answer:{status:'ready',frame:wind.field}});
+ if(temperature?.config?.visible&&temperature.config.surface&&alive(temperature.field))out.push({group:'temperature',kind:'temperature',from:temperature.field,answer:{status:'ready',frame:temperature.field}});
+ if(synoptic?.config?.visible)for(const part of ['isobars','centers','fronts'])if(synoptic.config[part]&&alive(synoptic.frames?.[part]))out.push({group:'synoptic-'+part,kind:'synoptic',from:synoptic.frames[part],answer:{status:'ready',frame:synoptic.frames[part]}});
  return out;
+}
+/* ---------- Gewitterwolken: Illustration an gemeldeten Blitzen ---------- */
+const STORM_MINUTES=30,STORM_AREAS=10;
+const kmPerPixel=(lat,zoom)=>40075.017*Math.cos(lat*Math.PI/180)/(512*2**zoom);
+/** Wolken entstehen nur, wo in den letzten 30 Minuten Blitze gemeldet wurden. Lage aus den Blitzen; Form, Höhe und Größe sind Gestaltung.
+    Die Größe folgt der Zoomstufe, damit eine Wolke neben ihrem Cluster sichtbar bleibt. Kein Messwert, keine Vorhersage. */
+export function stormAreas(strikes,{now=Date.now(),zoom=6}={}){
+ const recent=strikes.filter(s=>now-s.firstSeen>=0&&now-s.firstSeen<STORM_MINUTES*60000),level=Math.round(zoom),cells=new Map();if(!recent.length)return [];
+ for(const s of recent){
+  const size=Math.min(150,Math.max(14,60*kmPerPixel(s.lat,level))),y=Math.floor(s.lat*111.2/size),lat=(y+.5)*size/111.2,x=Math.floor(s.lon*111.2*Math.cos(lat*Math.PI/180)/size),id='gw-'+level+'-'+y+'-'+x;
+  const c=cells.get(id)||{id,size,n:0,fresh:0,lat:0,lon:0};c.n++;c.lat+=s.lat;c.lon+=s.lon;if(now-s.firstSeen<600000)c.fresh++;cells.set(id,c);
+ }
+ const step=v=>Math.round(v*20)/20;
+ return [...cells.values()].sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id)).slice(0,STORM_AREAS).map(c=>({id:c.id,center:[step(c.lon/c.n),step(c.lat/c.n)],radiusKm:Math.round(c.size*(c.n>8?.85:.65)),density:c.n>20?.9:c.n>4?.8:.7,rate:c.fresh/10}));
+}
+/** Aktivität je Wolke aus der gemeldeten Rate (Blitze je Minute der letzten zehn Minuten), logarithmisch wie in der PME. */
+const activityLevel=rate=>Math.min(1,Math.log1p(rate)/Math.log(61));
+/** Satellitenwolken als Kachelquelle, so wie das Ebenenmenü sie freigegeben hat. */
+export function satelliteInput(card){
+ const g=card.__weatherGenericStates?.get('weather.satellite.clouds');if(!g?.enabled||!g.source||['failed','unavailable','aus'].includes(g.status))return null;
+ return {...g.source,opacity:card._weatherDisplayOpacity?.('clouds',g.naturalOpacity??.65)??g.naturalOpacity??.65};
 }
 /** Eingeschaltete Ebenen, die die Premiumkarte noch nicht zeichnet. Sie werden benannt, nicht still weggelassen. */
 export function missingLayers(card){
  const raster=id=>card.__weatherGenericStates?.get(id)?.enabled===true,wind=card.__weatherWind,temperature=card.__weatherTemperature,list=[];
- if(raster('weather.satellite.clouds'))list.push('clouds');
  if(raster('weather.model.wind_10m.layer'))list.push('model_wind');
  if(wind?.config?.visible){if(wind.config.colorField)list.push('wind_colors');if(wind.config.enabled&&!alive(wind.field)&&wind.points?.length)list.push('points');}
  if(temperature?.config?.visible&&temperature.config.advection)list.push('advection');
@@ -131,9 +153,9 @@ async function start(card,s,config){
   const map=card._map,center=map.getCenter(),host=document.createElement('div');
   host.className='gr-map-engine';host.dataset.grMapEngine='';host.style.cssText='position:absolute;inset:0;z-index:450;opacity:0;pointer-events:none';
   s.host=host;ensureStyle(card);map.getContainer().append(host);
-  const view=await link.mount(host,{base:'openfreemap',themeId:config.theme,center:[center.lng,center.lat],zoom:toPmeZoom(map.getZoom()),radiusKm:Math.max(1,card._observationRadiusValue()),view:null,...(images?{moonImages:images}:{})});
+  const view=await link.mount(host,{base:'openfreemap',themeId:config.theme,center:[center.lng,center.lat],zoom:toPmeZoom(map.getZoom()),pixelRatio:ratioOf(config),radiusKm:Math.max(1,card._observationRadiusValue()),view:null,...(images?{moonImages:images}:{})});
   if(!live()){view.destroy();host.remove();void link.dispose();return;}
-  s.link=link;s.view=view;s.seen.clear();s.limited=new Set((link.reasons||[]).filter(r=>r.code==='feature.missing').map(r=>r.detail));s.engine=view.engine?.PME_VERSION||null;s.tries=0;s.phase='active';
+  s.link=link;s.view=view;s.seen.clear();s.storms=s.stormKey=s.satellite=s.detail=s.radar=null;s.stormAreas=[];s.limited=new Set((link.reasons||[]).filter(r=>r.code==='feature.missing').map(r=>r.detail));s.engine=view.engine?.PME_VERSION||null;s.tries=0;s.phase='active';
   takeOver(card,s);applyLook(card,s,config);draw(card,s);renderSettings(card);
  }catch(error){
   if(!live()){void link?.dispose();return;}
@@ -165,7 +187,7 @@ function takeOver(card,s){
  credits(card,s);controls(card,s,gl);
  off.push(s.view.map.on('context',state=>{clearTimeout(s.watch);if(state==='lost')s.watch=setTimeout(()=>release(card,s,'browser.context_lost'),CONTEXT_MS);})??(()=>{}));
  s.tick=setInterval(()=>{if(document.hidden||s.view===null)return;quiet(card);draw(card,s);},TICK_MS);s.skyTick=setInterval(()=>{if(!document.hidden)sky(card,s);},SKY_MS);
- off.push(()=>{clearInterval(s.tick);clearInterval(s.skyTick);clearTimeout(s.watch);wake(card);});quiet(card);
+ off.push(()=>{clearInterval(s.tick);clearInterval(s.skyTick);clearTimeout(s.watch);wake(card);if(s.cloudCredit)map.attributionControl?.removeAttribution(s.cloudCredit);s.cloudCredit=null;});quiet(card);
 }
 /* Unsichtbare Animationen der bisherigen Karte ruhen, solange die PME zeichnet. Daten und Bedienung laufen weiter. */
 const painters=card=>[card.__weatherWind?.painter,card.__weatherWind?.snakePainter,card.__weatherTemperature?.painter].filter(Boolean);
@@ -183,9 +205,12 @@ function release(card,s,code){
 }
 
 /* ---------- Zeichnen ---------- */
+const ratioOf=config=>Math.min(globalThis.devicePixelRatio||1,DETAIL[config.detail].ratio);
 function applyLook(card,s,config){
- const {map}=s.view;if(s.theme!==config.theme||s.themeView!==s.view){map.setTheme(config.theme);s.theme=config.theme;s.themeView=s.view;}
- map.setScene({celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real'});sky(card,s);
+ const {map}=s.view,gl=s.view.raw.map,ratio=ratioOf(config);if(gl.getPixelRatio?.()!==ratio)gl.setPixelRatio?.(ratio);
+ if(s.detail!==config.detail){s.detail=config.detail;s.storms=null;s.seen.delete('wind');}
+ if(s.theme!==config.theme||s.themeView!==s.view){map.setTheme(config.theme);s.theme=config.theme;s.themeView=s.view;}
+ map.setScene({celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real',twinkle:config.detail!=='fast'});sky(card,s);
 }
 function sky(card,s){
  if(!s.view)return;const {map,engine}=s.view,on=readEngineConfig().sky;
@@ -193,23 +218,67 @@ function sky(card,s){
  const time=Date.now(),at=map.getCamera().center;map.setLighting('auto',engine.sunAt(time,at),engine.moonAt(time,at),{time,lngLat:at});s.lookSync?.();
 }
 function draw(card,s){
- if(!s.view)return;const {map,engine}=s.view,A=engine.adapters,now=Date.now(),input=lightningInput(card,now);
- const strikes=input.strikes,key=JSON.stringify([input.home,input.radii,input.aura,input.profile,input.grouped,strikes.length,strikes.at(-1)?.id,strikes[0]?.id,strikes.reduce((n,x)=>Math.max(n,x.firstSeen),0),Math.floor(now/30000)]);
+ if(!s.view)return;const {map,engine}=s.view,A=engine.adapters,now=Date.now(),config=readEngineConfig(),input=lightningInput(card,now),strikes=input.strikes;
  try{
-  if(s.seen.get('lightning')!==key){s.seen.set('lightning',key);A.applyAdapted(map,A.fromGewitterRadar(input),'lightning');}
+  drawStorms(card,s,config,strikes,now);
+  // Standort und Radien nur bei Änderung setzen: Sonst entstehen Marke und Aura mit jedem Blitz neu.
+  const place=JSON.stringify([input.home,input.radii,input.aura]),key=JSON.stringify([place,input.profile,input.grouped,config.storms,strikes.length,strikes.at(-1)?.id,strikes[0]?.id,strikes.reduce((n,x)=>Math.max(n,x.firstSeen),0),Math.floor(now/30000)]);
+  if(s.seen.get('lightning')!==key){
+   const areas=s.stormAreas||[],r=A.fromGewitterRadar({...input,...(areas.length?{activity:{time:now,validMinutes:15,level:0,areas:areas.map(a=>({cloudId:a.id,level:activityLevel(a.rate)}))}}:{})});
+   if(s.seen.get('place')===place){delete r.reference;delete r.radii;}s.seen.set('place',place);s.seen.set('lightning',key);A.applyAdapted(map,r,'lightning');
+  }
   const weather=weatherInput(card);
-  for(const group of [...s.seen.keys()])if(group!=='lightning'&&!weather.some(w=>w.group===group)){s.seen.delete(group);A.applyAdapted(map,{layers:[]},group);}
+  if(!weather.some(w=>w.kind==='radar'))dropRadar(s);
+  for(const group of [...s.seen.keys()])if(!['lightning','place'].includes(group)&&!weather.some(w=>w.group===group)){s.seen.delete(group);A.applyAdapted(map,{layers:[]},group);}
   for(const w of weather){
-   const before=s.seen.get(w.group);
-   if(before?.answer!==w.answer){
-    const load=(url,o)=>loadTile(card,url,o),r=w.kind==='radar'?A.radarFromRouter(w.answer,{load,now}):w.kind==='wind'?A.windFromRouter(w.answer,{now}):w.kind==='temperature'?A.temperatureFromRouter(w.answer,{now}):A.synopticFromRouter(w.answer,{now});
-    A.applyAdapted(map,{layers:r.layers},w.group);s.seen.set(w.group,{answer:w.answer,ids:r.layers.map(l=>l.id)});
+   if(w.kind==='radar'){drawRadar(card,s,config,w,now);continue;}
+   if(s.seen.get(w.group)?.from!==w.from){
+    const r=w.kind==='wind'?A.windFromRouter(w.answer,{now}):w.kind==='temperature'?A.temperatureFromRouter(w.answer,{now}):A.synopticFromRouter(w.answer,{now});
+    if(w.kind==='wind')for(const l of r.layers)l.options={...l.options,count:DETAIL[config.detail].wind};
+    A.applyAdapted(map,{layers:r.layers},w.group);s.seen.set(w.group,{from:w.from});s.applied=(s.applied||0)+1;
     if(r.rejected?.length)console.info('[GewitterRadar] Kartenengine: nicht darstellbar',w.group,r.rejected.map(x=>x.reason));
    }
-   const entry=s.seen.get(w.group);if(w.opacity!==undefined&&entry.opacity!==w.opacity){entry.opacity=w.opacity;for(const id of entry.ids)map.setLayerOpacity(id,Math.min(1,Math.max(0,w.opacity)));}
   }
+  drawSatellite(card,s);
   const missing=missingLayers(card).join();if(missing!==s.missing){s.missing=missing;renderSettings(card);}
  }catch(error){if(s.reported!==error.message){s.reported=error.message;console.warn('[GewitterRadar] Kartenengine: Darstellung unvollständig',error);}}
+}
+/* Radar im Wechsel zweier Ebenen: Das bisherige Bild bleibt stehen, bis das neue geladen ist (höchstens RADAR_WAIT_MS). Keine leere Karte nach jedem Verschieben. */
+const RADAR_IDS=['radar','radar-next'],RADAR_WAIT_MS=8000,HIDDEN=.001,layerId=id=>'pme-'+id; // Ebenenname der PME in MapLibre
+function drawRadar(card,s,config,w,now){
+ const map=s.view.map,gl=s.view.raw.map,A=s.view.engine.adapters,mode=config.detail==='fast'?'precise':w.mode,opacity=Math.min(1,Math.max(0,w.opacity)),r=s.radar??={at:-1,shown:null,next:null};
+ if(r.from!==w.from||r.mode!==mode){
+  const made=A.radarFromRouter(w.answer,{load:(url,o)=>loadTile(card,url,o),now,mode});if(made.rejected?.length)console.info('[GewitterRadar] Kartenengine: nicht darstellbar','radar',made.rejected.map(x=>x.reason));
+  r.from=w.from;r.mode=mode;
+  if(!made.layers.length)dropRadar(s,true);
+  else{
+   // Kommt schon wieder ein neues Bild, während eines lädt: dieselbe wartende Ebene erneuern, das sichtbare bleibt.
+   const id=r.next?.id||RADAR_IDS.find(x=>x!==r.shown?.id);A.applyAdapted(map,{layers:[{...made.layers[0],id}]},id);map.setLayerOpacity(id,r.shown?HIDDEN:opacity);
+   if(r.shown)r.next={id,since:now};else r.shown={id};r.opacity=opacity;
+  }
+ }
+ if(r.next&&(now-r.next.since>RADAR_WAIT_MS||now-r.next.since>400&&gl.getSource(layerId(r.next.id))&&gl.isSourceLoaded(layerId(r.next.id))&&!gl.isMoving())){
+  const old=r.shown;r.shown={id:r.next.id};r.next=null;map.setLayerOpacity(r.shown.id,opacity);A.applyAdapted(map,{layers:[]},old.id);r.opacity=opacity;
+ }else if(r.opacity!==opacity&&r.shown){r.opacity=opacity;map.setLayerOpacity(r.shown.id,opacity);}
+}
+function dropRadar(s,keep=false){if(!s.radar)return;for(const x of [s.radar.shown,s.radar.next])if(x)s.view.engine.adapters.applyAdapted(s.view.map,{layers:[]},x.id);if(keep){s.radar.shown=s.radar.next=null;}else s.radar=null;}
+/* Höchstens alle 30 Sekunden neu, sofort nur bei anderer Zoomstufe oder Einstellung: Wolkenkörper sind teuer. */
+function drawStorms(card,s,config,strikes,now){
+ const map=s.view.map,level=Math.round(s.view.raw.map.getZoom()),frame=[config.storms,config.detail,level].join();if(s.storms===frame&&now-s.stormsAt<30000)return;
+ const areas=config.storms?stormAreas(strikes,{now,zoom:level}):[],body=areas.map(({rate,...a})=>a),key=JSON.stringify([config.detail,body]),d=DETAIL[config.detail],line=card._map.attributionControl,note=textOf(card).cloudCredit;
+ s.storms=frame;s.stormsAt=now;s.stormAreas=areas;if(key===s.stormKey)return;s.stormKey=key;
+ const {adapters:A}=s.view.engine;
+ A.applyAdapted(map,{layers:areas.length?[{id:'storms',type:'clouds',data:{areas:body},meta:A.layerSpec('clouds',{},{title:note,source:'GewitterRadar',semantics:'stylized',validAt:now}).meta,options:{style:'storm',quality:d.clouds,motion:d.motion,presence:.9}}]:[]},'storms');
+ if(s.cloudCredit)line?.removeAttribution(s.cloudCredit);s.cloudCredit=areas.length?note:null;if(s.cloudCredit)line?.addAttribution(s.cloudCredit);
+}
+/* Satellitenbild direkt als Kachelquelle, unter dem Niederschlag. Nach einem Stilwechsel fehlt es kurz und kommt mit dem nächsten Abgleich wieder. */
+const SATELLITE='gr-satellite';
+function drawSatellite(card,s){
+ const gl=s.view.raw.map,want=satelliteInput(card),key=want&&JSON.stringify([want.url,want.size,want.minZoom,want.maxZoom,want.bounds]);if(!want&&!s.satellite)return;
+ if(s.satellite!==key||!want){if(gl.getLayer(SATELLITE))gl.removeLayer(SATELLITE);if(gl.getSource(SATELLITE))gl.removeSource(SATELLITE);s.satellite=null;}
+ if(!want)return;
+ if(!gl.getSource(SATELLITE)){if(!gl.getLayer('pme-anchor-field'))return;gl.addSource(SATELLITE,{type:'raster',tiles:[want.url],tileSize:want.size,minzoom:want.minZoom,maxzoom:want.maxZoom,...(want.bounds?{bounds:want.bounds}:{})});gl.addLayer({id:SATELLITE,type:'raster',source:SATELLITE,paint:{'raster-opacity':want.opacity,'raster-fade-duration':0}},RADAR_IDS.map(layerId).find(id=>gl.getLayer(id))||'pme-anchor-field');s.satellite=key;s.satelliteOpacity=want.opacity;}
+ else if(s.satelliteOpacity!==want.opacity){s.satelliteOpacity=want.opacity;gl.setPaintProperty(SATELLITE,'raster-opacity',want.opacity);}
 }
 /* Quellen der Grundkarte stehen wie bisher unten in Leaflets Zeile, sonst verdeckt eine Leiste die andere. */
 function credits(card,s){
@@ -256,7 +325,7 @@ function ensureStyle(card){
 }
 
 /* ---------- Einstellungen → Kartendarstellung ---------- */
-const FIELDS=['engine','theme','sky','stars'];
+const FIELDS=['engine','theme','storms','sky','stars','detail'],SWITCHES=['sky','storms'];
 export function mountMapEngineSettings(card){
  const section=card.shadow?.querySelector('#settings-map-section>.settings-section-content');if(!section||card.shadow.getElementById('gr-map-engine-settings'))return;ensureStyle(card);
  const box=document.createElement('div');box.id='gr-map-engine-settings';
@@ -264,16 +333,16 @@ export function mountMapEngineSettings(card){
   const label=document.createElement('label');label.className='settings-row-label';label.htmlFor='gr-engine-'+key;label.innerHTML='<span data-text></span><span class="settings-row-note" data-note></span>';
   const select=document.createElement('select');select.className='settings-control';select.id='gr-engine-'+key;select.dataset.engineField=key;row.append(label,select);box.append(row);}
  const status=document.createElement('div');status.className='settings-row gr-engine-status';status.setAttribute('role','status');status.innerHTML='<p></p><button type="button" class="settings-control" data-engine-retry hidden></button>';box.append(status);section.prepend(box);
- box.addEventListener('change',e=>{const key=e.target.dataset?.engineField;if(!key)return;const config=readEngineConfig();config[key]=key==='sky'?e.target.value==='on':e.target.value;saveEngineConfig(normalizeEngineConfig(config));if(key==='engine')retryMapEngine(card);else syncMapEngine(card);renderSettings(card);});
+ box.addEventListener('change',e=>{const key=e.target.dataset?.engineField;if(!key)return;const config=readEngineConfig();config[key]=SWITCHES.includes(key)?e.target.value==='on':e.target.value;saveEngineConfig(normalizeEngineConfig(config));if(key==='engine')retryMapEngine(card);else syncMapEngine(card);renderSettings(card);});
  box.querySelector('[data-engine-retry]').addEventListener('click',()=>retryMapEngine(card));
  renderSettings(card);
 }
-function options(t){return {engine:[['own',t.own],['pme',t.pme]],sky:[['on',t.on],['off',t.off]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
+function options(t){return {engine:[['own',t.own],['pme',t.pme]],sky:[['on',t.on],['off',t.off]],storms:[['on',t.on],['off',t.off]],detail:[['auto',t.detail_auto],['fast',t.detail_fast],['high',t.detail_high]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
 /** Schreibt nur bei Änderungen; ein geöffnetes Auswahlfeld bleibt unberührt. */
 function renderSettings(card){
  const box=card.shadow?.getElementById('gr-map-engine-settings');if(!box)return;const t=textOf(card),config=readEngineConfig(),s=sessions.get(card),on=config.engine==='pme',set=(n,text)=>{if(n.textContent!==text)n.textContent=text;};
  for(const key of FIELDS){
-  const row=box.querySelector('[data-field='+key+']'),select=row.querySelector('select'),value=key==='sky'?(config.sky?'on':'off'):config[key];
+  const row=box.querySelector('[data-field='+key+']'),select=row.querySelector('select'),value=SWITCHES.includes(key)?(config[key]?'on':'off'):config[key];
   set(row.querySelector('[data-text]'),t[key]);const note=t[key+'Note']||'';set(row.querySelector('[data-note]'),note);row.hidden=key!=='engine'&&!on||key==='stars'&&!config.sky;
   if(select.dataset.language!==t.engine){select.dataset.language=t.engine;select.replaceChildren(...(key==='theme'?['dark','light'].map(group=>{const g=document.createElement('optgroup');g.label=t[group];g.append(...THEMES.filter(([,x])=>x===group).map(([id])=>new Option(t.themes[id],id)));return g;}):options(t)[key].map(([id,text])=>new Option(text,id))));}
   if(select.value!==value)select.value=value;

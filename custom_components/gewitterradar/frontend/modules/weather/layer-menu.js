@@ -1,12 +1,12 @@
 import { defineModule } from "../core/runtime.js?v=41109r1";
-import { WEATHER_ROUTER_CAPABILITIES, WEATHER_ROUTER_LOGO_IMAGE } from "./consumer-client.js?v=41447r1";
+import { WEATHER_ROUTER_CAPABILITIES, WEATHER_ROUTER_LOGO_IMAGE } from "./consumer-client.js?v=41448r1";
 import { rasterTilePixelCrops } from "./p7-010/raster-tile-clip.js?v=41188r1";
 import { rasterTileUrl } from "./p7-010/raster-tile-url.js?v=41188r1";
 import { CLOUD_CAPABILITY } from './eye-hub-registry.js?v=411230r1';
 import { weatherSourceText } from './source-text.js?v=411150r1';
 
 export const MODULE_META=Object.freeze({
-  id:"weather.layer-menu",version:"1.1.35",group:"Weather-Engine",function:"WeatherRouter Layer Hub",
+  id:"weather.layer-menu",version:"1.1.36",group:"Weather-Engine",function:"WeatherRouter Layer Hub",
   subfunctions:["Consumer-V1-Erkennung","Kartenfähigkeiten","Schnellzugriff","Fachbereiche","Unterkategorien","benutzerorientierte Capability-Namen","Niederschlags-Layer","Zeitachse","Darstellung-Schnellzugriff","scrollbares Menü","stabiler Navigationskopf","Status & Rücknavigation"],
   file:"modules/weather/layer-menu.js"
 });
@@ -433,7 +433,7 @@ export const installWeatherLayerMenu=defineModule(MODULE_META,(deps)=>({
       state.status=drawn?'partial':'failed';state.error='Zeitüberschreitung beim Raster-Kacheltransport';report('tile_cycle_timeout',{loaded,drawn,failed});this._weatherLayerMenuRender();
     },GENERIC_CYCLE_TIMEOUT_MS);};
     layer.on("loading",()=>{if(state.generation!==token)return;completed=false;state.status="loading";watchCycle();this._weatherLayerMenuRender();});
-    state.layer=layer;state.map=map;state.provider=answer.provenance?.provider_id||"WeatherRouter";state.validAt=normalizedValidAt;state.attribution=attribution;state.legend=safeLegendUrl(payload?.legend?.url)?payload.legend.url:null;state.ageSeconds=Number.isFinite(answer.freshness?.age_seconds)?answer.freshness.age_seconds:null;state.observationKind=answer.resource?.semantics?.observation_kind||null;state.stale=answer.freshness?.stale===true;state.loaded=0;state.failed=0;
+    state.layer=layer;state.map=map;state.source={url:payload.tile_url,size:payload.tile_size,minZoom,maxZoom:Math.min(maxZoom,18),bounds:coverage.scope==="global"?null:[coverage.west,coverage.south,coverage.east,coverage.north]};state.provider=answer.provenance?.provider_id||"WeatherRouter";state.validAt=normalizedValidAt;state.attribution=attribution;state.legend=safeLegendUrl(payload?.legend?.url)?payload.legend.url:null;state.ageSeconds=Number.isFinite(answer.freshness?.age_seconds)?answer.freshness.age_seconds:null;state.observationKind=answer.resource?.semantics?.observation_kind||null;state.stale=answer.freshness?.stale===true;state.loaded=0;state.failed=0;
     watchCycle();try{layer.addTo(map);if(typeof layer.isLoading==='function'&&!layer.isLoading()&&!completed){completed=true;clearTimeout(state.cycleTimer);state.cycleTimer=null;state.status=genericRasterCycleStatus({drawn,failed});state.error='Keine ladbaren Kacheln im aktuellen Kartenausschnitt';}report("layer_staged",{max_zoom:maxZoom,tile_size:payload.tile_size});}
     catch(_){this._weatherGenericDetach(id);state.status="failed";state.error="Karte konnte nicht eingebunden werden";}
     this._weatherLayerMenuRender();

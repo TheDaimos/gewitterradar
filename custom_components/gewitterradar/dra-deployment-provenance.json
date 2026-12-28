@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.47",
-  "build": "V4.14.47-DEV-2026-12-28",
-  "runtimeRevision": "41447r1",
-  "moduleSetId": "E414-47A1",
-  "baselineFeatureHead": "27b3996779dc0411fae33da84da39763f3d5a6b3",
+  "productVersion": "4.14.48",
+  "build": "V4.14.48-DEV-2026-12-28",
+  "runtimeRevision": "41448r1",
+  "moduleSetId": "E414-48A1",
+  "baselineFeatureHead": "0e80d21d73b4380bb34a791a7daccb02bb9694ab",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Premium Map Engine renderer with device-local selection; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Premium Map Engine renderer: stable weather layers, storm cloud illustration, satellite clouds, rendering levels; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
