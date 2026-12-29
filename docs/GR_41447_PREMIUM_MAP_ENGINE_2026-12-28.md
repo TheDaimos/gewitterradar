@@ -71,3 +71,6 @@ Grundlage: Video von Christian, 29.12.2026, 12:50.
 Die Wolken-Ebene erhält `nightLight: 0.75`. `setBaseMap({occlude:true})` wird nur gesetzt, wenn die Engine die Angabe kennt (ab 0.10.3). Die Schärfe bei „Automatisch“ regelt allein die Engine.
 
 **Auswahl in den Einstellungen:** `mountMapEngineSettings()` baut Auswahl (`radiogroup`) und Schalter (`switch`) selbst. Vorschaubilder: `frontend/assets/gr-map-styles-240.webp`, fünf mal zwei Bilder in der Reihenfolge von `THEMES`, von der Premium Map Engine 0.10.3 aus Natural Earth gezeichnet. Ein neuer Stil braucht dort ein weiteres Bild.
+
+## 4.14.51: Gelände
+`terrain: off | shade | 3d` je Gerät, Vorgabe `shade`. `terrainScene()` übersetzt in `setScene({shading, shadingStrength, terrain, exaggeration: 1})`; dunkle Stile zeichnen mit 1,7-facher, helle mit 0,8-facher Stärke. Angefragt wird `terrain.relief3d` als Wunschfunktion: Fehlt sie im Profil, bleibt die Karte flach. `getScene().terrainAvailable` entscheidet, ob der Hinweis auf fehlende Höhendaten erscheint. GewitterRadar lädt selbst keine Höhen.

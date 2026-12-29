@@ -7,29 +7,32 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41450r1';
-import {mapEngineText} from './map-engine-locales.js?v=41448r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41451r1';
+import {mapEngineText} from './map-engine-locales.js?v=41451r1';
 
 export const PME_DOMAIN='premium_map_engine',PME_CLIENT='/premium_map_engine/client.js';
 export const ENGINE_STORAGE_KEY='gewitterradar:map-engine:v1';
 export const RETRY_DELAYS=Object.freeze([15000,60000,300000]); // höchstens drei selbsttätige Versuche
 const LIMITS={handshakeTimeout:6000,loadTimeout:30000,readyTimeout:45000};
-const REQUEST={required:['core.map','data.gewitterradar','lightning.clusters'],optional:['precipitation.radar_tiles','wind.flow','synoptic.pressure','synoptic.temperature','celestial.sun_moon','celestial.stars','atmosphere.clouds','atmosphere.motion','lightning.event_flash','lightning.atmospheric'],dataContracts:{'pme.layers':[1],'weather_router.consumer':[1,2]}};
+const REQUEST={required:['core.map','data.gewitterradar','lightning.clusters'],optional:['precipitation.radar_tiles','wind.flow','synoptic.pressure','synoptic.temperature','celestial.sun_moon','celestial.stars','atmosphere.clouds','atmosphere.motion','lightning.event_flash','lightning.atmospheric','terrain.relief3d'],dataContracts:{'pme.layers':[1],'weather_router.consumer':[1,2]}};
 export const THEMES=Object.freeze([['mitternacht','dark'],['graphit','dark'],['meteo-dark','dark'],['aurora-dark','dark'],['horizont','dark'],['platin','light'],['bronze','light'],['meteo-light','light'],['aurora-light','light'],['aurora-color','light']]);
-const STARS=['figures','stars','off'];
+const STARS=['figures','stars','off'],TERRAIN=['off','shade','3d'];
 /** Darstellungsaufwand. ratio = höchste Pixeldichte der Karte, clouds/motion = Wolkenstufe und -bewegung der PME. */
 export const DETAIL=Object.freeze({auto:{ratio:2,clouds:'auto',motion:'calm',wind:140,storms:16},fast:{ratio:1.25,clouds:'eco',motion:'static',wind:80,storms:8},high:{ratio:3,clouds:'high',motion:'calm',wind:140,storms:24}});
-export const DEFAULTS=Object.freeze({engine:'own',theme:'mitternacht',sky:true,stars:'figures',storms:true,detail:'auto'});
+export const DEFAULTS=Object.freeze({engine:'own',theme:'mitternacht',sky:true,stars:'figures',storms:true,detail:'auto',terrain:'shade'});
 const TICK_MS=1000,SKY_MS=60000,CONTEXT_MS=12000;
 
 /* ---------- Einstellung, je Gerät ---------- */
 export function normalizeEngineConfig(value){
  const v=value&&typeof value==='object'?value:{};
- return {engine:v.engine==='pme'?'pme':'own',theme:THEMES.some(([id])=>id===v.theme)?v.theme:DEFAULTS.theme,sky:v.sky!==false,stars:STARS.includes(v.stars)?v.stars:DEFAULTS.stars,storms:v.storms!==false,detail:Object.hasOwn(DETAIL,v.detail)?v.detail:DEFAULTS.detail};
+ return {engine:v.engine==='pme'?'pme':'own',theme:THEMES.some(([id])=>id===v.theme)?v.theme:DEFAULTS.theme,sky:v.sky!==false,stars:STARS.includes(v.stars)?v.stars:DEFAULTS.stars,storms:v.storms!==false,detail:Object.hasOwn(DETAIL,v.detail)?v.detail:DEFAULTS.detail,terrain:TERRAIN.includes(v.terrain)?v.terrain:DEFAULTS.terrain};
 }
 let volatile=null;
 export function readEngineConfig(){try{return normalizeEngineConfig(JSON.parse(globalThis.localStorage.getItem(ENGINE_STORAGE_KEY)));}catch{return normalizeEngineConfig(volatile);}}
 function saveEngineConfig(config){volatile=config;try{globalThis.localStorage.setItem(ENGINE_STORAGE_KEY,JSON.stringify(config));}catch{}}
+
+/** Gelände aus den Höhendaten der PME (Mitteleuropa). Ohne geladene Höhendaten bleibt die Karte flach. */
+export const terrainScene=config=>({shading:config.terrain!=='off',shadingStrength:THEMES.some(([id,kind])=>id===config.theme&&kind==='dark')?1.7:.8,terrain:config.terrain==='3d',exaggeration:1});
 
 /* ---------- Texte ---------- */
 const textOf=card=>mapEngineText(card._languageValue?.()||'Deutsch');
@@ -183,7 +186,7 @@ async function start(card,s,config){
   const map=card._map,center=map.getCenter(),host=document.createElement('div');
   host.className='gr-map-engine';host.dataset.grMapEngine='';host.style.cssText='position:absolute;inset:0;z-index:450;opacity:0;pointer-events:none';
   s.host=host;ensureStyle(card);map.getContainer().append(host);
-  const view=await link.mount(host,{base:'openfreemap',themeId:config.theme,center:[center.lng,center.lat],zoom:toPmeZoom(map.getZoom()),pixelRatio:ratioOf(config),radiusKm:Math.max(1,card._observationRadiusValue()),view:null,...(images?{moonImages:images}:{})});
+  const view=await link.mount(host,{base:'openfreemap',themeId:config.theme,center:[center.lng,center.lat],zoom:toPmeZoom(map.getZoom()),pixelRatio:ratioOf(config),scene:terrainScene(config),radiusKm:Math.max(1,card._observationRadiusValue()),view:null,...(images?{moonImages:images}:{})});
   if(!live()){view.destroy();host.remove();void link.dispose();return;}
   s.link=link;s.view=view;s.seen.clear();s.storms=s.stormKey=s.satellite=s.detail=s.radar=null;s.stormAreas=[];s.limited=new Set((link.reasons||[]).filter(r=>r.code==='feature.missing').map(r=>r.detail));s.engine=view.engine?.PME_VERSION||null;s.tries=0;s.phase='active';
   takeOver(card,s);applyLook(card,s,config);draw(card,s);renderSettings(card);
@@ -241,7 +244,7 @@ function applyLook(card,s,config){
  if(s.detail!==config.detail){s.detail=config.detail;s.seen.delete('wind');}
  if(s.labelView!==s.view){s.labelView=s.view;if('occlude' in map.getBaseMap())map.setBaseMap({occlude:true});} // ab Engine 0.10.3: Wolken verdecken Ortsnamen dahinter
  if(s.theme!==config.theme||s.themeView!==s.view){map.setTheme(config.theme);s.theme=config.theme;s.themeView=s.view;}
- map.setScene({celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real',twinkle:config.detail!=='fast'});sky(card,s);
+ map.setScene({...terrainScene(config),celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real',twinkle:config.detail!=='fast'});sky(card,s);
 }
 function sky(card,s){
  if(!s.view)return;const {map,engine}=s.view,on=readEngineConfig().sky;
@@ -324,8 +327,13 @@ function drawSatellite(card,s){
 function credits(card,s){
  const box=s.view.root.querySelector('.maplibregl-ctrl-attrib'),line=card._map.attributionControl;if(!box||!line)return;
  const hide=document.createElement('style');hide.textContent='.maplibregl-ctrl-attrib,.maplibregl-ctrl-scale{display:none!important}';s.view.root.append(hide);let shown=null;
- const read=()=>{const links=[...box.querySelectorAll('.maplibregl-ctrl-attrib-inner a')].map(a=>{const x=document.createElement('a');x.href=/^https?:/.test(a.href)?a.href:'#';x.target='_blank';x.rel='noopener noreferrer';x.textContent=a.textContent;return x.outerHTML;});const next=[...new Set(links)].join(' · ');if(next===shown)return;if(shown)line.removeAttribution(shown);shown=next;if(next)line.addAttribution(next);};
+ // Jede Quelle vollständig mit ihrem Wortlaut (Lizenzbedingung), Verweise bereinigt.
+ const read=()=>{const parts=[[]];for(const n of box.querySelector('.maplibregl-ctrl-attrib-inner')?.childNodes||[]){if(n.nodeName==='A'){const x=document.createElement('a');x.href=/^https?:/.test(n.href)?n.href:'#';x.target='_blank';x.rel='noopener noreferrer';x.textContent=n.textContent;parts.at(-1).push(x.outerHTML);continue;}
+  n.textContent.split('|').forEach((text,i)=>{if(i)parts.push([]);const x=document.createElement('span');x.textContent=text;parts.at(-1).push(x.innerHTML);});}
+  const next=[...new Set(parts.map(x=>x.join('').trim()).filter(Boolean))].join(' · ');if(next===shown)return;if(shown)line.removeAttribution(shown);shown=next;if(next)line.addAttribution(next);};
  const watch=new MutationObserver(read);watch.observe(box,{childList:true,subtree:true,characterData:true});read();s.off.push(()=>{watch.disconnect();if(shown)line.removeAttribution(shown);});
+ // Reicht die Quellenzeile bis unter den Standortknopf, rückt er über sie.
+ const foot=line.getContainer(),frame=card.shadow.getElementById('map-card'),lift=new ResizeObserver(()=>frame?.style.setProperty('--gr-credit-lift',(frame&&foot.offsetWidth>frame.clientWidth-50?Math.max(0,foot.offsetHeight-6):0)+'px'));lift.observe(foot);s.off.push(()=>{lift.disconnect();frame?.style.removeProperty('--gr-credit-lift');});
 }
 
 /* ---------- Bedienelemente auf der Karte ---------- */
@@ -376,12 +384,13 @@ function ensureStyle(card){
  .gr-switch{appearance:none;flex:none;position:relative;width:62px;height:44px;padding:0;border:0;background:none;cursor:pointer}.gr-switch::before{content:"";position:absolute;inset:8px 4px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(255,255,255,.07);transition:background .18s,border-color .18s}
  .gr-switch::after{content:"";position:absolute;left:8px;top:12px;width:20px;height:20px;border-radius:50%;background:#9aa4b0;transition:transform .18s,background .18s}.gr-switch[aria-checked=true]::before{border-color:#dcae52;background:linear-gradient(90deg,rgba(206,160,72,.34),rgba(206,160,72,.62))}.gr-switch[aria-checked=true]::after{transform:translateX(26px);background:#ffe3a0}
  @media(hover:hover){.gr-pick:hover,.gr-choice:hover{border-color:rgba(220,174,82,.8)}}@keyframes gr-pick-in{from{opacity:0;transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.gr-choices{animation:none}.gr-pick>svg,.gr-switch::before,.gr-switch::after{transition:none}}
+ #map-card[data-map-engine=pme] .map-recenter-btn{margin-bottom:var(--gr-credit-lift,0px)}
  .gr-engine-row .settings-row-note{display:block}.gr-engine-row[hidden],.gr-engine-status [hidden]{display:none}`;
  card.shadow.append(style);
 }
 
 /* ---------- Einstellungen → Kartendarstellung ---------- */
-const FIELDS=['engine','theme','storms','sky','stars','detail'],SWITCHES=['sky','storms'];
+const FIELDS=['engine','theme','terrain','storms','sky','stars','detail'],SWITCHES=['sky','storms'];
 /** Vorschau je Stil: fünf mal zwei Bilder in der Reihenfolge von THEMES, gezeichnet von der Premium Map Engine selbst. */
 const SHOTS=new URL('../../assets/gr-map-styles-240.webp',import.meta.url).href;
 export const shotPosition=id=>{const i=Math.max(0,THEMES.findIndex(([t])=>t===id));return (i%5)*25+'% '+Math.floor(i/5)*100+'%';};
@@ -415,7 +424,7 @@ export function mountMapEngineSettings(card){
  box.querySelector('[data-engine-retry]').addEventListener('click',()=>retryMapEngine(card));
  renderSettings(card);
 }
-function options(t){return {engine:[['own',t.own],['pme',t.pme]],theme:THEMES.map(([id])=>[id,t.themes[id]]),detail:[['auto',t.detail_auto],['fast',t.detail_fast],['high',t.detail_high]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
+function options(t){return {engine:[['own',t.own],['pme',t.pme]],theme:THEMES.map(([id])=>[id,t.themes[id]]),detail:[['auto',t.detail_auto],['fast',t.detail_fast],['high',t.detail_high]],terrain:[['off',t.off],['shade',t.terrain_shade],['3d',t.terrain_3d]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
 function fillChoices(panel,key,t){
  const button=([id,text])=>{const b=document.createElement('button');b.type='button';b.className='gr-choice';b.dataset.value=id;b.setAttribute('role','radio');if(key==='theme')b.append(shotOf(id));b.append(spanOf(text));return b;};
  const group=list=>{const d=document.createElement('div');d.append(...list.map(button));return d;},all=options(t)[key];
@@ -426,7 +435,7 @@ function renderSettings(card){
  const box=card.shadow?.getElementById('gr-map-engine-settings');if(!box)return;const t=textOf(card),config=readEngineConfig(),s=sessions.get(card),on=config.engine==='pme',set=(n,text)=>{if(n.textContent!==text)n.textContent=text;},mark=(n,yes)=>{const v=String(yes);if(n.getAttribute('aria-checked')!==v)n.setAttribute('aria-checked',v);};
  for(const key of FIELDS){
   const row=box.querySelector('[data-field='+key+']'),value=config[key];
-  set(row.querySelector('[data-text]'),t[key]);set(row.querySelector('[data-note]'),t[key+'Note']||'');row.hidden=key!=='engine'&&!on||key==='stars'&&!config.sky;
+  set(row.querySelector('[data-text]'),t[key]);set(row.querySelector('[data-note]'),(key==='terrain'&&s?.view&&value!=='off'&&!s.view.map.getScene().terrainAvailable?t.terrainMissing:t[key+'Note'])||'');row.hidden=key!=='engine'&&!on||key==='stars'&&!config.sky;
   if(SWITCHES.includes(key)){mark(row.querySelector('.gr-switch'),value);continue;}
   const pick=row.querySelector('.gr-pick'),panel=row.querySelector('.gr-choices');
   if(panel.dataset.language!==t.engine){panel.dataset.language=t.engine;fillChoices(panel,key,t);}

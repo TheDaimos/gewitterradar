@@ -1,10 +1,10 @@
-import {settingsStorage} from './settings-vault.js?v=41450r1';
-import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41450r1';
-import {syncMapEngine,teardownMapEngine} from '../map/map-engine.js?v=41450r1';
+import {settingsStorage} from './settings-vault.js?v=41451r1';
+import {resumeLegendHub,teardownLegendHub} from '../weather/legend-hub.js?v=41451r1';
+import {syncMapEngine,teardownMapEngine} from '../map/map-engine.js?v=41451r1';
 import { defineModule } from "./runtime.js?v=41110r1";
 export const MODULE_META=Object.freeze({
   "id": "core.card-lifecycle",
-  "version": "1.0.92",
+  "version": "1.0.93",
   "group": "Kern",
   "function": "Karten-Lebenszyklus",
   "subfunctions": [

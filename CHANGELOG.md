@@ -1,3 +1,10 @@
+## V4.14.51 DEV · 2026/12 · Gelände auf der Premiumkarte · HA 0.25.237
+
+- **Neu: Gelände.** Einstellungen → Kartendarstellung → Gelände: Aus, Schattierung oder Schattierung und 3D, je Gerät (Auftrag Christian, 29.12.2026). Vorgabe ist die Schattierung. Höhen sind nicht überhöht.
+- Daten: DGM200 des BKG für Deutschland (200 m), übriges Mitteleuropa rund 900 m (NASA SRTM30). Außerhalb bleibt die Karte flach. Einmal laden in der Premium Map Engine unter „Speicher“; fehlen sie, sagt das der Schalter.
+- Die Quellenzeile nennt jede Quelle mit vollem Wortlaut, wie es die Lizenzen verlangen. Reicht sie bis unter den Standortknopf, rückt er darüber.
+- Benötigt Premium Map Engine 0.10.4 (Integration 0.11.7). Ältere Fassungen laufen unverändert weiter. Die bisherige GewitterRadar-Karte bleibt unberührt.
+
 ## V4.14.50 DEV · 2026/12 · Kartenstile mit Vorschau, Gewitterwolken bei Nacht lesbar · HA 0.25.236
 
 - Gewitterwolken bekommen bei Nacht mehr kühles Licht von oben, damit ihre Form erkennbar bleibt (Befund Christian, 29.12.2026, Japan). Am Tag ändert sich nichts.

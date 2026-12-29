@@ -75,10 +75,10 @@ class MonitoredAreasFrontendRegistrationTests(unittest.TestCase):
         self.assertTrue(ma[0]["optional"])
         self.assertEqual(len(runtime["modules"]), 38)
         self.assertEqual(len({item["id"] for item in runtime["modules"]}), 38)
-        self.assertEqual(runtime["productVersion"], "4.14.50")
-        self.assertEqual(runtime["runtimeRevision"], "41450r1")
-        self.assertIn('version:"4.14.50"', version)
-        self.assertEqual(integration["version"], "0.25.236")
+        self.assertEqual(runtime["productVersion"], "4.14.51")
+        self.assertEqual(runtime["runtimeRevision"], "41451r1")
+        self.assertIn('version:"4.14.51"', version)
+        self.assertEqual(integration["version"], "0.25.237")
         # DRA checks this stronger BUILD_VERSION marker before integration/frontend labels.
         build = (ROOT / "custom_components/gewitterradar/build_info.py").read_text(encoding="utf-8")
         import re
@@ -88,10 +88,10 @@ class MonitoredAreasFrontendRegistrationTests(unittest.TestCase):
         self.assertIn(f'version:"{version_match.group(1)}"', version)
         panel = (FRONTEND / "panel.js").read_text(encoding="utf-8")
         const = (ROOT / "custom_components/gewitterradar/const.py").read_text(encoding="utf-8")
-        self.assertIn("version.js?v=41450r1", panel)
-        self.assertIn("/gewitterradar/panel.js?v=41450r1", const)
+        self.assertIn("version.js?v=41451r1", panel)
+        self.assertIn("/gewitterradar/panel.js?v=41451r1", const)
         vault = (FRONTEND / "modules/ui/settings-vault-view.js").read_text(encoding="utf-8")
-        self.assertIn("from '../../version.js?v=41450r1'", vault)
+        self.assertIn("from '../../version.js?v=41451r1'", vault)
         self.assertNotIn("version.js?v=4141r1", vault)
 
 

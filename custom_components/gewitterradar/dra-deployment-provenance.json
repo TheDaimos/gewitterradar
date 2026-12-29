@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.50",
-  "build": "V4.14.50-DEV-2026-12-29",
-  "runtimeRevision": "41450r1",
-  "moduleSetId": "E414-50A1",
-  "baselineFeatureHead": "2f6ec885910ca092a5516c668c8e95befd34273e",
+  "productVersion": "4.14.51",
+  "build": "V4.14.51-DEV-2026-12-29",
+  "runtimeRevision": "41451r1",
+  "moduleSetId": "E414-51A1",
+  "baselineFeatureHead": "b5b8b0195a6ee2595a51e77872e193aeaf22114d",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 optional Premium Map Engine renderer: readable storm clouds at night, place names behind clouds; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite opt-in and migration UI; terrain relief and 3D on the optional premium map; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
