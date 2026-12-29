@@ -1,7 +1,7 @@
-import {setupTick} from '../monitored-areas/blitzortung-setup.js?v=41448r1';
+import {setupTick} from '../monitored-areas/blitzortung-setup.js?v=41449r1';
 import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
-  id:"sources.blitzortung",version:"0.1.12",group:"Datenquellen & Verbindungen",
+  id:"sources.blitzortung",version:"0.1.13",group:"Datenquellen & Verbindungen",
   function:"Blitzortung.org – Integration und Standorte",
   subfunctions:["Integrationsstatus","Mehrere Standorte","Tracker-Kopplung","Dauerhafte Zählerbindung","Sensorstatus","Diagnoseexport"],
   file:"modules/sources/blitzortung.js"

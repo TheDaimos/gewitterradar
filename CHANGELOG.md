@@ -1,3 +1,9 @@
+## V4.14.49 DEV · 2026/12 · Gewitterwolken mit fester Größe und eigenen Formen · HA 0.25.235
+
+- **Behoben:** Gewitterwolken entstanden bei jeder Zoomstufe neu und wieder klein (Befund Christian, 29.12.2026). Eine Wolke behält jetzt Ort, Form, Richtung und Größe in Kilometern, solange dort Blitze gemeldet werden, und wächst beim Hineinzoomen durchgehend mit. Ganz nah blendet sie weich aus, damit die Karte frei bleibt.
+- **Neu:** Sechs Gewitterformen in verschiedenen Richtungen, Höhen und Größen; direkte Nachbarn sehen nie gleich aus. Benötigt Premium Map Engine 0.10.2 (Integration 0.11.5). Mit älteren Fassungen bleiben Zoom, Größe und Richtung richtig, der Aufbau ist dort noch derselbe.
+- Bis zu 16 Wolken zugleich, bei „Flüssig“ 8, bei „Hohe Qualität“ 24. Weiterhin reine Illustration.
+
 ## V4.14.48 DEV · 2026/12 · Premiumkarte ruhiger, mit Gewitterwolken · HA 0.25.234
 
 - **Behoben:** Wind, Temperatur und Fronten wurden auf der Premiumkarte jede Sekunde neu aufgebaut, die Windlinien sprangen dabei zurück (Befund Christian, 28.12.2026). Neu gezeichnet wird nur noch bei neuen Daten.

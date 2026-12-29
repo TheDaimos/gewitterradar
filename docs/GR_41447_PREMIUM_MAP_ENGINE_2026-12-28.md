@@ -1,4 +1,4 @@
-# GR 4.14.47 und 4.14.48 DEV · Kartenengine wählbar
+# GR 4.14.47 bis 4.14.49 DEV · Kartenengine wählbar
 
 **Auftrag:** Christian Köhler, 28.12.2026, 18:49. **Grundlage und Rückfall:** 4.14.46 DEV, `27b3996`. **Status:** REVIEW, Geräteprüfung auf VM109 offen. Keine Installation, keine FINAL-Freigabe.
 
@@ -56,3 +56,13 @@ Grundlage: zwei Videos von Christian, 28.12.2026, 22:34 und 22:37.
 | Keine Wolken und Gewitter | nicht angebunden | `stormAreas()`: höchstens zehn Wolken an gemeldeten Blitzen, Neuaufbau höchstens alle 30 s; Satellitenkacheln aus dem Ebenenmenü. Für das Aufleuchten Blitzmodus `combined`: `cluster` und `single` zeichnen kein Licht |
 
 Weiter offen: Die verborgene bisherige Karte lädt Radarkacheln mit. Das Zusammensetzen der Radarkacheln läuft in der PME im Hauptprozess des Browsers.
+
+## 4.14.49: feste Gewitterwolken
+Grundlage: Video von Christian, 29.12.2026, 12:50.
+
+| Befund | Ursache | Änderung |
+|---|---|---|
+| Beim Hineinzoomen werden die Wolken groß, verschwinden und stehen wieder klein da | Raster und Größe hingen an der Zoomstufe (60 Bildpunkte), jede Stufe gab neue Kennungen | `stormAreas(strikes,{now,known})` schreibt einen Bestand fort: feste Kennung, Form und Richtung, 25 bis 69 km Halbmesser, höchstens 0,8 km Bewegung und 0,6 km Größenänderung je 30 s |
+| Alle Wolken gleich | Der Bauplan der Engine hatte feste Turmplätze und eine Richtung | `form` und `bearingDeg` je Wolke; Form nie wie bei den beiden nächsten Nachbarn |
+
+`visibleStorms()` wählt für den Ausschnitt aus und behält schon gezeigte Wolken. `stormOpacity()` blendet zwischen Zoom 8,8 und 10,4 der Premiumkarte aus (in der Anzeige 9,8 bis 11,4).

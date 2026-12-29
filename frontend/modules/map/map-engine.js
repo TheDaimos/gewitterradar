@@ -7,7 +7,7 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41448r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41449r1';
 import {mapEngineText} from './map-engine-locales.js?v=41448r1';
 
 export const PME_DOMAIN='premium_map_engine',PME_CLIENT='/premium_map_engine/client.js';
@@ -18,7 +18,7 @@ const REQUEST={required:['core.map','data.gewitterradar','lightning.clusters'],o
 export const THEMES=Object.freeze([['mitternacht','dark'],['graphit','dark'],['meteo-dark','dark'],['aurora-dark','dark'],['horizont','dark'],['platin','light'],['bronze','light'],['meteo-light','light'],['aurora-light','light'],['aurora-color','light']]);
 const STARS=['figures','stars','off'];
 /** Darstellungsaufwand. ratio = höchste Pixeldichte der Karte, clouds/motion = Wolkenstufe und -bewegung der PME. */
-export const DETAIL=Object.freeze({auto:{ratio:2,clouds:'auto',motion:'calm',wind:140},fast:{ratio:1.25,clouds:'eco',motion:'static',wind:80},high:{ratio:3,clouds:'high',motion:'calm',wind:140}});
+export const DETAIL=Object.freeze({auto:{ratio:2,clouds:'auto',motion:'calm',wind:140,storms:16},fast:{ratio:1.25,clouds:'eco',motion:'static',wind:80,storms:8},high:{ratio:3,clouds:'high',motion:'calm',wind:140,storms:24}});
 export const DEFAULTS=Object.freeze({engine:'own',theme:'mitternacht',sky:true,stars:'figures',storms:true,detail:'auto'});
 const TICK_MS=1000,SKY_MS=60000,CONTEXT_MS=12000;
 
@@ -47,6 +47,8 @@ export const mapEngineState=card=>{const s=sessions.get(card);return {engine:s?.
 /** Laufende Premiumkarte (Karte, Engine) und ihre MapLibre-Karte, für Diagnose und Prüfungen. */
 export const mapEngineView=card=>sessions.get(card)?.view||null;
 export const mapEngineRaw=card=>mapEngineView(card)?.raw.map||null;
+/** Gemerkte Gewitterwolken, nur für Prüfungen; nicht Teil von Exporten. */
+export const mapEngineStorms=card=>(sessions.get(card)?.storms||[]).map(({id,form,bearing,radiusKm,n})=>({id,form,bearing,radiusKm,n}));
 
 /* ---------- Kamera: Leaflet zählt den Zoom um eins höher als MapLibre ---------- */
 export const toPmeZoom=zoom=>zoom-1;
@@ -71,19 +73,47 @@ export function weatherInput(card){
  return out;
 }
 /* ---------- Gewitterwolken: Illustration an gemeldeten Blitzen ---------- */
-const STORM_MINUTES=30,STORM_AREAS=10;
-const kmPerPixel=(lat,zoom)=>40075.017*Math.cos(lat*Math.PI/180)/(512*2**zoom);
-/** Wolken entstehen nur, wo in den letzten 30 Minuten Blitze gemeldet wurden. Lage aus den Blitzen; Form, Höhe und Größe sind Gestaltung.
-    Die Größe folgt der Zoomstufe, damit eine Wolke neben ihrem Cluster sichtbar bleibt. Kein Messwert, keine Vorhersage. */
-export function stormAreas(strikes,{now=Date.now(),zoom=6}={}){
- const recent=strikes.filter(s=>now-s.firstSeen>=0&&now-s.firstSeen<STORM_MINUTES*60000),level=Math.round(zoom),cells=new Map();if(!recent.length)return [];
- for(const s of recent){
-  const size=Math.min(150,Math.max(14,60*kmPerPixel(s.lat,level))),y=Math.floor(s.lat*111.2/size),lat=(y+.5)*size/111.2,x=Math.floor(s.lon*111.2*Math.cos(lat*Math.PI/180)/size),id='gw-'+level+'-'+y+'-'+x;
-  const c=cells.get(id)||{id,size,n:0,fresh:0,lat:0,lon:0};c.n++;c.lat+=s.lat;c.lon+=s.lon;if(now-s.firstSeen<600000)c.fresh++;cells.set(id,c);
- }
- const step=v=>Math.round(v*20)/20;
- return [...cells.values()].sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id)).slice(0,STORM_AREAS).map(c=>({id:c.id,center:[step(c.lon/c.n),step(c.lat/c.n)],radiusKm:Math.round(c.size*(c.n>8?.85:.65)),density:c.n>20?.9:c.n>4?.8:.7,rate:c.fresh/10}));
+const STORM_MINUTES=30;
+const KM=111.2,cosLat=lat=>Math.max(.2,Math.cos(lat*Math.PI/180)),distanceKm=(a,b)=>Math.hypot((a.lat-b.lat)*KM,(a.lon-b.lon)*KM*cosLat(a.lat));
+const STORM_REACH=52,STORM_KEEP=80,STORM_DRIFT=.8; // km je Wolke, höchstens gemerkte Wolken, km Bewegung je Abgleich
+const hashOf=text=>{let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>15;h=Math.imul(h,2246822507);return (h^h>>>13)>>>0;};
+/* Form nach Zufall aus der Kennung, gewichtet nach Zahl der Blitze beim Entstehen; nie dieselbe wie bei den nächsten Nachbarn. Reine Gestaltung, keine Einstufung. */
+const STORM_FORMS={few:['growing','single','decaying','multi'],some:['single','multi','growing','decaying','line'],many:['multi','super','line','single']};
+function formOf(cloud,clouds){
+ const list=cloud.n>14?STORM_FORMS.many:cloud.n>3?STORM_FORMS.some:STORM_FORMS.few,near=clouds.filter(c=>c.form&&distanceKm(c,cloud)<260).sort((a,b)=>distanceKm(a,cloud)-distanceKm(b,cloud)).slice(0,2).map(c=>c.form),at=cloud.seed%list.length;
+ for(let i=0;i<list.length;i++){const form=list[(at+i)%list.length];if(!near.includes(form))return form;}return list[at];
 }
+/** Wolken entstehen nur, wo in den letzten 30 Minuten Blitze gemeldet wurden. Lage aus den Blitzen; Form, Höhe und Größe sind Gestaltung.
+    Eine Wolke behält Kennung, Form, Richtung und Größe in Kilometern, solange ihr Blitze zugeordnet sind. Zoomstufe und Ausschnitt ändern nichts daran.
+    known: Ergebnis des vorigen Abgleichs. Kein Messwert, keine Vorhersage. */
+export function stormAreas(strikes,{now=Date.now(),known=[]}={}){
+ const recent=strikes.filter(s=>now-s.firstSeen>=0&&now-s.firstSeen<STORM_MINUTES*60000);if(!recent.length)return [];
+ const clouds=known.map(c=>({...c,n:0,fresh:0,sumLat:0,sumLon:0})),free=new Map();
+ const take=(c,s)=>{c.n++;c.sumLat+=s.lat;c.sumLon+=s.lon;if(now-s.firstSeen<600000)c.fresh++;};
+ const nearest=(s,list)=>{let best=null,far=Infinity;for(const c of list){if(Math.abs(c.lat-s.lat)*KM>STORM_REACH*1.4)continue;const d=distanceKm(c,s);if(d<far){far=d;best=c;}}return best&&far<Math.max(STORM_REACH,best.radiusKm||0)?best:null;};
+ for(const s of recent){const c=nearest(s,clouds);if(c)take(c,s);else{const k=Math.floor(s.lat*KM/40)+'/'+Math.floor(s.lon*KM*cosLat(Math.round(s.lat))/40);(free.get(k)||free.set(k,[]).get(k)).push(s);}}
+ for(const [key,cell] of [...free].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0]))){
+  const rest=[];for(const s of cell){const c=nearest(s,clouds);if(c)take(c,s);else rest.push(s);}if(!rest.length)continue;
+  const lat=rest.reduce((n,s)=>n+s.lat,0)/rest.length,lon=rest.reduce((n,s)=>n+s.lon,0)/rest.length;let id='gw-'+key.replace('/','_');while(clouds.some(c=>c.id===id))id+='b';
+  const c={id,seed:hashOf(id),lat,lon,n:0,fresh:0,sumLat:0,sumLon:0};clouds.push(c);for(const s of rest)take(c,s);
+ }
+ const live=clouds.filter(c=>c.n).sort((a,b)=>b.n-a.n||a.id.localeCompare(b.id)).slice(0,STORM_KEEP);
+ for(const c of live){
+  const size=Math.min(62,20+9*Math.log2(1+c.n))*(.88+.24*(c.seed%101)/100),to={lat:c.sumLat/c.n,lon:c.sumLon/c.n};
+  if(!c.form){c.lat=to.lat;c.lon=to.lon;c.radiusKm=size;c.form=formOf(c,live);c.bearing=40+(c.seed>>>8)%71;} // Schirme ziehen grob nach Osten, jede Wolke etwas anders
+  else{const d=distanceKm(c,to),k=d>STORM_DRIFT?STORM_DRIFT/d:1;c.lat+=(to.lat-c.lat)*k;c.lon+=(to.lon-c.lon)*k;c.radiusKm+=Math.max(-.6,Math.min(.6,size-c.radiusKm));}
+  delete c.sumLat;delete c.sumLon;
+ }
+ return live;
+}
+/** Auswahl für den Ausschnitt: schon gezeigte Wolken bleiben, danach die mit den meisten Blitzen. */
+export function visibleStorms(clouds,{box=null,shown=[],limit=16}={}){
+ const inside=c=>!box||(c.lat>box.south&&c.lat<box.north&&[0,360,-360].some(o=>c.lon+o>box.west&&c.lon+o<box.east)),keep=new Set(shown);
+ return clouds.filter(inside).sort((a,b)=>keep.has(b.id)-keep.has(a.id)||b.n-a.n||a.id.localeCompare(b.id)).slice(0,limit);
+}
+const step=(v,n)=>Math.round(v*n)/n;
+/** Gebiete für die PME. Ältere Engines kennen „form“ nicht und lassen es weg. */
+export const stormLayer=clouds=>clouds.map(c=>({id:c.id,center:[step(c.lon,200),step(c.lat,200)],radiusKm:step(c.radiusKm,2),density:c.fresh>2?.88:c.fresh?.78:.6,style:'storm',form:c.form,bearingDeg:c.bearing}));
 /** Aktivität je Wolke aus der gemeldeten Rate (Blitze je Minute der letzten zehn Minuten), logarithmisch wie in der PME; ohne frische Blitze keine. Steuert nur die Illustration. */
 export const activityLevel=rate=>rate>0?Math.min(1,.45+.55*Math.log1p(rate)/Math.log(61)):0;
 /** Satellitenwolken als Kachelquelle, so wie das Ebenenmenü sie freigegeben hat. */
@@ -180,7 +210,7 @@ function takeOver(card,s){
  const led=fn=>e=>{if(leader==='pme')return;leader='leaflet';try{fn(e);}finally{leader=null;}},onMove=led(follow),onAnim=led(glide),onEnd=led(settle);
  map.on('zoomanim',onAnim);map.on('move',onMove);map.on('moveend',onEnd);off.push(()=>{map.off('zoomanim',onAnim);map.off('move',onMove);map.off('moveend',onEnd);});
  // Nur eigene Bewegungen der Person melden; Folgebewegungen tragen kein originalEvent und enden am selben Ort.
- gl.on('moveend',report);
+ gl.on('moveend',report);gl.on('zoom',()=>fadeStorms(s));
  // Punktabfragen der Module (z. B. GeoPoint Inspector) bleiben an Leaflets Klickereignis.
  gl.on('click',e=>{const latlng=L.latLng(e.lngLat.lat,e.lngLat.lng);map.fire('click',{latlng,containerPoint:L.point(e.point.x,e.point.y),layerPoint:map.latLngToLayerPoint(latlng),originalEvent:e.originalEvent});});
  const fit=new ResizeObserver(()=>gl.resize());fit.observe(host);off.push(()=>fit.disconnect());
@@ -208,7 +238,7 @@ function release(card,s,code){
 const ratioOf=config=>Math.min(globalThis.devicePixelRatio||1,DETAIL[config.detail].ratio);
 function applyLook(card,s,config){
  const {map}=s.view,gl=s.view.raw.map,ratio=ratioOf(config);if(gl.getPixelRatio?.()!==ratio)gl.setPixelRatio?.(ratio);
- if(s.detail!==config.detail){s.detail=config.detail;s.storms=null;s.seen.delete('wind');}
+ if(s.detail!==config.detail){s.detail=config.detail;s.seen.delete('wind');}
  if(s.theme!==config.theme||s.themeView!==s.view){map.setTheme(config.theme);s.theme=config.theme;s.themeView=s.view;}
  map.setScene({celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real',twinkle:config.detail!=='fast'});sky(card,s);
 }
@@ -264,14 +294,21 @@ function drawRadar(card,s,config,w,now){
  }else if(r.opacity!==opacity&&r.shown){r.opacity=opacity;map.setLayerOpacity(r.shown.id,opacity);}
 }
 function dropRadar(s,keep=false){if(!s.radar)return;for(const x of [s.radar.shown,s.radar.next])if(x)s.view.engine.adapters.applyAdapted(s.view.map,{layers:[]},x.id);if(keep){s.radar.shown=s.radar.next=null;}else s.radar=null;}
-/* Höchstens alle 30 Sekunden neu, sofort nur bei anderer Zoomstufe oder Einstellung: Wolkenkörper sind teuer. */
+/** Ganz nah steht die Kamera in der Wolke: weich ausblenden, damit die Karte frei bleibt. Unsichtbar kostet die Ebene keine Rechenzeit. */
+export const stormOpacity=zoom=>Math.round(Math.min(1,Math.max(0,(10.4-zoom)/1.6))*50)/50;
+function fadeStorms(s){const map=s.view?.map,gl=s.view?.raw?.map;if(!gl||!map.hasLayer('storms'))return;const o=stormOpacity(gl.getZoom());if(s.stormOpacity!==o){s.stormOpacity=o;map.setLayerOpacity('storms',o);}}
+/* Bestand alle 30 Sekunden aus den Blitzen fortschreiben. Zoomen und Verschieben ändern nur, welche Wolken im Ausschnitt gezeichnet werden. */
 function drawStorms(card,s,config,strikes,now){
- const map=s.view.map,level=Math.round(s.view.raw.map.getZoom()),frame=[config.storms,config.detail,level].join();if(s.storms===frame&&now-s.stormsAt<30000)return;
- const areas=config.storms?stormAreas(strikes,{now,zoom:level}):[],body=areas.map(({rate,...a})=>a),key=JSON.stringify([config.detail,body]),d=DETAIL[config.detail],line=card._map.attributionControl,note=textOf(card).cloudCredit;
- s.storms=frame;s.stormsAt=now;s.stormAreas=areas;if(key===s.stormKey)return;s.stormKey=key;
+ const map=s.view.map,gl=s.view.raw.map,d=DETAIL[config.detail],line=card._map.attributionControl,note=textOf(card).cloudCredit,due=!s.storms||now-s.stormsAt>=30000||config.storms&&strikes.length&&!s.storms.length&&now-s.stormsAt>=3000;
+ if(due){s.storms=config.storms?stormAreas(strikes,{now,known:s.storms||[]}):[];s.stormsAt=now;}
+ else if(!config.storms)s.storms=[];
+ if(gl.isMoving()&&s.stormKey!==null&&config.storms)return;
+ // Rand mindestens ein Breitengrad: Eine Wolke ragt bis rund 95 km über ihren Mittelpunkt hinaus.
+ const b=gl.getBounds(),h=Math.max(1,Math.min(12,(b.getNorth()-b.getSouth())*.35)),w=Math.max(h/cosLat(gl.getCenter().lat),Math.min(30,(b.getEast()-b.getWest())*.35)),shown=visibleStorms(s.storms,{box:{west:b.getWest()-w,east:b.getEast()+w,south:b.getSouth()-h,north:b.getNorth()+h},shown:s.stormAreas.map(a=>a.id),limit:d.storms});
+ const body=stormLayer(shown),key=JSON.stringify([config.detail,body]);s.stormAreas=shown.map(c=>({id:c.id,rate:c.fresh/10}));if(key===s.stormKey)return;s.stormKey=key;
  const {adapters:A}=s.view.engine;
- A.applyAdapted(map,{layers:areas.length?[{id:'storms',type:'clouds',data:{areas:body},meta:A.layerSpec('clouds',{},{title:note,source:'GewitterRadar',semantics:'stylized',validAt:now}).meta,options:{style:'storm',quality:d.clouds,motion:d.motion,presence:.9}}]:[]},'storms');
- if(s.cloudCredit)line?.removeAttribution(s.cloudCredit);s.cloudCredit=areas.length?note:null;if(s.cloudCredit)line?.addAttribution(s.cloudCredit);
+ A.applyAdapted(map,{layers:body.length?[{id:'storms',type:'clouds',data:{areas:body},meta:A.layerSpec('clouds',{},{title:note,source:'GewitterRadar',semantics:'stylized',validAt:now}).meta,options:{style:'storm',quality:d.clouds,motion:d.motion,presence:.9}}]:[]},'storms');s.stormOpacity=null;fadeStorms(s);
+ if(s.cloudCredit)line?.removeAttribution(s.cloudCredit);s.cloudCredit=body.length?note:null;if(s.cloudCredit)line?.addAttribution(s.cloudCredit);
 }
 /* Satellitenbild direkt als Kachelquelle, unter dem Niederschlag. Nach einem Stilwechsel fehlt es kurz und kommt mit dem nächsten Abgleich wieder. */
 const SATELLITE='gr-satellite';
