@@ -1,6 +1,7 @@
-## V4.14.50 DEV · 2026/12 · Gewitterwolken bei Nacht lesbar · HA 0.25.236
+## V4.14.50 DEV · 2026/12 · Kartenstile mit Vorschau, Gewitterwolken bei Nacht lesbar · HA 0.25.236
 
 - Gewitterwolken bekommen bei Nacht mehr kühles Licht von oben, damit ihre Form erkennbar bleibt (Befund Christian, 29.12.2026, Japan). Am Tag ändert sich nichts.
+- **Neu: Kartenstile mit Vorschaubild.** Alle zehn Stile stehen als kleine Karten nebeneinander, getrennt nach Dunkel und Hell (Wunsch Christian, 29.12.2026). Die Auswahlfelder des Betriebssystems in „Kartendarstellung“ sind durch eigene ersetzt, Ein und Aus durch Schalter. Bedienbar per Finger, Maus und Tastatur.
 - Bei geneigter Karte verdecken Wolken die Ortsnamen dahinter; in der Draufsicht stehen die Namen weiter darüber.
 - Benötigt Premium Map Engine 0.10.3 (Integration 0.11.6). Mit ihr bleiben die Wolken auch bei „Automatisch“ im Stand scharf, und Meeresnamen sind lesbar. Ältere Fassungen laufen unverändert weiter.
 

@@ -359,33 +359,80 @@ function ensureStyle(card){
  .gr-map-engine-bar button[aria-pressed=true]{color:#e7c06a}.gr-map-engine-bar button:disabled{color:#5d6675;cursor:default}.gr-map-engine-bar button:focus-visible{outline:2px solid #f1d58c;outline-offset:-2px}
  .gr-map-engine-bar.leaflet-control{border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden}
  .gr-engine-status{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:.82rem;line-height:1.45}.gr-engine-status p{margin:0;flex:1 1 220px;min-width:0}.gr-engine-status[data-tone=error]{color:#f0b27a}
- .gr-engine-row select.settings-control{flex:0 1 auto;width:auto;max-width:60%;min-height:44px;padding:0 10px;border:1px solid rgba(206,160,72,.55);border-radius:10px;background:#12171f;color:#f3e3bd;font:600 .84rem/1.2 inherit;font-family:inherit;color-scheme:dark;text-overflow:ellipsis}.gr-engine-row select.settings-control:focus-visible{outline:2px solid #f1d58c}
+ .gr-engine-row{flex-wrap:wrap}.gr-engine-row>.settings-row-label{flex:1 1 130px;min-width:0}
+ .gr-pick{appearance:none;display:inline-flex;align-items:center;gap:9px;max-width:62%;min-height:44px;padding:5px 11px 5px 12px;border:1px solid rgba(206,160,72,.42);border-radius:11px;background:linear-gradient(145deg,rgba(38,40,42,.72),rgba(10,15,23,.86));color:#f3e3bd;font-family:inherit;font-size:.76rem;font-weight:650;line-height:1.2;text-align:left;cursor:pointer;transition:border-color .16s,background .16s}
+ .gr-pick[data-shot]{padding-left:6px}.gr-pick>span{overflow:hidden;text-overflow:ellipsis}.gr-pick>svg{flex:none;width:11px;height:11px;fill:none;stroke:#dcae52;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+ .gr-pick[aria-expanded=true]{border-color:#dcae52;background:linear-gradient(145deg,rgba(74,57,24,.62),rgba(18,20,26,.9))}.gr-pick[aria-expanded=true]>svg{transform:rotate(180deg)}
+ .gr-pick:focus-visible,.gr-choice:focus-visible,.gr-switch:focus-visible{outline:2px solid #f1d58c;outline-offset:2px}
+ .gr-shot{flex:none;display:block;aspect-ratio:8/5;background-image:var(--gr-shots);background-size:500% 200%;border-radius:7px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.gr-pick .gr-shot{width:50px}
+ .gr-choices{flex:1 0 100%;margin-top:10px;padding:11px;border:1px solid rgba(206,160,72,.3);border-radius:13px;background:rgba(5,9,15,.62);animation:gr-pick-in .18s ease-out}.gr-choices[hidden]{display:none}
+ .gr-choices p{margin:2px 2px 8px;color:#dcae52;font-size:.64rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase}.gr-choices p:not(:first-child){margin-top:14px}
+ .gr-choices div{display:grid;gap:7px}.gr-choices[data-kind=theme] div{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+ .gr-choice{appearance:none;position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 38px 8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.035);color:#dfe5ec;font-family:inherit;font-size:.76rem;font-weight:600;line-height:1.25;text-align:left;cursor:pointer}
+ .gr-choices[data-kind=theme] .gr-choice{flex-direction:column;align-items:stretch;gap:5px;padding:4px 4px 7px;font-size:.76rem}.gr-choices[data-kind=theme] .gr-choice>span:last-of-type{padding:0 2px;overflow-wrap:anywhere}.gr-choice .gr-shot{width:100%}
+ .gr-choice::after{content:"";position:absolute;right:12px;top:50%;width:16px;height:16px;margin-top:-8px;border:1.5px solid rgba(255,255,255,.28);border-radius:50%}.gr-choices[data-kind=theme] .gr-choice::after{display:none}
+ .gr-choice[aria-checked=true]{border-color:#dcae52;background:rgba(206,160,72,.13);color:#fff0c9}.gr-choice[aria-checked=true]::after,.gr-choices[data-kind=theme] .gr-choice[aria-checked=true]::after{display:block;border-color:#dcae52;background:#dcae52 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2311161e' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.4l2.7 2.6L12 5.4'/%3E%3C/svg%3E") center/100%}
+ .gr-choices[data-kind=theme] .gr-choice[aria-checked=true]{box-shadow:0 0 0 1px #dcae52}.gr-choices[data-kind=theme] .gr-choice[aria-checked=true]::after{top:8px;right:8px;width:18px;height:18px;margin:0}
+ .gr-switch{appearance:none;flex:none;position:relative;width:62px;height:44px;padding:0;border:0;background:none;cursor:pointer}.gr-switch::before{content:"";position:absolute;inset:8px 4px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(255,255,255,.07);transition:background .18s,border-color .18s}
+ .gr-switch::after{content:"";position:absolute;left:8px;top:12px;width:20px;height:20px;border-radius:50%;background:#9aa4b0;transition:transform .18s,background .18s}.gr-switch[aria-checked=true]::before{border-color:#dcae52;background:linear-gradient(90deg,rgba(206,160,72,.34),rgba(206,160,72,.62))}.gr-switch[aria-checked=true]::after{transform:translateX(26px);background:#ffe3a0}
+ @media(hover:hover){.gr-pick:hover,.gr-choice:hover{border-color:rgba(220,174,82,.8)}}@keyframes gr-pick-in{from{opacity:0;transform:translateY(-5px)}}@media(prefers-reduced-motion:reduce){.gr-choices{animation:none}.gr-pick>svg,.gr-switch::before,.gr-switch::after{transition:none}}
  .gr-engine-row .settings-row-note{display:block}.gr-engine-row[hidden],.gr-engine-status [hidden]{display:none}`;
  card.shadow.append(style);
 }
 
 /* ---------- Einstellungen → Kartendarstellung ---------- */
 const FIELDS=['engine','theme','storms','sky','stars','detail'],SWITCHES=['sky','storms'];
+/** Vorschau je Stil: fünf mal zwei Bilder in der Reihenfolge von THEMES, gezeichnet von der Premium Map Engine selbst. */
+const SHOTS=new URL('../../assets/gr-map-styles-240.webp',import.meta.url).href;
+export const shotPosition=id=>{const i=Math.max(0,THEMES.findIndex(([t])=>t===id));return (i%5)*25+'% '+Math.floor(i/5)*100+'%';};
+const shotOf=id=>{const n=document.createElement('span');n.className='gr-shot';n.setAttribute('aria-hidden','true');n.style.backgroundPosition=shotPosition(id);return n;};
+const spanOf=text=>{const n=document.createElement('span');n.textContent=text;return n;};
 export function mountMapEngineSettings(card){
  const section=card.shadow?.querySelector('#settings-map-section>.settings-section-content');if(!section||card.shadow.getElementById('gr-map-engine-settings'))return;ensureStyle(card);
- const box=document.createElement('div');box.id='gr-map-engine-settings';
- for(const key of FIELDS){const row=document.createElement('div');row.className='settings-row gr-engine-row';row.dataset.field=key;
-  const label=document.createElement('label');label.className='settings-row-label';label.htmlFor='gr-engine-'+key;label.innerHTML='<span data-text></span><span class="settings-row-note" data-note></span>';
-  const select=document.createElement('select');select.className='settings-control';select.id='gr-engine-'+key;select.dataset.engineField=key;row.append(label,select);box.append(row);}
+ const box=document.createElement('div');box.id='gr-map-engine-settings';box.style.setProperty('--gr-shots','url("'+SHOTS+'")');
+ for(const key of FIELDS){const row=document.createElement('div'),id='gr-engine-'+key;row.className='settings-row gr-engine-row';row.dataset.field=key;
+  row.innerHTML='<div class="settings-row-label"><span data-text id="'+id+'-label"></span><span class="settings-row-note" data-note id="'+id+'-note"></span></div>'+(SWITCHES.includes(key)
+   ?'<button type="button" class="gr-switch" role="switch" id="'+id+'" aria-labelledby="'+id+'-label" aria-describedby="'+id+'-note"></button>'
+   :'<button type="button" class="gr-pick" id="'+id+'" aria-expanded="false" aria-controls="'+id+'-choices" aria-labelledby="'+id+'-label '+id+'-value" aria-describedby="'+id+'-note"><span id="'+id+'-value"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg></button><div class="gr-choices" id="'+id+'-choices" data-kind="'+key+'" role="radiogroup" aria-labelledby="'+id+'-label" hidden></div>');
+  box.append(row);}
  const status=document.createElement('div');status.className='settings-row gr-engine-status';status.setAttribute('role','status');status.innerHTML='<p></p><button type="button" class="settings-control" data-engine-retry hidden></button>';box.append(status);section.prepend(box);
- box.addEventListener('change',e=>{const key=e.target.dataset?.engineField;if(!key)return;const config=readEngineConfig();config[key]=SWITCHES.includes(key)?e.target.value==='on':e.target.value;saveEngineConfig(normalizeEngineConfig(config));if(key==='engine')retryMapEngine(card);else syncMapEngine(card);renderSettings(card);});
+ const panelOf=key=>box.querySelector('#gr-engine-'+key+'-choices'),buttonOf=key=>box.querySelector('#gr-engine-'+key);
+ const open=(key,on)=>{for(const f of FIELDS){const p=panelOf(f);if(!p)continue;const show=on&&f===key;p.hidden=!show;buttonOf(f).setAttribute('aria-expanded',String(show));}
+  if(on)requestAnimationFrame(()=>{const p=panelOf(key);p.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});p.querySelector('[aria-checked=true]')?.focus({preventScroll:true});});};
+ const choose=(key,value)=>{const config=readEngineConfig();if(config[key]===value)return;config[key]=value;saveEngineConfig(normalizeEngineConfig(config));if(key==='engine')retryMapEngine(card);else syncMapEngine(card);renderSettings(card);};
+ box.addEventListener('click',e=>{
+  const row=e.target.closest('.gr-engine-row'),key=row?.dataset.field;if(!key)return;
+  if(e.target.closest('.gr-switch'))return choose(key,!readEngineConfig()[key]);
+  if(e.target.closest('.gr-pick'))return open(key,panelOf(key).hidden);
+  const choice=e.target.closest('.gr-choice');if(choice){choose(key,choice.dataset.value);open(key,false);buttonOf(key).focus({preventScroll:true});}
+ });
+ box.addEventListener('keydown',e=>{
+  const panel=e.target.closest('.gr-choices'),key=e.target.closest('.gr-engine-row')?.dataset.field;if(!key||!panelOf(key)||panelOf(key).hidden)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();open(key,false);buttonOf(key).focus({preventScroll:true});return;} // schließt nur die Auswahl, nicht die Einstellungen
+  if(!panel)return;const all=[...panel.querySelectorAll('.gr-choice')],i=all.indexOf(e.target.closest('.gr-choice')),to={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key];
+  if(to!==undefined){e.preventDefault();all[(to+all.length)%all.length].focus();}
+ });
  box.querySelector('[data-engine-retry]').addEventListener('click',()=>retryMapEngine(card));
  renderSettings(card);
 }
-function options(t){return {engine:[['own',t.own],['pme',t.pme]],sky:[['on',t.on],['off',t.off]],storms:[['on',t.on],['off',t.off]],detail:[['auto',t.detail_auto],['fast',t.detail_fast],['high',t.detail_high]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
-/** Schreibt nur bei Änderungen; ein geöffnetes Auswahlfeld bleibt unberührt. */
+function options(t){return {engine:[['own',t.own],['pme',t.pme]],theme:THEMES.map(([id])=>[id,t.themes[id]]),detail:[['auto',t.detail_auto],['fast',t.detail_fast],['high',t.detail_high]],stars:[['figures',t.figures],['stars',t.plain],['off',t.off]]};}
+function fillChoices(panel,key,t){
+ const button=([id,text])=>{const b=document.createElement('button');b.type='button';b.className='gr-choice';b.dataset.value=id;b.setAttribute('role','radio');if(key==='theme')b.append(shotOf(id));b.append(spanOf(text));return b;};
+ const group=list=>{const d=document.createElement('div');d.append(...list.map(button));return d;},all=options(t)[key];
+ panel.replaceChildren(...(key==='theme'?['dark','light'].flatMap(kind=>{const head=document.createElement('p');head.textContent=t[kind];return [head,group(all.filter(([id])=>THEMES.some(([x,k])=>x===id&&k===kind)))];}):[group(all)]));
+}
+/** Schreibt nur bei Änderungen; eine geöffnete Auswahl bleibt unberührt. */
 function renderSettings(card){
- const box=card.shadow?.getElementById('gr-map-engine-settings');if(!box)return;const t=textOf(card),config=readEngineConfig(),s=sessions.get(card),on=config.engine==='pme',set=(n,text)=>{if(n.textContent!==text)n.textContent=text;};
+ const box=card.shadow?.getElementById('gr-map-engine-settings');if(!box)return;const t=textOf(card),config=readEngineConfig(),s=sessions.get(card),on=config.engine==='pme',set=(n,text)=>{if(n.textContent!==text)n.textContent=text;},mark=(n,yes)=>{const v=String(yes);if(n.getAttribute('aria-checked')!==v)n.setAttribute('aria-checked',v);};
  for(const key of FIELDS){
-  const row=box.querySelector('[data-field='+key+']'),select=row.querySelector('select'),value=SWITCHES.includes(key)?(config[key]?'on':'off'):config[key];
-  set(row.querySelector('[data-text]'),t[key]);const note=t[key+'Note']||'';set(row.querySelector('[data-note]'),note);row.hidden=key!=='engine'&&!on||key==='stars'&&!config.sky;
-  if(select.dataset.language!==t.engine){select.dataset.language=t.engine;select.replaceChildren(...(key==='theme'?['dark','light'].map(group=>{const g=document.createElement('optgroup');g.label=t[group];g.append(...THEMES.filter(([,x])=>x===group).map(([id])=>new Option(t.themes[id],id)));return g;}):options(t)[key].map(([id,text])=>new Option(text,id))));}
-  if(select.value!==value)select.value=value;
+  const row=box.querySelector('[data-field='+key+']'),value=config[key];
+  set(row.querySelector('[data-text]'),t[key]);set(row.querySelector('[data-note]'),t[key+'Note']||'');row.hidden=key!=='engine'&&!on||key==='stars'&&!config.sky;
+  if(SWITCHES.includes(key)){mark(row.querySelector('.gr-switch'),value);continue;}
+  const pick=row.querySelector('.gr-pick'),panel=row.querySelector('.gr-choices');
+  if(panel.dataset.language!==t.engine){panel.dataset.language=t.engine;fillChoices(panel,key,t);}
+  set(pick.querySelector('[id$=-value]'),options(t)[key].find(([id])=>id===value)?.[1]??value);
+  if(key==='theme'&&pick.dataset.shot!==value){pick.dataset.shot=value;pick.querySelector('.gr-shot')?.remove();pick.prepend(shotOf(value));}
+  for(const c of panel.querySelectorAll('.gr-choice')){mark(c,c.dataset.value===value);c.tabIndex=c.dataset.value===value?0:-1;}
  }
  const missing=s?.view?missingLayers(card).map(id=>t[id]):[],lines=[];let tone='ok';
  if(!installed(card)&&!s?.view){lines.push(t.not_installed);if(on){lines.push(t.failed);tone='error';}}

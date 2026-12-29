@@ -69,3 +69,5 @@ Grundlage: Video von Christian, 29.12.2026, 12:50.
 
 ## 4.14.50: Nacht und Ortsnamen
 Die Wolken-Ebene erhält `nightLight: 0.75`. `setBaseMap({occlude:true})` wird nur gesetzt, wenn die Engine die Angabe kennt (ab 0.10.3). Die Schärfe bei „Automatisch“ regelt allein die Engine.
+
+**Auswahl in den Einstellungen:** `mountMapEngineSettings()` baut Auswahl (`radiogroup`) und Schalter (`switch`) selbst. Vorschaubilder: `frontend/assets/gr-map-styles-240.webp`, fünf mal zwei Bilder in der Reihenfolge von `THEMES`, von der Premium Map Engine 0.10.3 aus Natural Earth gezeichnet. Ein neuer Stil braucht dort ein weiteres Bild.

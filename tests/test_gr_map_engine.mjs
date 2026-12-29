@@ -42,3 +42,5 @@ test('Leuchten in Wolken nur bei frischen Blitzen',async()=>{
 });
 
 test('Wolken blenden erst ganz nah weich aus',()=>{assert.equal(M.stormOpacity(4),1);assert.equal(M.stormOpacity(8.8),1);assert.equal(M.stormOpacity(10.4),0);assert.equal(M.stormOpacity(14),0);let last=1;for(let z=4;z<14;z+=.1){const o=M.stormOpacity(z);assert.ok(o<=last&&last-o<=.1);last=o;}});
+
+test('Jeder Kartenstil hat genau ein Vorschaubild',()=>{const all=M.THEMES.map(([id])=>M.shotPosition(id));assert.equal(all.length,10);assert.equal(new Set(all).size,10);assert.equal(all[0],'0% 0%');assert.equal(all[9],'100% 100%');});

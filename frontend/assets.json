@@ -27,6 +27,14 @@
     "protected": true
   },
   {
+    "file": "assets/gewitterradar-close-round-gold-hires.png",
+    "sha256": "d0648634987521a8bbe01a7d2e9cb851d58e74f07f52534a167e4e0831bda24f",
+    "sizeBytes": 1505813,
+    "protected": false,
+    "referenced": true,
+    "retention": "active"
+  },
+  {
     "file": "assets/gewitterradar-compass-frame-v1.png",
     "sha256": "b09df9142df89903e2150e4767ebe3bf8bba9caf4ca7f0c4b6b78cc24318fde5",
     "protected": true
@@ -383,6 +391,11 @@
     "protected": true
   },
   {
+    "file": "assets/gr-map-styles-240.webp",
+    "sha256": "6e70c277a6e19baa23474d42290e8a807d4d0edfb31780ea48ccc1cf4bb3b85e",
+    "protected": false
+  },
+  {
     "file": "assets/gr-precipitation-premium-original.png",
     "sha256": "df68d55dd9defe16e6df55c7a4b97fe62df4ae4cd04fcfd5f23c62cc6f8bc274",
     "protected": true
@@ -469,12 +482,6 @@
     "referenced": false
   },
   {
-    "file": "assets/moon/00_neumond_512.png",
-    "sha256": "dbfca7f20fbb068bba1de9563a9adce6031b72b5fa2c7507654cff06072cc2c6",
-    "protected": true,
-    "referenced": true
-  },
-  {
     "file": "assets/moon/00_neumond.png",
     "sha256": "1d7632f206ef3c84fb22aa2c818f9aed0e27a358df69968b3ec5e6be08911b51",
     "sizeBytes": 906278,
@@ -482,8 +489,8 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/01_zunehmende_sichel_512.png",
-    "sha256": "d81dd2c830211fd45857cc33430542ec352a84db9ca89e1e6aa515d16b252afc",
+    "file": "assets/moon/00_neumond_512.png",
+    "sha256": "dbfca7f20fbb068bba1de9563a9adce6031b72b5fa2c7507654cff06072cc2c6",
     "protected": true,
     "referenced": true
   },
@@ -495,8 +502,8 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/02_erstes_viertel_512.png",
-    "sha256": "d7012ba6acb0cbbe426335f9d6580874417563dbb31d5f33db9ab33dccd88b7b",
+    "file": "assets/moon/01_zunehmende_sichel_512.png",
+    "sha256": "d81dd2c830211fd45857cc33430542ec352a84db9ca89e1e6aa515d16b252afc",
     "protected": true,
     "referenced": true
   },
@@ -508,8 +515,8 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/03_zunehmender_mond_512.png",
-    "sha256": "847696ece72cd1a4dbad8857b22cdab4472d0af881ea8d0750f0ef039ebcc570",
+    "file": "assets/moon/02_erstes_viertel_512.png",
+    "sha256": "d7012ba6acb0cbbe426335f9d6580874417563dbb31d5f33db9ab33dccd88b7b",
     "protected": true,
     "referenced": true
   },
@@ -521,14 +528,14 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/04_vollmond_512.png",
-    "sha256": "975ababa9322f11aea3c40f5054c0abd0926983ab9f7cd44a7b661824c67b67d",
+    "file": "assets/moon/03_zunehmender_mond_512.png",
+    "sha256": "847696ece72cd1a4dbad8857b22cdab4472d0af881ea8d0750f0ef039ebcc570",
     "protected": true,
     "referenced": true
   },
   {
-    "file": "assets/moon/05_abnehmender_mond_512.png",
-    "sha256": "9f5125cb547a681aeea7a5c162c539a0cee5947b1234378b3851343a5ec2ca6d",
+    "file": "assets/moon/04_vollmond_512.png",
+    "sha256": "975ababa9322f11aea3c40f5054c0abd0926983ab9f7cd44a7b661824c67b67d",
     "protected": true,
     "referenced": true
   },
@@ -540,8 +547,8 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/06_letztes_viertel_512.png",
-    "sha256": "e323ddec4bff2aa7ed1f934fca71c998ac5d233b39a26bc08ce81f2b84c16ad2",
+    "file": "assets/moon/05_abnehmender_mond_512.png",
+    "sha256": "9f5125cb547a681aeea7a5c162c539a0cee5947b1234378b3851343a5ec2ca6d",
     "protected": true,
     "referenced": true
   },
@@ -553,8 +560,8 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/07_abnehmende_sichel_512.png",
-    "sha256": "a32a1b5dcae679179a68779601b78c23f83f47a09f902b3bacad137f4b6124d8",
+    "file": "assets/moon/06_letztes_viertel_512.png",
+    "sha256": "e323ddec4bff2aa7ed1f934fca71c998ac5d233b39a26bc08ce81f2b84c16ad2",
     "protected": true,
     "referenced": true
   },
@@ -566,16 +573,10 @@
     "referenced": true
   },
   {
-    "file": "assets/moon/gr_moon_scale_icon_expand_256.png",
-    "sha256": "c68f38066a37bd00842337902b431c8784f044ade194fdb95707a7da613f4f9a"
-  },
-  {
-    "file": "assets/moon/gr_moon_scale_icon_moon_256.png",
-    "sha256": "1d74aa8a12ea1b7551a7f1d96f264b360c7be6076e2d06539b3f329f24b4d958"
-  },
-  {
-    "file": "assets/moon/gr_moon_scale_icon_ruler_256.png",
-    "sha256": "a74f5bdf47b679e67b333f635b61c67e425d0d5ab529cf5bcc2499aaa570dbae"
+    "file": "assets/moon/07_abnehmende_sichel_512.png",
+    "sha256": "a32a1b5dcae679179a68779601b78c23f83f47a09f902b3bacad137f4b6124d8",
+    "protected": true,
+    "referenced": true
   },
   {
     "file": "assets/moon/gr-moon-close-platinum-premium-128.png",
@@ -593,6 +594,18 @@
     "sha256": "1a6f8b79b13d715b46a27394524bb62d278a1670933a183931e10e374ffb2f95"
   },
   {
+    "file": "assets/moon/gr_moon_scale_icon_expand_256.png",
+    "sha256": "c68f38066a37bd00842337902b431c8784f044ade194fdb95707a7da613f4f9a"
+  },
+  {
+    "file": "assets/moon/gr_moon_scale_icon_moon_256.png",
+    "sha256": "1d74aa8a12ea1b7551a7f1d96f264b360c7be6076e2d06539b3f329f24b4d958"
+  },
+  {
+    "file": "assets/moon/gr_moon_scale_icon_ruler_256.png",
+    "sha256": "a74f5bdf47b679e67b333f635b61c67e425d0d5ab529cf5bcc2499aaa570dbae"
+  },
+  {
     "file": "assets/moon/mineral-glass.svg",
     "sizeBytes": 1694,
     "sha256": "e6e798a49adc97efcc0be3544a5018c98bacbedb8f71373d794b68e59d07a642"
@@ -608,13 +621,5 @@
     "file": "assets/weather-router-emblem-v004-256.png",
     "sha256": "c7b7d01ae9cfa4dad908d3ce1c2afdb332fc67ec9de71ed83bc4d1537738f96d",
     "protected": false
-  },
-  {
-    "file": "assets/gewitterradar-close-round-gold-hires.png",
-    "sha256": "d0648634987521a8bbe01a7d2e9cb851d58e74f07f52534a167e4e0831bda24f",
-    "sizeBytes": 1505813,
-    "protected": false,
-    "referenced": true,
-    "retention": "active"
   }
 ]
