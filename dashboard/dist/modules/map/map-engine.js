@@ -7,7 +7,7 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41449r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41450r1';
 import {mapEngineText} from './map-engine-locales.js?v=41448r1';
 
 export const PME_DOMAIN='premium_map_engine',PME_CLIENT='/premium_map_engine/client.js';
@@ -239,6 +239,7 @@ const ratioOf=config=>Math.min(globalThis.devicePixelRatio||1,DETAIL[config.deta
 function applyLook(card,s,config){
  const {map}=s.view,gl=s.view.raw.map,ratio=ratioOf(config);if(gl.getPixelRatio?.()!==ratio)gl.setPixelRatio?.(ratio);
  if(s.detail!==config.detail){s.detail=config.detail;s.seen.delete('wind');}
+ if(s.labelView!==s.view){s.labelView=s.view;if('occlude' in map.getBaseMap())map.setBaseMap({occlude:true});} // ab Engine 0.10.3: Wolken verdecken Ortsnamen dahinter
  if(s.theme!==config.theme||s.themeView!==s.view){map.setTheme(config.theme);s.theme=config.theme;s.themeView=s.view;}
  map.setScene({celestial:config.sky?'on':'off',stars:config.sky?config.stars:'off',moon:'real',twinkle:config.detail!=='fast'});sky(card,s);
 }
@@ -307,7 +308,7 @@ function drawStorms(card,s,config,strikes,now){
  const b=gl.getBounds(),h=Math.max(1,Math.min(12,(b.getNorth()-b.getSouth())*.35)),w=Math.max(h/cosLat(gl.getCenter().lat),Math.min(30,(b.getEast()-b.getWest())*.35)),shown=visibleStorms(s.storms,{box:{west:b.getWest()-w,east:b.getEast()+w,south:b.getSouth()-h,north:b.getNorth()+h},shown:s.stormAreas.map(a=>a.id),limit:d.storms});
  const body=stormLayer(shown),key=JSON.stringify([config.detail,body]);s.stormAreas=shown.map(c=>({id:c.id,rate:c.fresh/10}));if(key===s.stormKey)return;s.stormKey=key;
  const {adapters:A}=s.view.engine;
- A.applyAdapted(map,{layers:body.length?[{id:'storms',type:'clouds',data:{areas:body},meta:A.layerSpec('clouds',{},{title:note,source:'GewitterRadar',semantics:'stylized',validAt:now}).meta,options:{style:'storm',quality:d.clouds,motion:d.motion,presence:.9}}]:[]},'storms');s.stormOpacity=null;fadeStorms(s);
+ A.applyAdapted(map,{layers:body.length?[{id:'storms',type:'clouds',data:{areas:body},meta:A.layerSpec('clouds',{},{title:note,source:'GewitterRadar',semantics:'stylized',validAt:now}).meta,options:{style:'storm',quality:d.clouds,motion:d.motion,presence:.9,nightLight:.75}}]:[]},'storms');s.stormOpacity=null;fadeStorms(s);
  if(s.cloudCredit)line?.removeAttribution(s.cloudCredit);s.cloudCredit=body.length?note:null;if(s.cloudCredit)line?.addAttribution(s.cloudCredit);
 }
 /* Satellitenbild direkt als Kachelquelle, unter dem Niederschlag. Nach einem Stilwechsel fehlt es kurz und kommt mit dem nächsten Abgleich wieder. */

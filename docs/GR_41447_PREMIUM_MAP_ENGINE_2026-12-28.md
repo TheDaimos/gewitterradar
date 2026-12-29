@@ -1,4 +1,4 @@
-# GR 4.14.47 bis 4.14.49 DEV · Kartenengine wählbar
+# GR 4.14.47 bis 4.14.50 DEV · Kartenengine wählbar
 
 **Auftrag:** Christian Köhler, 28.12.2026, 18:49. **Grundlage und Rückfall:** 4.14.46 DEV, `27b3996`. **Status:** REVIEW, Geräteprüfung auf VM109 offen. Keine Installation, keine FINAL-Freigabe.
 
@@ -66,3 +66,6 @@ Grundlage: Video von Christian, 29.12.2026, 12:50.
 | Alle Wolken gleich | Der Bauplan der Engine hatte feste Turmplätze und eine Richtung | `form` und `bearingDeg` je Wolke; Form nie wie bei den beiden nächsten Nachbarn |
 
 `visibleStorms()` wählt für den Ausschnitt aus und behält schon gezeigte Wolken. `stormOpacity()` blendet zwischen Zoom 8,8 und 10,4 der Premiumkarte aus (in der Anzeige 9,8 bis 11,4).
+
+## 4.14.50: Nacht und Ortsnamen
+Die Wolken-Ebene erhält `nightLight: 0.75`. `setBaseMap({occlude:true})` wird nur gesetzt, wenn die Engine die Angabe kennt (ab 0.10.3). Die Schärfe bei „Automatisch“ regelt allein die Engine.

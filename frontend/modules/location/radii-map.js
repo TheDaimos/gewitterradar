@@ -1,8 +1,8 @@
 import { defineModule } from "../core/runtime.js?v=41132r1";
-import { mountMapEngineSettings,syncMapEngine } from "../map/map-engine.js?v=41449r1";
+import { mountMapEngineSettings,syncMapEngine } from "../map/map-engine.js?v=41450r1";
 export const MODULE_META=Object.freeze({
   "id": "location.radii-map",
-  "version": "1.0.31",
+  "version": "1.0.32",
   "group": "Standort & Radien",
   "function": "Standort, Radien & Kartenstart",
   "subfunctions": [

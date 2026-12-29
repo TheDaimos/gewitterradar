@@ -1,3 +1,9 @@
+## V4.14.50 DEV · 2026/12 · Gewitterwolken bei Nacht lesbar · HA 0.25.236
+
+- Gewitterwolken bekommen bei Nacht mehr kühles Licht von oben, damit ihre Form erkennbar bleibt (Befund Christian, 29.12.2026, Japan). Am Tag ändert sich nichts.
+- Bei geneigter Karte verdecken Wolken die Ortsnamen dahinter; in der Draufsicht stehen die Namen weiter darüber.
+- Benötigt Premium Map Engine 0.10.3 (Integration 0.11.6). Mit ihr bleiben die Wolken auch bei „Automatisch“ im Stand scharf, und Meeresnamen sind lesbar. Ältere Fassungen laufen unverändert weiter.
+
 ## V4.14.49 DEV · 2026/12 · Gewitterwolken mit fester Größe und eigenen Formen · HA 0.25.235
 
 - **Behoben:** Gewitterwolken entstanden bei jeder Zoomstufe neu und wieder klein (Befund Christian, 29.12.2026). Eine Wolke behält jetzt Ort, Form, Richtung und Größe in Kilometern, solange dort Blitze gemeldet werden, und wächst beim Hineinzoomen durchgehend mit. Ganz nah blendet sie weich aus, damit die Karte frei bleibt.

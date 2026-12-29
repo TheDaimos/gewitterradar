@@ -301,14 +301,14 @@ jobs:
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.49"' custom_components/gewitterradar/build_info.py
+          grep -q 'BUILD_VERSION = "4.14.50"' custom_components/gewitterradar/build_info.py
       - name: Package exact verified commit
         run: |
-          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41449" --revision "$GITHUB_SHA"
-          (cd "$RUNNER_TEMP/ma-v41449" && sha256sum -c SHA256SUMS.txt)
+          python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41450" --revision "$GITHUB_SHA"
+          (cd "$RUNNER_TEMP/ma-v41450" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.49-DEV-verified-${{ github.sha }}
-          path: ${{ runner.temp }}/ma-v41449/
+          name: GR-V4.14.50-DEV-verified-${{ github.sha }}
+          path: ${{ runner.temp }}/ma-v41450/
           if-no-files-found: error
           retention-days: 30
