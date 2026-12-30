@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.53",
-  "build": "V4.14.53-DEV-2026-12-30",
-  "runtimeRevision": "41453r1",
-  "moduleSetId": "E414-53A1",
-  "baselineFeatureHead": "41fcbfdee7551ae41827b05d9326642fedb527fe",
+  "productVersion": "4.14.54",
+  "build": "V4.14.54-DEV-2026-12-30",
+  "runtimeRevision": "41454r1",
+  "moduleSetId": "E414-54A1",
+  "baselineFeatureHead": "20ffebec31b60bbf59e3fac1e0093e02b21c8fc8",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 radar mosaic fix: WR-granted NASA satellite source tiles count as planned fragments, so zoom 4-6 tiles no longer abort with 'Too many ordinary layers'; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 radar: with the Premium Map Engine active the hidden Leaflet map no longer downloads radar tiles, the WeatherRouter answer goes straight to the engine; needs Premium Map Engine 0.10.5 for reliable tile loading; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

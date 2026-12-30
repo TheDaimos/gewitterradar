@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "source": "real frontend + API domain services + disk Vault and SQLite; synthetic HA transport",
+  "cases": [
+    "cache-cleared existing profile, array filter, offline retry, duplicate tap",
+    "43 locations and duplicate names",
+    "append with lost ACK, stable request ID, read-after-write gate",
+    "parent refresh failure after confirmed write",
+    "replace confirmation, last-link guard, concurrent mutation, stale preview",
+    "expiration and server authorization",
+    "1280x800, 1024x768, 390x844 layout"
+  ],
+  "pageErrors": []
+}

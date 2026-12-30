@@ -1,13 +1,14 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41453r1';
-import {precipitationLegendScales} from "./legend-overlay.js?v=41453r1";
+import {settingsStorage} from '../core/settings-vault.js?v=41454r1';
+import {precipitationLegendScales} from "./legend-overlay.js?v=41454r1";
 import { defineModule } from "../core/runtime.js?v=41113r1";
 import {prepareRasterMosaicV2,BoundedMosaicRequests} from "./p7-010/raster-mosaic-consumer.js?v=41453r1";
 import {measureRasterViewportCoverage,measureV1RasterCoverage,decideV1RasterSwap} from "./p7-010/raster-mosaic-coverage.js?v=411229r1";
 import {rasterTilePixelCrops} from "./p7-010/raster-tile-clip.js?v=41188r1";
+import {mapEngineView} from "../map/map-engine.js?v=41454r1";
 
 export const MODULE_META=Object.freeze({
   id:"weather.precipitation-layer",
-  version:"1.3.114",
+  version:"1.3.115",
   group:"Weather-Engine",
   function:"Niederschlags-Kartenebene",
   subfunctions:["Raster-Kacheladapter","Web-Mercator-BBOX","Quelle & Aktualität","Abdeckung","Darstellungslegende","Darstellungsdeckkraft","Flächenglättung","Anfragebegrenzung","einstellbares Wetter-Aktualisierungsintervall","Räumlicher Vorladepuffer","Niederschlags-Zeitplayer","Frame-Doppelpuffer","Zeitachse ein/aus","verschiebbare Zeitachse","Ressourcenschutz"],
@@ -886,6 +887,9 @@ export const installWeatherRadar=defineModule(MODULE_META,(deps)=>{const {loadLe
     this._weatherRadarUpdatePreloadControls();
   },
 
+  /** V4.14.54: Zeichnet gerade die Premium Map Engine? Dann lädt Leaflet keine Radarkacheln. */
+  _weatherRadarPmeActive(){return !!mapEngineView(this);},
+
   _scheduleWeatherRadarPreload(_reason="viewport",delay=180){
     const state=this._weatherRadarState();
     if(!state.enabled)return;
@@ -927,6 +931,7 @@ export const installWeatherRadar=defineModule(MODULE_META,(deps)=>{const {loadLe
     const state=this._weatherRadarState();
     const payload=this._weatherRadarActivePayload();
     if(!state.enabled||!payload||!this._map)return;
+    if(this._weatherRadarPmeActive())return; // V4.14.54: Die Premium Map Engine lädt selbst vor
     const policy=this._weatherRadarPreloadPolicy(payload);
     if(policy.percent<=0||policy.maxTiles<=0){this._weatherRadarClearPreload();return;}
     if(typeof document!=="undefined"&&document.hidden)return;
@@ -1790,6 +1795,21 @@ export const installWeatherRadar=defineModule(MODULE_META,(deps)=>{const {loadLe
       state.v2ReceivedSnapshot=result.response;
       state.v2OperaTransport=result.response.layers.some(layer=>layer.source_id==='opera/opera_rate_raster')
         ?{status:"loading",http_status:null,tile_denial_code:null}:null;
+      // V4.14.54: Zeichnet die Premium Map Engine das Radar, lädt die verdeckte Leaflet-Karte keine eigenen
+      // Kacheln mehr. Bisher luden beide dieselben Kacheln, und die Engine bekam die Antwort erst, wenn Leaflet
+      // seine erste Kachel fertig hatte. Die geprüfte WeatherRouter-Antwort geht jetzt direkt an die Engine.
+      if(this._weatherRadarPmeActive()){
+        result.layer?._p7AbortPending?.();
+        if(state.layer){try{state.layer._p7AbortPending?.();state.layer.remove();}catch(_){}state.layer=null;}
+        state.v2PendingLayer=null;state.regionalHold=null;
+        state.v2Snapshot=result.response;state.v2SnapshotAt=Date.now();state.pmeHandoff=true;
+        state.v2RenderMetrics={drawn_tiles:0,renderer:"premium_map_engine"};
+        state.lastReady=null;state.lastUnavailable=null;
+        report("pme_handoff",{layers:result.response.layers.length,source_ids:result.response.layers.map(l=>l.source_id).slice(0,12)});
+        this._weatherRadarRenderCurrentLegend?.();this._weatherRadarUpdateControls?.();
+        return true;
+      }
+      state.pmeHandoff=false;
       const restrictiveNASA=Boolean(state.v2Snapshot?.layers?.some(source=>
         source.source_id==="nasa_gibs/satellite_precipitation_imerg_30min")&&
         (result.response.nasa_mosaic?.enabled===true)!==(state.v2Snapshot?.nasa_mosaic?.enabled===true));
@@ -2058,7 +2078,7 @@ export const installWeatherRadar=defineModule(MODULE_META,(deps)=>{const {loadLe
       ||state.v2RenderMetrics?.uncovered_tiles
       ||state.layer?.__grRadarTileMetrics?.failed);
     const viewportChanged=state.lastViewport!==viewport.signature;
-    const minWait=viewportChanged?0:!state.layer
+    const minWait=viewportChanged?0:!state.layer&&!(state.pmeHandoff&&this._weatherRadarPmeActive())
       ?COLD_START_RETRY_MS
       :incomplete?Math.max(15000,state.viewportRefreshIntervalSeconds*1000)
       :state.lastViewport===viewport.signature?SAME_VIEW_MIN_MS:state.viewportRefreshIntervalSeconds*1000;

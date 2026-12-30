@@ -1,3 +1,13 @@
+## V4.14.54 DEV · 2026/12 · Radar mit Premium Map Engine lädt zuverlässig und nur einmal · HA 0.25.240
+
+- **Fehlerbehebung Niederschlagsradar mit Premium Map Engine** (Befund Christian, 30.12.2026, 18:37 Bilder vom Telefon): Ab Zoom 7 blieb die Karte schraffiert, bei Zoom 6–8 füllte nur das NASA-Satellitenbild die Lücken, das DWD-Radar verschwand wieder. Mit der bisherigen Leaflet-Karte trat das nicht auf. WeatherRouter lieferte dabei DWD und OPERA in rund 90 ms.
+- Ursache 1, in der Premium Map Engine (behoben in PME 0.10.5): Jede neue Radarantwort ergab eine neue Ebene mit leerem Kachelvorrat, laufende Downloads wurden abgebrochen, abgebrochene Kacheln schraffiert.
+- Ursache 2, in GewitterRadar (hier behoben): Die verdeckte Leaflet-Karte lud dieselben Radarkacheln ein zweites Mal, und die Engine bekam die Antwort erst, wenn Leaflet seine erste Kachel fertig hatte. Jetzt geht die geprüfte WeatherRouter-Antwort direkt an die Engine (`pme_handoff`), Leaflet lädt keine Radarkacheln und lädt nicht vor. Wird die Engine abgeschaltet, holt Leaflet das Radar sofort selbst.
+- Unverändert: Anfragen an WeatherRouter, der Leaflet-Weg ohne Engine.
+- Tests: neu `tests/test_gr_pme_radar_handoff.mjs` (3); geprüfter Änderungsnachweis `tests/fixtures/radar41454-reviewed-changes.json` (Kette `approved54` im Isolationswächter); Versionsanker in drei Tests und den Workflows auf 4.14.54. CI-Regressionsblock lokal 78/78.
+- Braucht für zuverlässiges Laden die Premium Map Engine 0.10.5 (Integration 0.11.8); mit älterer läuft es, lädt aber nur einmal statt doppelt.
+- Rückfall V4.14.53 `20ffebec`. Nur DEV, kein FINAL.
+
 ## V4.14.53 DEV · 2026/12 · Radar-Mosaik bricht bei Zoom 4–6 nicht mehr ab · HA 0.25.239
 
 - **Fehlerbehebung Niederschlagsradar** (Befund Christian, 30.12.2026; HA-DEV-Log, Chrome Android): Beim Herauszoomen brach das Zeichnen einzelner Kartenkacheln mit `RangeError: Too many ordinary layers` ab (`raster-compositor.js`, Aufruf aus dem Satellitenteil der Mosaik-Ebene). Ursache: Die von WeatherRouter erteilten NASA-IMERG-Teilkacheln (`spatial_policy`, Zoom ≤ 6) wurden nicht als geplante Teilkacheln erkannt; bei Zoom 4–6 liegen bis zu 16 davon in einer Kartenkachel, erlaubt waren 4.

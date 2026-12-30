@@ -1,0 +1,84 @@
+[
+  {
+    "baseline": "6f845c76",
+    "controlledStackingFailure": true
+  },
+  {
+    "viewport": {
+      "width": 360,
+      "height": 640
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 412,
+      "height": 915
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 430,
+      "height": 932
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 768,
+      "height": 1024
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "viewport": {
+      "width": 1280,
+      "height": 800
+    },
+    "DPR": 2,
+    "status": "PASS",
+    "syntheticHA": true,
+    "pageErrors": []
+  },
+  {
+    "host": "native",
+    "status": "PASS"
+  },
+  {
+    "host": "settings",
+    "status": "PASS"
+  }
+]

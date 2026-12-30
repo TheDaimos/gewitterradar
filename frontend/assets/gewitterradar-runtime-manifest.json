@@ -1,13 +1,13 @@
 {
   "schema": "gewitterradar.runtime.v1",
-  "productVersion": "4.14.53",
-  "build": "V4.14.53-DEV-2026-12-30",
-  "runtimeRevision": "41453r1",
-  "moduleSetId": "E414-53A1",
+  "productVersion": "4.14.54",
+  "build": "V4.14.54-DEV-2026-12-30",
+  "runtimeRevision": "41454r1",
+  "moduleSetId": "E414-54A1",
   "modules": [
     {
       "id": "core.manifest",
-      "version": "1.2.299"
+      "version": "1.2.300"
     },
     {
       "id": "core.base-context",
@@ -23,11 +23,11 @@
     },
     {
       "id": "core.card-lifecycle",
-      "version": "1.0.95"
+      "version": "1.0.96"
     },
     {
       "id": "fullscreen.map-display",
-      "version": "1.0.122"
+      "version": "1.0.123"
     },
     {
       "id": "ui.scroll-guard",
@@ -35,7 +35,7 @@
     },
     {
       "id": "ui.skeleton",
-      "version": "1.1.96"
+      "version": "1.1.97"
     },
     {
       "id": "ui.project-hub",
@@ -47,11 +47,11 @@
     },
     {
       "id": "ui.controls",
-      "version": "1.1.114"
+      "version": "1.1.115"
     },
     {
       "id": "ui.i18n-settings",
-      "version": "1.3.106"
+      "version": "1.3.107"
     },
     {
       "id": "core.update-watch",
@@ -63,7 +63,7 @@
     },
     {
       "id": "instruments.compass-selector",
-      "version": "1.1.84"
+      "version": "1.1.85"
     },
     {
       "id": "instruments.medallion-designs",
@@ -79,7 +79,7 @@
     },
     {
       "id": "sources.blitzortung",
-      "version": "0.1.17"
+      "version": "0.1.18"
     },
     {
       "id": "diagnostics.map",
@@ -87,11 +87,11 @@
     },
     {
       "id": "diagnostics.cockpit",
-      "version": "1.5.86"
+      "version": "1.5.87"
     },
     {
       "id": "diagnostics.raster-lab",
-      "version": "0.1.102"
+      "version": "0.1.103"
     },
     {
       "id": "instruments.compass-design",
@@ -99,7 +99,7 @@
     },
     {
       "id": "location.radii-map",
-      "version": "1.0.35"
+      "version": "1.0.36"
     },
     {
       "id": "map.strikes-warnings",
@@ -107,7 +107,7 @@
     },
     {
       "id": "map.clusters-recent",
-      "version": "1.0.92"
+      "version": "1.0.93"
     },
     {
       "id": "ui.render",
@@ -119,23 +119,23 @@
     },
     {
       "id": "weather.consumer-client",
-      "version": "1.2.43"
+      "version": "1.2.44"
     },
     {
       "id": "weather.precipitation-layer",
-      "version": "1.3.114"
+      "version": "1.3.115"
     },
     {
       "id": "weather.layer-menu",
-      "version": "1.1.41"
+      "version": "1.1.42"
     },
     {
       "id": "weather.display-menu",
-      "version": "0.4.131"
+      "version": "0.4.132"
     },
     {
       "id": "weather.legend-overlay",
-      "version": "0.1.91"
+      "version": "0.1.92"
     },
     {
       "id": "history.chart",
@@ -143,15 +143,15 @@
     },
     {
       "id": "weather.wind-display",
-      "version": "0.4.98"
+      "version": "0.4.99"
     },
     {
       "id": "weather.temperature-display",
-      "version": "0.1.91"
+      "version": "0.1.92"
     },
     {
       "id": "weather.synoptic-display",
-      "version": "0.1.90"
+      "version": "0.1.91"
     },
     {
       "id": "monitored-areas.lifecycle",
@@ -159,5 +159,5 @@
       "optional": true
     }
   ],
-  "displayVersion": "V4.14.53 DEV"
+  "displayVersion": "V4.14.54 DEV"
 }

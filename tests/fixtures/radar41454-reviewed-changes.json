@@ -1,0 +1,16 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-RADAR-41454",
+  "baseline": "20ffebec31b60bbf59e3fac1e0093e02b21c8fc8",
+  "purpose": "Operator-requested V4.14.54 DEV (Christian, 30.12.2026): with the Premium Map Engine active the radar loaded unreliably and twice. The hidden Leaflet map no longer downloads radar tiles; the validated WeatherRouter answer goes straight to the engine (pme_handoff). Switching the engine off schedules a Leaflet radar refresh. No change to WeatherRouter requests or Leaflet mode.",
+  "files": {
+    "frontend/modules/weather/precipitation-layer.js": {
+      "before": "31c05da69fedc6d81b4fab69f65c464f683f5925ef9f97364ce4cb3475cd4ac3",
+      "after": "8b7243b4fb4a6072487de7d558e99cdafae7bb4308b9528c5efa04faa235a55a"
+    },
+    "frontend/modules/map/map-engine.js": {
+      "before": "6f55ef39d3b8abe4b269612abaf29af5f072fc4ba526c3d574243cf7aa3c6f2f",
+      "after": "32ff2c8dd3b714f5949b61c6f0378deb139e35a367dfacbabd6e6194df5111a5"
+    }
+  }
+}

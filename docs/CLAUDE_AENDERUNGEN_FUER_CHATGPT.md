@@ -10,6 +10,16 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.54 DEV · 30.12.2026 · Radar mit Premium Map Engine: kein Doppelladen mehr
+
+- **Befund:** Bilder Christian 18:37 (Chrome Android, Premium Map Engine aktiv): ab Zoom 7 alles schraffiert, DWD-Radar fehlt oder verschwindet; mit Leaflet in Ordnung. WR-Monitor auf DEV: 41 Mosaik-Anfragen in rund 4 min, je ~90 ms, immer DWD + OPERA.
+- **Ursachen:** (1) Premium Map Engine ≤ 0.10.4 legte je Antwort eine neue Radarebene mit leerem Vorrat an, brach laufende Downloads ab und zeichnete abgebrochene Kacheln schraffiert; behoben zentral in PME 0.10.5 (gemeinsamer Kachelvorrat `createTileStore` in `src/layers/radar-tiles.js`). (2) In GewitterRadar lud die verdeckte Leaflet-Karte dieselben Kacheln zusätzlich; die Engine bekam `v2Snapshot` erst nach Leaflets erster Kachel.
+- **Änderung:** `_weatherRadarTryMosaic`: Nach der Vertragsprüfung und bei aktiver Engine (`_weatherRadarPmeActive()` → `mapEngineView`) wird die Leaflet-Ebene verworfen, eine bestehende entfernt und `v2Snapshot` direkt gesetzt (`pme_handoff`, `state.pmeHandoff`). Kein 8-s-Kaltstart-Takt, solange die Engine zeichnet. `_weatherRadarRunPreload` ruht bei aktiver Engine. `map-engine.js` `stop()`: Abschalten der Engine löst `_scheduleWeatherRadarRefresh('map-engine-off',0,{force:true})` aus.
+- **Inhaltlich geändert:** `frontend/modules/weather/precipitation-layer.js`, `frontend/modules/map/map-engine.js`
+- **Tests:** neu `tests/test_gr_pme_radar_handoff.mjs` (in beiden Workflows); Nachweis `tests/fixtures/radar41454-reviewed-changes.json`, Kette `approved54` in `scripts/test-ma-036-isolation.mjs`; Versionsanker 4.14.54 / `41454r1` / 0.25.240 in `tests/test_ma_frontend_module_registration.py`, `tests/test_ma026_navigation_geopoint.mjs`, `tests/test_ma_location_manager.mjs` und beiden Workflows.
+- **Nachweis:** CI-Regressionsblock lokal 78/78. Stresstest gegen die echte PME (12 Antworten in 8 s, langsame Kacheln): PME 0.10.4 startete 72 Downloads für 6 Kacheln und zeigte während der Bewegung kein Radar; PME 0.10.5 lud 6 und zeigte das Radar durchgehend.
+- **Offen:** Abnahme am Gerät durch Christian; Leistung auf dem Telefon kann nur er beurteilen.
+
 ## V4.14.53 DEV · 30.12.2026 · Radar-Mosaik bricht bei Zoom 4–6 nicht mehr ab
 
 - **Befund:** HA-DEV-Systemlog, Chrome Android: `RangeError: Too many ordinary layers` in `drawVerifiedRasterMosaicTile` (`raster-compositor.js`), Aufruf aus `repaint` → Satellitenteil (`lastNASAResult=…`) der Mosaik-Ebene in `raster-mosaic-grid-layer.js`.

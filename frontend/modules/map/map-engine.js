@@ -7,7 +7,7 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41453r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41454r1';
 import {mapEngineText} from './map-engine-locales.js?v=41451r1';
 import {LUNAR_MASTERS} from '../lunar-engine/lunar-masters.js?v=41452r1';
 
@@ -233,6 +233,7 @@ function stop(card,s){
  s.turn++;const {view,link}=s,had=!!view;for(const f of s.off.splice(0).reverse())try{f();}catch(error){console.warn('[GewitterRadar] Kartenengine',error);}
  s.view=s.link=null;try{view?.destroy();}catch{}s.host?.remove();s.host=null;void link?.dispose?.();
  if(had)try{card._map?.invalidateSize?.({animate:false});card._renderMapMarkers?.();}catch{}
+ if(had)try{card._scheduleWeatherRadarRefresh?.('map-engine-off',0,{force:true});}catch{} // V4.14.54: Leaflet zeichnet das Radar wieder selbst
 }
 function release(card,s,code){
  s.link?.reportFallback?.(code);stop(card,s);s.phase='failed';s.code=code;
