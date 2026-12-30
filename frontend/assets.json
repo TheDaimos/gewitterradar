@@ -102,7 +102,7 @@
   },
   {
     "file": "assets/gewitterradar-runtime-manifest.json",
-    "sha256": "8c9d220839c427ae006c2af75bfaa2336c55c235f80ae426c829d8d25f002d01",
+    "sha256": "8a9a5fd10fc7ccdf1a080f933031b85e8b5e5562b26a127a3632df7b9905ced5",
     "protected": false,
     "sizeBytes": 3067
   },
@@ -482,103 +482,6 @@
     "referenced": false
   },
   {
-    "file": "assets/moon/00_neumond.png",
-    "sha256": "1d7632f206ef3c84fb22aa2c818f9aed0e27a358df69968b3ec5e6be08911b51",
-    "sizeBytes": 906278,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/00_neumond_512.png",
-    "sha256": "dbfca7f20fbb068bba1de9563a9adce6031b72b5fa2c7507654cff06072cc2c6",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/01_zunehmende_sichel.png",
-    "sha256": "08db803675b173c879475ba1bd304bb93477d2f8826b44d8312a2456521b1200",
-    "sizeBytes": 1253349,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/01_zunehmende_sichel_512.png",
-    "sha256": "d81dd2c830211fd45857cc33430542ec352a84db9ca89e1e6aa515d16b252afc",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/02_erstes_viertel.png",
-    "sha256": "de0b4af24f099832136a8c7c4a910f78238c29fd00213a40f1918043d218191d",
-    "sizeBytes": 1664925,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/02_erstes_viertel_512.png",
-    "sha256": "d7012ba6acb0cbbe426335f9d6580874417563dbb31d5f33db9ab33dccd88b7b",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/03_zunehmender_mond.png",
-    "sha256": "46fa83aa0aef2e64391c3914f4135230c817eccf4fb161c6a1dbbde4ca925cad",
-    "sizeBytes": 1980826,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/03_zunehmender_mond_512.png",
-    "sha256": "847696ece72cd1a4dbad8857b22cdab4472d0af881ea8d0750f0ef039ebcc570",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/04_vollmond_512.png",
-    "sha256": "975ababa9322f11aea3c40f5054c0abd0926983ab9f7cd44a7b661824c67b67d",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/05_abnehmender_mond.png",
-    "sha256": "c938699fdf51c2ab1637bae9cca262f6d442909ef5a222ead56e50c7cf41db5a",
-    "sizeBytes": 1989893,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/05_abnehmender_mond_512.png",
-    "sha256": "9f5125cb547a681aeea7a5c162c539a0cee5947b1234378b3851343a5ec2ca6d",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/06_letztes_viertel.png",
-    "sha256": "826a2004fbdcc889cbfc84cbf7f02f1b0fbbc9a898302f3c901f7db50d63bddd",
-    "sizeBytes": 1674513,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/06_letztes_viertel_512.png",
-    "sha256": "e323ddec4bff2aa7ed1f934fca71c998ac5d233b39a26bc08ce81f2b84c16ad2",
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/07_abnehmende_sichel.png",
-    "sha256": "0c18f009a9ae6b8cf6968b8557c72726690366ea1bdccd09aeacb8e556abffe4",
-    "sizeBytes": 1261191,
-    "protected": true,
-    "referenced": true
-  },
-  {
-    "file": "assets/moon/07_abnehmende_sichel_512.png",
-    "sha256": "a32a1b5dcae679179a68779601b78c23f83f47a09f902b3bacad137f4b6124d8",
-    "protected": true,
-    "referenced": true
-  },
-  {
     "file": "assets/moon/gr-moon-close-platinum-premium-128.png",
     "sizeBytes": 21735,
     "sha256": "252fa8a6180a66bd58ceae7ec2571aef8d9b0e9be4729ce05708f9e093177459"
@@ -611,15 +514,50 @@
     "sha256": "e6e798a49adc97efcc0be3544a5018c98bacbedb8f71373d794b68e59d07a642"
   },
   {
-    "file": "assets/moon/moon_full_silver_platinum_master.png",
-    "sizeBytes": 2479968,
-    "sha256": "d74592ad1f104cad2c102c06fedf87e66b4c6c61dd7d26bb880d87caf506c9b9",
-    "referenced": true,
-    "protected": true
-  },
-  {
     "file": "assets/weather-router-emblem-v004-256.png",
     "sha256": "c7b7d01ae9cfa4dad908d3ce1c2afdb332fc67ec9de71ed83bc4d1537738f96d",
     "protected": false
+  },
+  {
+    "file": "assets/moon/engine/blood-extra.webp",
+    "sha256": "cf06c42bd9ccf626588b78db94d7800e942db2d8fd7a6297e0d8963095892786",
+    "sizeBytes": 1503620,
+    "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/moon/engine/blood-high.webp",
+    "sha256": "f78c4facd2eb0a0b5fb02851645e2a0af4c6e2e40ad6c2a7a42b1aa5ec326085",
+    "sizeBytes": 663328,
+    "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/moon/engine/blood-normal.webp",
+    "sha256": "ed5d3b7b47198951ebcda45df946c839de2dad4c8cba2219373678af43260a9e",
+    "sizeBytes": 390586,
+    "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/moon/engine/silver-extra.webp",
+    "sha256": "926d6d54e9c8cdb5d03001d37096770566afe89e790ff80a15bc894440a112c4",
+    "sizeBytes": 1404048,
+    "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/moon/engine/silver-high.webp",
+    "sha256": "f6153c86c16e55306cc98c0606cd13afcd96386af28e68cee697381b994fb90f",
+    "sizeBytes": 1188152,
+    "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/moon/engine/silver-normal.webp",
+    "sha256": "5b27296023da69f86c87cab857b6c18206be5027f2b364a7b724925da462a8a8",
+    "sizeBytes": 666052,
+    "protected": true,
+    "referenced": true
   }
 ]

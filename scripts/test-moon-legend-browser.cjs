@@ -56,7 +56,10 @@ async function assertMapFixed(page,before,label){
     for(const phase of ['new_moon','waxing_crescent','first_quarter','waxing_gibbous','full_moon','waning_gibbous','last_quarter','waning_crescent']){
      await page.evaluate(phase=>{moonTransport.phase=phase;card.__grMoon.update();},phase);
      await page.waitForFunction(phase=>card.__grMoon.status.hidden&&card.__grMoon.grid.querySelector('[aria-current=true]')?.dataset.phase===phase,phase);
-     assert.equal(await page.locator('.gr-moon-hero').evaluate(async image=>{await image.decode();return image.naturalWidth;}),1254,'original-resolution hero '+phase);
+     // V4.14.52: the hero is rendered by the Dynamic Lunar Engine at the device size of the picture, never above the 1254 px master.
+     await page.waitForFunction(()=>!!card.__grMoon.hero.__lunarURL);
+     const hero=await page.locator('.gr-moon-hero').evaluate(async image=>{await image.decode();return {natural:image.naturalWidth,want:Math.min(1254,Math.ceil(image.getBoundingClientRect().width*devicePixelRatio))};});
+     assert.ok(hero.natural>=hero.want-2&&hero.natural<=1254,'engine hero at device resolution '+phase+' '+JSON.stringify(hero));
     }
     await page.evaluate(()=>{delete moonTransport.phase;card.__grMoon.update();});await page.waitForFunction(()=>card.__grMoon.status.hidden);
    }

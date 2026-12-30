@@ -1,31 +1,49 @@
 import {COMPASS_DIALOG_FRAME} from '../fullscreen/compass-preview-style.js?v=4132r1';
-import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41451r1';
-import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41451r1';
+import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41452r1';
+import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41452r1';
 import SILVER_CHEVRON from '../fullscreen/compass-picker-chevron-right-silver.js?v=41108r1';
+import {sharedLunarEngine,lunarNow,canonicalPhase,DEFAULT_LOOK,eclipseAt,UMBRA_R,PENUMBRA_R,LUNAR_MASTERS,DISC_FRACTION} from '../lunar-engine/lunar-engine.js?v=41452r1';
 
 // Isolated read-only Moon Engine v1 consumer; no radar/provider mutations.
+// V4.14.52: phases and blood moon are rendered by the Dynamic Lunar Engine from two masters
+// (silver full moon = the GewitterRadar platinum master, registered blood moon); no per-phase images.
 export const PHASES=[
- ['new_moon','Neumond','New moon','00_neumond_512.png'],
- ['waxing_crescent','Zunehmende Sichel','Waxing crescent','01_zunehmende_sichel_512.png'],
- ['first_quarter','Erstes Viertel','First quarter','02_erstes_viertel_512.png'],
- ['waxing_gibbous','Zunehmender Mond','Waxing gibbous','03_zunehmender_mond_512.png'],
- ['full_moon','Vollmond','Full moon','04_vollmond_512.png'],
- ['waning_gibbous','Abnehmender Mond','Waning gibbous','05_abnehmender_mond_512.png'],
- ['last_quarter','Letztes Viertel','Last quarter','06_letztes_viertel_512.png'],
- ['waning_crescent','Abnehmende Sichel','Waning crescent','07_abnehmende_sichel_512.png']
+ ['new_moon','Neumond','New moon'],
+ ['waxing_crescent','Zunehmende Sichel','Waxing crescent'],
+ ['first_quarter','Erstes Viertel','First quarter'],
+ ['waxing_gibbous','Zunehmender Mond','Waxing gibbous'],
+ ['full_moon','Vollmond','Full moon'],
+ ['waning_gibbous','Abnehmender Mond','Waning gibbous'],
+ ['last_quarter','Letztes Viertel','Last quarter'],
+ ['waning_crescent','Abnehmende Sichel','Waning crescent']
 ];
-const MOON_IMAGES=Object.freeze({
- '00_neumond_512.png':new URL('../../assets/moon/00_neumond_512.png',import.meta.url).href,
- '01_zunehmende_sichel_512.png':new URL('../../assets/moon/01_zunehmende_sichel_512.png',import.meta.url).href,
- '02_erstes_viertel_512.png':new URL('../../assets/moon/02_erstes_viertel_512.png',import.meta.url).href,
- '03_zunehmender_mond_512.png':new URL('../../assets/moon/03_zunehmender_mond_512.png',import.meta.url).href,
- '04_vollmond_512.png':new URL('../../assets/moon/04_vollmond_512.png',import.meta.url).href,
- '05_abnehmender_mond_512.png':new URL('../../assets/moon/05_abnehmender_mond_512.png',import.meta.url).href,
- '06_letztes_viertel_512.png':new URL('../../assets/moon/06_letztes_viertel_512.png',import.meta.url).href,
- '07_abnehmende_sichel_512.png':new URL('../../assets/moon/07_abnehmende_sichel_512.png',import.meta.url).href
-});
-export const moonImage=file=>MOON_IMAGES[file];
-export const moonIcon=moonImage(PHASES[4][3]);
+/** Static full moon (same artwork as the silver master) for small icons and placeholders. */
+export const moonIcon=new URL('../../assets/moon/engine/silver-normal.webp',import.meta.url).href;
+/* Brighter totality for the large GewitterRadar moon: matches the brightness of the original blood-moon artwork. */
+export const GR_LUNAR_LOOK=Object.freeze({...DEFAULT_LOOK,umbraDepth:.2,umbraGain:1.4});
+const engine=()=>sharedLunarEngine();
+/** Earth's shadow from WeatherRouter (position angle from celestial north via east) in the engine's
+    texture frame (north up, east left); null outside an eclipse. */
+export function eclipseFromRouter(eclipse){
+ const sh=eclipse?.now?.shadow;if(!sh||!(eclipse.now.stage&&eclipse.now.stage!=='none'))return null;
+ const d=Number(sh.offset_moon_radii),pa=Number(sh.position_angle_deg)*Math.PI/180,u=Number(sh.umbra_radius_moon_radii),p=Number(sh.penumbra_radius_moon_radii);
+ if(![d,pa,u,p].every(Number.isFinite))return null;
+ return {center:[-Math.sin(pa)*d,Math.cos(pa)*d],umbra:u,penumbra:p,real:true,stage:eclipse.now.stage};
+}
+/** Lighting for the large moon: illumination from WeatherRouter, orientation as seen at the map centre. */
+export function heroState(data,now=Date.parse(data?.timestamp_utc)){
+ if(!Number.isFinite(now))now=Date.now(); // orientation for the instant WeatherRouter computed (refreshed every minute)
+ const st=lunarNow(now,data.latitude,data.longitude,{fraction:data.illumination_percent/100,waxing:data.cycle_fraction<.5,source:'weatherrouter'});
+ return st||{fraction:data.illumination_percent/100,waxing:data.cycle_fraction<.5};
+}
+async function lunarURL(state,opts){try{return await engine().url(state,{look:GR_LUNAR_LOOK,...opts});}catch{return null;}}
+/** Swap an <img> to a new engine URL with reference counting; keeps the old picture until the new one is ready. */
+async function showLunar(img,state,opts,isCurrent=()=>true){
+ const url=await lunarURL(state,opts);if(!url||!isCurrent()||img.__lunarURL===url)return;
+ const e=engine();e.retain(url);const old=img.__lunarURL;img.__lunarURL=url;img.src=url;if(old)e.release(old);
+}
+function releaseLunar(root){const e=engine();for(const img of root.querySelectorAll('img')){if(img.__lunarURL){e.release(img.__lunarURL);img.__lunarURL=null;}}}
+const cssWidth=el=>{const r=el.getBoundingClientRect();return Math.max(48,r.width||el.offsetWidth||0);};
 export const MOON_MIN_ZOOM=7;
 export const REFRESH_MS=60000;
 export const REQUEST_TIMEOUT_MS=15000;
@@ -49,18 +67,8 @@ const MOON_CLOSE_SMALL=new URL('../../assets/moon/gr-moon-close-platinum-premium
 const MOON_CLOSE=new URL('../../assets/moon/gr-moon-close-platinum-premium-256.png',import.meta.url).href;
 const MOON_CLOSE_HI=new URL('../../assets/moon/gr-moon-close-platinum-premium-512.png',import.meta.url).href;
 const MINERAL=new URL('../../assets/moon/mineral-glass.svg',import.meta.url).href;
-const MOON_HERO=new URL('../../assets/moon/moon_full_silver_platinum_master.png',import.meta.url).href;
-const HERO_IMAGES=Object.freeze({
- 'new_moon':new URL('../../assets/moon/00_neumond.png',import.meta.url).href,
- 'waxing_crescent':new URL('../../assets/moon/01_zunehmende_sichel.png',import.meta.url).href,
- 'first_quarter':new URL('../../assets/moon/02_erstes_viertel.png',import.meta.url).href,
- 'waxing_gibbous':new URL('../../assets/moon/03_zunehmender_mond.png',import.meta.url).href,
- 'full_moon':MOON_HERO,
- 'waning_gibbous':new URL('../../assets/moon/05_abnehmender_mond.png',import.meta.url).href,
- 'last_quarter':new URL('../../assets/moon/06_letztes_viertel.png',import.meta.url).href,
- 'waning_crescent':new URL('../../assets/moon/07_abnehmende_sichel.png',import.meta.url).href,
-});
-const icons={distance:'<path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',coordinates:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',cycle:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',phase:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',rise:'<path d="M2 20h20M5 17a7 7 0 0 1 14 0M12 12V2m-4 4 4-4 4 4"/>',set:'<path d="M2 20h20M5 17a7 7 0 0 1 14 0M12 2v10m-4-4 4 4 4-4"/>',calendar:'<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M3 10h18M7 2v6m10-6v6"/>'};
+const MOON_HERO=new URL('../../assets/moon/engine/silver-high.webp',import.meta.url).href;
+const icons={distance:'<path d="M3 12h18M6 9l-3 3 3 3m12-6 3 3-3 3"/>',close:'<path d="M6 6l12 12M18 6 6 18"/>',coordinates:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',cycle:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',phase:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>',rise:'<path d="M2 20h20M5 17a7 7 0 0 1 14 0M12 12V2m-4 4 4-4 4 4"/>',set:'<path d="M2 20h20M5 17a7 7 0 0 1 14 0M12 2v10m-4-4 4 4 4-4"/>',calendar:'<rect x="3" y="5" width="18" height="17" rx="2"/><path d="M3 10h18M7 2v6m10-6v6"/>',eclipse:'<circle cx="10" cy="12" r="7"/><path d="M14 6.3a7 7 0 1 1 0 11.4" fill="currentColor" opacity=".55"/>',play:'<path d="M8 5v14l11-7Z" fill="currentColor"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/>'};
 function icon(type){const el=document.createElementNS('http://www.w3.org/2000/svg','svg');el.setAttribute('viewBox','0 0 24 24');el.setAttribute('fill','none');el.setAttribute('stroke','currentColor');el.setAttribute('stroke-width','1.5');el.setAttribute('aria-hidden','true');el.innerHTML=icons[type]||icons.phase;return el;}
 // Width and height are in the map card's untransformed coordinate space.
 export function moonScalePlan({width,height,naturalWidth,naturalHeight,preference,mobile=false}){
@@ -105,6 +113,8 @@ function place(o,s,p=legendHubState(o).config.extraPositions.moon){
   s.sizeButton.setAttribute('aria-label',o._t('legendHub.size')+': '+s.scaleOutput.textContent);
   for(const item of s.sizeMenu.children)item.setAttribute('aria-checked',String(item.dataset.value===(pref.scaleMode==='auto'?'auto':String(pref.scalePercent))));
   s.positionMenu?.();
+  // engine picture follows the shown size (window scale, layout, device pixel ratio)
+  if(s.paintHero&&s.data&&!s.preview){const w=s.hero.getBoundingClientRect().width;if(w>=24&&(!s.heroCss||Math.abs(w-s.heroCss)>s.heroCss*.12))s.paintHero();}
  }finally{s.placing=false;}
 }
 function schedulePlace(o,s){if(!s.open||s.fitFrame)return;s.fitFrame=requestAnimationFrame(()=>{s.fitFrame=null;place(o,s);});}
@@ -152,6 +162,15 @@ export function ensureMoonStyle(shadow){if(shadow.getElementById('gr-moon-style'
 @container(max-width:540px){.gr-moon-header{padding:10px 13px;gap:5px 12px;flex-wrap:wrap}.gr-moon-header h2{font-size:32px}.gr-moon-header small{font-size:10px;letter-spacing:.43em}.gr-moon-badge{width:52px;height:52px;border-radius:14px}.gr-moon-badge img{width:46px;height:46px}.gr-moon-header .gr-moon-close{margin-left:auto;width:50px;height:50px}.gr-moon-size-controls{order:4;justify-content:center;width:100%;padding:3px;margin:0}.gr-moon-size-controls button{height:24px;min-width:40px}.gr-moon-body{grid-template-columns:1fr;gap:2px;padding:5px 11px 11px}.gr-moon-hero-wrap{height:196px;width:100%;margin:auto}.gr-moon-hero{width:72%;}.gr-moon-details{gap:2px;width:100%}.gr-moon-row{padding:5px 10px;gap:8px;grid-template-columns:23px minmax(125px,.85fr) minmax(0,1.15fr);border-radius:13px}.gr-moon-row svg{width:23px;height:23px}.gr-moon-row>span{font-size:15px}.gr-moon-row strong{font-size:16px}.gr-moon-phases{margin:0 7px 6px;border-radius:20px}.gr-moon-phases-head{padding:6px 12px;gap:9px}.gr-moon-phases h3{font-size:12px;letter-spacing:.18em;gap:6px}.gr-moon-phase-emblem{width:25px;height:25px}.gr-moon-cycle-label{font-size:9px;letter-spacing:.05em;max-width:116px}.gr-moon-toggle{width:38px;height:32px;padding:5px 8px}.gr-moon-grid{grid-template-columns:repeat(4,minmax(0,1fr));padding:6px;gap:4px}.gr-moon-tile{font-size:12px;padding:2px 1px 3px;line-height:1.25;border-radius:14px}.gr-moon-note{font-size:10px}.gr-moon-dialog[data-view=zoom] .gr-moon-header{flex-wrap:nowrap}}
 
 @container(max-width:540px){.gr-moon-tile img{width:min(100%,72px);margin-inline:auto;margin-bottom:4px}}
+/* V4.14.52: Dynamic Lunar Engine – eclipse preview and eclipse row */
+.gr-moon-hero-canvas{pointer-events:none}
+.gr-moon-eclipse-play{justify-self:end;margin-top:3px;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:5px 14px 5px 11px;border:1px solid #d4def0a8;border-radius:18px;color:#eef3fc;background:radial-gradient(ellipse at 25% 0,#f4f8ff33,transparent 60%),linear-gradient(135deg,#9aaccb2e,#0d172bcc 60%,#8a9cbd30);box-shadow:inset 0 1px #fff6,0 2px 8px #0007;font:13px/1.1 system-ui;letter-spacing:.02em;cursor:pointer;white-space:nowrap}
+.gr-moon-eclipse-play svg{width:15px;height:15px;flex:none}.gr-moon-eclipse-play[aria-pressed=true]{border-color:#f0b49a;background:radial-gradient(ellipse at 25% 0,#ffd7c633,transparent 60%),linear-gradient(135deg,#a2513a55,#1b0f12d9 62%,#8a3b2a40)}
+.gr-moon-eclipse-play:focus-visible{outline:2px solid #e8f0ff;outline-offset:2px}
+.gr-moon-eclipse-caption{position:absolute;left:0;right:0;top:4px;z-index:2;margin:0;text-align:center;font-size:12px;letter-spacing:.06em;color:#ffd9c9;text-shadow:0 1px 3px #000c}
+.gr-moon-row[data-row=eclipse][data-active=true]{box-shadow:inset 1px 0 #f2b9a0,inset 4px 0 10px #c3582f33,0 0 10px #c9603a33}
+.gr-moon-row[data-row=eclipse][data-active=true] svg{color:#ffc3a8}
+@container(max-width:540px){.gr-moon-eclipse-play{min-height:44px;justify-self:center;font-size:12px}.gr-moon-eclipse-caption{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.gr-moon-dialog,.gr-moon-dialog *{animation:none!important;transition:none!important}}
 .gr-moon-material{--moon-metal-base:#aebdcd;--moon-metal-dark:#354359;--moon-glint:#ecf4ff;--moon-light-rgb:216,233,255;border-color:var(--moon-metal-base);background:var(--moon-metal-gradient);box-shadow:0 0 0 1px #081020,0 0 0 2px #c5d8ef59,0 14px 42px #0009,inset 0 1px 2px #fff9,inset 0 -2px 4px #03091499}
 .gr-moon-material[data-frame=gold]{--moon-metal-base:#cfab65;--moon-metal-dark:#594221;--moon-glint:#fff0c4;--moon-light-rgb:255,224,165}
@@ -267,7 +286,7 @@ export function refreshMoonAppearance(owner){owner.__grMoon?.refreshAppearance?.
 export function createMoonPreview(owner){ensureMoonStyle(owner.shadow);const frame=document.createElement('div');frame.className='gr-moon-material gr-moon-preview';const surface=document.createElement('div'),wrap=document.createElement('div'),image=document.createElement('img'),title=document.createElement('strong');surface.className='gr-moon-surface';wrap.className='gr-moon-hero-wrap';image.className='gr-moon-hero';image.src=MOON_HERO;image.alt='';wrap.append(image);title.textContent=owner._t('legendHub.moonTitle');surface.append(wrap,title);frame.append(surface);applyMoonMaterial(frame,legendHubState(owner).config.moonUi);return frame;}
 export const moonOpen=o=>!!o.__grMoon?.open;
 export function closeMoon(o,persist=true){
- const s=o.__grMoon;if(!s?.open)return;s.open=false;s.seq++;clearTimeout(s.timer);clearTimeout(s.requestTimer);s.cancelRequest?.();clearInterval(s.interval);clearInterval(s.languageTimer);s.abort.abort();s.observer?.disconnect();s.contentObserver?.disconnect();cancelAnimationFrame(s.fitFrame);
+ const s=o.__grMoon;if(!s?.open)return;s.open=false;s.stopPreview?.();s.seq++;releaseLunar(s.host);clearTimeout(s.timer);clearTimeout(s.requestTimer);s.cancelRequest?.();clearInterval(s.interval);clearInterval(s.languageTimer);s.abort.abort();s.observer?.disconnect();s.contentObserver?.disconnect();cancelAnimationFrame(s.fitFrame);
  if(s.map){s.map.off('movestart zoomstart',s.invalidate);s.map.off('moveend zoomend',s.schedule);s.map=null;}
  s.sizeMenu.remove();s.host.remove();delete o.__grMoon;if(persist)patchLegend(o,'moon',{mode:'off'});o._legendHubStatus?.();
 }
@@ -284,13 +303,38 @@ export function openMoon(o){
  for(const value of ['auto',130,120,110,100,90,80,70,60,50]){const item=document.createElement('button');item.type='button';item.dataset.value=String(value);item.setAttribute('role','menuitemradio');item.tabIndex=-1;item.textContent=value==='auto'?o._t('legendHub.auto'):value+' %';sizeMenu.append(item);}
 
  const status=document.createElement('div');status.className='gr-moon-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
- const body=document.createElement('section');body.className='gr-moon-body';const hero=document.createElement('img');hero.className='gr-moon-hero';hero.src=MOON_HERO;hero.alt=title;const details=document.createElement('div');details.className='gr-moon-details';const heroWrap=document.createElement('div');heroWrap.className='gr-moon-hero-wrap';heroWrap.append(hero);body.append(heroWrap,details);
- const phases=document.createElement('section');phases.className='gr-moon-phases';const phHead=document.createElement('div');phHead.className='gr-moon-phases-head';const ph=document.createElement('h3');const emblem=document.createElement('img');emblem.className='gr-moon-phase-emblem';emblem.src=moonImage(PHASES[2][3]);emblem.alt='';ph.append(emblem,document.createTextNode(o._t('legendHub.moonUiPhases')));const cycleLabel=document.createElement('span');cycleLabel.className='gr-moon-cycle-label';const grid=document.createElement('div');grid.className='gr-moon-grid';
- for(const p of PHASES){const tile=document.createElement('div'),image=document.createElement('img'),label=document.createElement('span');tile.className='gr-moon-tile';tile.dataset.phase=p[0];image.src=moonImage(p[3]);image.alt='';label.textContent=phaseName(p[0],o);tile.append(image,label);grid.append(tile);}const toggle=document.createElement('button');toggle.type='button';toggle.className='gr-moon-toggle';toggle.setAttribute('aria-label',o._t('legendHub.moonUiToggle'));const chevron=document.createElement('img');chevron.src=SILVER_CHEVRON;chevron.alt='';toggle.append(chevron);
+ const body=document.createElement('section');body.className='gr-moon-body';const hero=document.createElement('img');hero.className='gr-moon-hero';hero.src=MOON_HERO;hero.alt=title;hero.decoding='async';const details=document.createElement('div');details.className='gr-moon-details';const heroWrap=document.createElement('div');heroWrap.className='gr-moon-hero-wrap';
+ const play=document.createElement('button');play.type='button';play.className='gr-moon-eclipse-play';play.setAttribute('aria-pressed','false');const playLabel=document.createElement('span');play.append(icon('play'),playLabel);
+ const caption=document.createElement('p');caption.className='gr-moon-eclipse-caption';caption.hidden=true;caption.setAttribute('aria-live','polite');
+ heroWrap.append(hero,caption);details.append(play);body.append(heroWrap,details);
+ const phases=document.createElement('section');phases.className='gr-moon-phases';const phHead=document.createElement('div');phHead.className='gr-moon-phases-head';const ph=document.createElement('h3');const emblem=document.createElement('img');emblem.className='gr-moon-phase-emblem';emblem.src=moonIcon;emblem.alt='';ph.append(emblem,document.createTextNode(o._t('legendHub.moonUiPhases')));const cycleLabel=document.createElement('span');cycleLabel.className='gr-moon-cycle-label';const grid=document.createElement('div');grid.className='gr-moon-grid';
+ for(const p of PHASES){const tile=document.createElement('div'),image=document.createElement('img'),label=document.createElement('span');tile.className='gr-moon-tile';tile.dataset.phase=p[0];image.src=moonIcon;image.alt='';image.decoding='async';label.textContent=phaseName(p[0],o);tile.append(image,label);grid.append(tile);}const toggle=document.createElement('button');toggle.type='button';toggle.className='gr-moon-toggle';toggle.setAttribute('aria-label',o._t('legendHub.moonUiToggle'));const chevron=document.createElement('img');chevron.src=SILVER_CHEVRON;chevron.alt='';toggle.append(chevron);
  const phaseBody=document.createElement('div'),phaseInner=document.createElement('div');phaseBody.className='gr-moon-phase-body';phaseBody.id='gr-moon-phase-body';phaseInner.className='gr-moon-phase-inner';phaseInner.append(grid);phaseBody.append(phaseInner);toggle.setAttribute('aria-controls',phaseBody.id);phHead.append(ph,cycleLabel,toggle);phases.append(phHead,phaseBody);
  const note=document.createElement('p');note.className='gr-moon-note';surface.append(head,status,body,phases,note);card.append(host);
- const s={dialog:d,host,surface,status,body,hero,details,phases,grid,note,cycleLabel,phaseBody,toggle,sizeButton,scaleImage,scaleOutput,sizeMenu,seq:0,map:mapOf(o),timer:null,interval:null,open:true,abort:new AbortController(),hasData:false};o.__grMoon=s;
- s.localizeStatic=()=>{const t=key=>o._t('legendHub.'+key);h.textContent=t('moonTitle');d.setAttribute('aria-label',h.textContent);sub.textContent=t('moonUiSubtitle');x.setAttribute('aria-label',t('moonUiClose'));controls.setAttribute('aria-label',t('moonUiWindowSize'));ph.lastChild.textContent=t('moonUiPhases');toggle.setAttribute('aria-label',t('moonUiToggle'));sizeMenu.setAttribute('aria-label',o._t('legendHub.size'));for(const item of sizeMenu.children)if(item.dataset.value==='auto')item.textContent=o._t('legendHub.auto');for(const tile of grid.children)tile.querySelector('span').textContent=phaseName(tile.dataset.phase,o);};
+ const s={dialog:d,host,surface,status,body,hero,details,phases,grid,note,cycleLabel,phaseBody,toggle,sizeButton,scaleImage,scaleOutput,sizeMenu,seq:0,map:mapOf(o),timer:null,interval:null,open:true,abort:new AbortController(),hasData:false,heroSeq:0,preview:null};o.__grMoon=s;
+ /* Dynamic Lunar Engine: large moon as seen at the map centre, phase overview uniform (orientation rule of 29.12.2026). */
+ s.paintHero=()=>{if(!s.open||s.preview||!s.data)return;const width=hero.getBoundingClientRect().width;if(!(width>=24))return; // not laid out yet: place() paints once visible
+  const data=s.data,eclipse=eclipseFromRouter(data.lunar_eclipse),serial=++s.heroSeq;hero.dataset.eclipse=eclipse?eclipse.stage:'none';s.heroCss=width;
+  showLunar(hero,heroState(data),{css:width,quality:'extra',eclipse},()=>s.open&&!s.preview&&serial===s.heroSeq);};
+ s.paintTiles=hem=>{if(s.tilesHem===hem)return;s.tilesHem=hem;[...grid.children].forEach((tile,i)=>{const img=tile.querySelector('img');showLunar(img,canonicalPhase(i,hem),{css:Math.max(110,cssWidth(img)),quality:'high'},()=>s.open);});showLunar(emblem,canonicalPhase(2,hem),{css:48,quality:'normal'},()=>s.open);};
+ s.paintTiles('north');
+ /* Eclipse preview: a synthetic total eclipse (labelled simulation) drawn into a canvas over the large moon. */
+ const stageOf=sh=>{const dd=Math.hypot(sh.center[0],sh.center[1]);return dd>=PENUMBRA_R+1?'none':dd>=UMBRA_R+1?'penumbral':dd>UMBRA_R-1?'partial':'total';};
+ s.stopPreview=()=>{const v=s.preview;if(!v)return;s.preview=null;cancelAnimationFrame(v.frame);v.canvas.remove();hero.style.visibility='';caption.hidden=true;play.setAttribute('aria-pressed','false');play.replaceChildren(icon('play'),playLabel);playLabel.textContent=o._t('legendHub.moonEclipsePreview');s.paintHero();};
+ s.startPreview=()=>{if(s.preview)return;const canvas=document.createElement('canvas');canvas.className='gr-moon-hero gr-moon-hero-canvas';canvas.setAttribute('aria-hidden','true');heroWrap.insertBefore(canvas,caption);
+  const reduced=matchMedia?.('(prefers-reduced-motion: reduce)').matches,base=s.data?heroState(s.data):canonicalPhase(4),state={...base,phaseAngle:0,fraction:1},T=18000,start=performance.now(),sd=LUNAR_MASTERS.silverDisc;
+  const v={canvas,frame:0,last:-1};s.preview=v;play.setAttribute('aria-pressed','true');play.replaceChildren(icon('stop'),playLabel);playLabel.textContent=o._t('legendHub.moonEclipseStop');caption.hidden=false;
+  const frame=now=>{if(s.preview!==v)return;const p=reduced?.5:Math.min(1,(now-start)/T);
+   if(Math.abs(p-v.last)>=.003||v.last<0){const S=Math.min(1254,Math.round(cssWidth(hero)*Math.min(3,devicePixelRatio||1)));if(canvas.width!==S){canvas.width=canvas.height=S;}
+    const ctx=canvas.getContext('2d'),sh=eclipseAt('total',p),opts={dpr:1,quality:p>.47&&p<.53||reduced?'extra':'high',look:GR_LUNAR_LOOK,eclipse:sh};
+    // render first, clear only when the frame is ready: a tier still loading never blanks the picture
+    const ok=!!engine().tile(state,{...opts,css:S})&&(ctx.clearRect(0,0,S,S),engine().draw(ctx,S*sd.cx,S*sd.cy,S*DISC_FRACTION/2,state,opts));
+    if(ok){v.last=p;if(hero.style.visibility!=='hidden')hero.style.visibility='hidden';caption.textContent=o._t('legendHub.moonEclipseSimulation')+' · '+o._t('legendHub.moonEclipseStage_'+stageOf(sh));}}
+   if(p>=1&&!reduced){v.frame=0;setTimeout(()=>{if(s.preview===v)s.stopPreview();},1800);return;}
+   v.frame=requestAnimationFrame(frame);};
+  v.frame=requestAnimationFrame(frame);};
+ play.addEventListener('click',()=>s.preview?s.stopPreview():s.startPreview());
+ s.localizeStatic=()=>{const t=key=>o._t('legendHub.'+key);h.textContent=t('moonTitle');d.setAttribute('aria-label',h.textContent);sub.textContent=t('moonUiSubtitle');x.setAttribute('aria-label',t('moonUiClose'));controls.setAttribute('aria-label',t('moonUiWindowSize'));ph.lastChild.textContent=t('moonUiPhases');toggle.setAttribute('aria-label',t('moonUiToggle'));sizeMenu.setAttribute('aria-label',o._t('legendHub.size'));for(const item of sizeMenu.children)if(item.dataset.value==='auto')item.textContent=o._t('legendHub.auto');for(const tile of grid.children)tile.querySelector('span').textContent=phaseName(tile.dataset.phase,o);playLabel.textContent=t(s.preview?'moonEclipseStop':'moonEclipsePreview');play.setAttribute('aria-label',playLabel.textContent+' · '+t('moonEclipseSimulation'));};
  s.localizeStatic();
  const setExpanded=(expanded,persist=false)=>{phases.dataset.expanded=String(expanded);toggle.setAttribute('aria-expanded',String(expanded));phaseBody.inert=!expanded;if(persist)saveLegendHub(o,{moonUi:{...legendHubState(o).config.moonUi,phasesExpanded:expanded}});schedulePlace(o,s);};
  s.setExpanded=setExpanded;s.refreshAppearance=()=>{const pref=legendHubState(o).config.moonUi;applyMoonMaterial(d,pref);s.renderDistance?.();setExpanded(pref.phasesExpanded);schedulePlace(o,s);};s.refreshAppearance();
@@ -336,7 +380,20 @@ export function openMoon(o){
    const next=document.createElement('div');next.textContent=phaseName(data.next_major_phase.phase,o);const nextDate=document.createElement('small');nextDate.className='gr-moon-secondary';nextDate.textContent=new Intl.DateTimeFormat(locale,{timeZone:zone,day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(data.next_major_phase.utc));next.append(nextDate);row(s.details,'calendar',o._t('legendHub.moonUiNextPhase'),next);
    s.data=data;s.distanceValue=row(s.details,'distance',o._t('legendHub.moonDistance'),'—');
    s.renderDistance=()=>{const text=formatMoonDistance(s.data?.distance_km,legendHubState(o).config.moonUi.distanceUnit,o._distanceUnitValue?.(),o._locale?.()||'en-GB')||o._t('weather.layer.unavailable');if(s.distanceValue.textContent!==text){s.distanceValue.textContent=text;schedulePlace(o,s);}};s.renderDistance();
-   s.hero.src=HERO_IMAGES[data.phase];s.hero.alt=phaseName(data.phase,o);
+   const le=data.lunar_eclipse;
+   if(le?.next?.contacts?.max&&Number.isFinite(Date.parse(le.next.contacts.max))){
+    const t=key=>o._t('legendHub.'+key),c=le.next.contacts,clock=v=>v?new Intl.DateTimeFormat(locale,{timeZone:zone,hour:'2-digit',minute:'2-digit'}).format(new Date(v)):null;
+    const maxDay=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(c.max));
+    const running=!!(le.now?.stage&&le.now.stage!=='none'),today=maxDay===data.local_date;
+    const value=document.createElement('div');value.textContent=t('moonEclipse_'+le.next.kind)+(running?' · '+t('moonEclipseStage_'+le.now.stage):'');
+    const when=document.createElement('small');when.className='gr-moon-secondary';
+    const parts=[(today||running?'':new Intl.DateTimeFormat(locale,{timeZone:zone,day:'2-digit',month:'short',year:'numeric'}).format(new Date(c.max))+' ')+t('moonEclipseMax')+' '+clock(c.max)];
+    if(c.u2&&c.u3)parts.push(t('moonEclipseTotality')+' '+clock(c.u2)+'–'+clock(c.u3));else if(c.u1&&c.u4)parts.push(t('moonEclipseUmbral')+' '+clock(c.u1)+'–'+clock(c.u4));
+    if(Number.isFinite(le.next.moon_altitude_at_max_deg)&&le.next.moon_altitude_at_max_deg<0)parts.push(t('moonEclipseBelowHorizon'));
+    when.textContent=parts.join(' · ');value.append(when);
+    row(s.details,'eclipse',t(running?'moonEclipseNow':today?'moonEclipseToday':'moonEclipseNext'),value).closest('.gr-moon-row').dataset.active=String(running||today);
+   }
+   s.details.append(play);s.paintTiles(data.latitude<0?'south':'north');s.paintHero();s.hero.alt=phaseName(data.phase,o);
    for(const tile of s.grid.children)tile.setAttribute('aria-current',String(tile.dataset.phase===data.phase));
    s.cycleLabel.textContent=o._t('legendHub.moonUiFullCycle')+' ('+number(data.cycle_days)+' '+o._t('legendHub.moonUiDays')+')';
    s.note.textContent=o._t('legendHub.moonUiMapTime')+' '+zone+(zone==='UTC'?' · '+o._t('legendHub.moonUiUtcFallback'):'')+' · '+(data.local_date||'');

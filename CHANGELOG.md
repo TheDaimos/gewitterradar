@@ -1,3 +1,13 @@
+## V4.14.52 DEV · 2026/12 · Mondengine zurück in GewitterRadar, echter Blutmond · HA 0.25.238
+
+- **Neu: Dynamische Mondengine im Mondfenster** (Auftrag Christian, 30.12.2026). Die Weiterentwicklung aus Weather Station Premium 3.9.2 (Commit `7aed80f`) kommt zurück in GewitterRadar, wo die Mondengine entstanden ist. Statt 16 Phasenbildern zeichnet sie jede Phase aus zwei Mastern: dem GewitterRadar-Platin-Vollmond (in der höchsten Stufe verlustfrei, 1254 px) und dem registrierten Blutmond-Original.
+- Der große Mond zeigt die tatsächliche Beleuchtung aus WeatherRouter und die Ausrichtung, wie man ihn über der Kartenmitte sieht. Er wird in der Größe gerechnet, in der er erscheint (bis 1254 px), also scharf bei jeder Fenstergröße und Pixeldichte. Die Phasenübersicht bleibt einheitlich ausgerichtet.
+- **Blutmond:** Der Knopf „Mondfinsternis ansehen“ spielt eine totale Mondfinsternis mit Halb- und Kernschatten im großen Mond ab, als Simulation gekennzeichnet. Bei reduzierter Bewegung steht das Bild zur Totalität. Die Totalität ist für die große Darstellung so hell abgestimmt wie das Blutmond-Original.
+- **Mondfinsternisse aus WeatherRouter** (ab 1.0.7.4): Neue Zeile „Nächste Mondfinsternis“ mit Art, Datum, Maximum und Totalität bzw. Kernschatten. Am Finsternistag heißt sie „Mondfinsternis heute“, während der Finsternis „Mondfinsternis jetzt“ samt Stufe. Dann zeigt der große Mond den echten Erdschatten nach Lage und Größe. Liegt der Mond zum Maximum unter dem Horizont, steht das dabei. Ältere WeatherRouter-Fassungen ohne diese Daten: keine Zeile, alles andere wie gehabt.
+- Kartenhimmel der Premium Map Engine: Der Blutmond ist jetzt das echte Blutmond-Original statt eines rot eingefärbten Vollmonds.
+- **Speicher:** Mondbilder je Lieferbaum 15,9 MB → 6,4 MB (rund 9,5 MB weniger je Baum, drei Bäume). Die acht Original-Phasenbilder bleiben unverändert in `docs/design/legend-hub/moon/`.
+- Texte in allen 19 Sprachen. Geänderte Prüfungen dokumentiert: `test-moon-legend-contract.mjs` und `test-moon-legend-browser.cjs` prüfen jetzt die zwei Master und die Engine-Auflösung statt der 16 Phasenbilder. Neu sind `tests/test_gr_lunar_engine.mjs` und der Prüffall `moon41452-reviewed-changes.json`. [Prüfbericht](docs/GR_41452_LUNAR_ENGINE_2026-12-30.md)
+
 ## V4.14.51 DEV · 2026/12 · Gelände auf der Premiumkarte · HA 0.25.237
 
 - **Neu: Gelände.** Einstellungen → Kartendarstellung → Gelände: Aus, Schattierung oder Schattierung und 3D, je Gerät (Auftrag Christian, 29.12.2026). Vorgabe ist die Schattierung. Höhen sind nicht überhöht.

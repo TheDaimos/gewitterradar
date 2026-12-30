@@ -7,8 +7,9 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41451r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41452r1';
 import {mapEngineText} from './map-engine-locales.js?v=41451r1';
+import {LUNAR_MASTERS} from '../lunar-engine/lunar-masters.js?v=41452r1';
 
 export const PME_DOMAIN='premium_map_engine',PME_CLIENT='/premium_map_engine/client.js';
 export const ENGINE_STORAGE_KEY='gewitterradar:map-engine:v1';
@@ -142,15 +143,17 @@ async function loadTile(card,url,{signal}={}){
  const r=await fetch(at.href,{signal,credentials:'omit',redirect:at.origin===location.origin?'error':'follow',headers});if(!r.ok)throw new Error('tile_http_'+r.status);return r.blob();
 }
 
-/* ---------- Mond: eigenes Originalbild der Mondlegende, auf die Scheibe zugeschnitten ---------- */
+/* ---------- Mond: die zwei Master der Mondengine (Silber-Vollmond, registrierter Blutmond), auf die Scheibe zugeschnitten ----------
+   V4.14.52: Der Blutmond am Kartenhimmel ist das echte Blutmond-Original statt eines eingefärbten Vollmonds. */
 let moon=null;
 function moonImages(){
  return moon??=(async()=>{
-  const image=new Image();image.src=new URL('../../assets/moon/04_vollmond_512.png',import.meta.url).href;await image.decode();
-  const make=async tint=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.drawImage(image,66,70,378,378,0,0,512,512);
-   if(tint){g.globalCompositeOperation='multiply';g.fillStyle=tint;g.fillRect(0,0,512,512);}
+  const tier=LUNAR_MASTERS.tiers.normal;
+  const make=async kind=>{const m=tier[kind],image=new Image();image.src=new URL('../../assets/moon/engine/'+m.file.split('/').pop(),import.meta.url).href;await image.decode();
+   const d=m.disc,px=m.px,r=d.r*px,c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+   g.drawImage(image,d.cx*px-r,d.cy*px-r,2*r,2*r,0,0,512,512);
    return URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('moon')),'image/png')));};
-  return {silver:await make(null),blood:await make('#b8502f')};
+  return {silver:await make('silver'),blood:await make('blood')};
  })().catch(()=>{moon=null;return null;});
 }
 

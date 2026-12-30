@@ -1,0 +1,16 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MOON-41452",
+  "baseline": "5d8db75a9c593a72ea5d720d38fa49979fc75ff2",
+  "purpose": "Operator-requested V4.14.52 DEV (Christian, 30.12.2026): Dynamic Lunar Engine taken back from Weather Station Premium 3.9.2 into the Moon window (engine-rendered large moon with real orientation, uniform phase overview, eclipse row from WeatherRouter 1.0.7.4, labelled eclipse preview) and eclipse translations. Other modules unchanged.",
+  "files": {
+    "frontend/modules/weather/legend-hub-locales.js": {
+      "before": "e6ff6540fc76755621322d104033a7188b3737d5f39873be0b3a761c7dd3c720",
+      "after": "7725358621674dbe420e9b6294eb2a49ea4e2b67f79ecaae7056bed5e9bd5d91"
+    },
+    "frontend/modules/weather/moon-legend.js": {
+      "before": "db9f98c0292401b2c7ee95a4ba12bb6495267a7208fc2753d4b45e3e9f067fe1",
+      "after": "22dfbbf3dad84590e76f14d04216795c18794b61941eec6ae83c21adcd5fca26"
+    }
+  }
+}
