@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "Refresh Home Assistant sidebar panel module URL with runtime revision; no WeatherRouter data-path changes.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Moon window with the Dynamic Lunar Engine (two masters instead of phase images), lunar eclipses from WeatherRouter 1.0.7.4 (optional) and the real blood moon; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,
