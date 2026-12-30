@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 node_modules/
+
+# Lokale Prüfausgaben (Browser-Testbilder), nie einchecken
+.task4*/

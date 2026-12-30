@@ -19,6 +19,7 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 - **Tests:** neu `tests/test_gr_pme_radar_handoff.mjs` (in beiden Workflows); Nachweis `tests/fixtures/radar41454-reviewed-changes.json`, Kette `approved54` in `scripts/test-ma-036-isolation.mjs`; Versionsanker 4.14.54 / `41454r1` / 0.25.240 in `tests/test_ma_frontend_module_registration.py`, `tests/test_ma026_navigation_geopoint.mjs`, `tests/test_ma_location_manager.mjs` und beiden Workflows.
 - **Nachweis:** CI-Regressionsblock lokal 78/78. Stresstest gegen die echte PME (12 Antworten in 8 s, langsame Kacheln): PME 0.10.4 startete 72 Downloads für 6 Kacheln und zeigte während der Bewegung kein Radar; PME 0.10.5 lud 6 und zeigte das Radar durchgehend.
 - **Offen:** Abnahme am Gerät durch Christian; Leistung auf dem Telefon kann nur er beurteilen.
+- **Nachtrag:** Mit `87b14318` gerieten lokale Prüfausgaben (`.task41443`–`.task41446`, 142 Testbilder) ins Repo; die CI erzeugt sie neu, der Bot-Commit scheiterte deshalb an „unstaged changes“. Folgecommit entfernt sie aus dem Repo und trägt `.task4*/` in `.gitignore` ein.
 
 ## V4.14.53 DEV · 30.12.2026 · Radar-Mosaik bricht bei Zoom 4–6 nicht mehr ab
 
