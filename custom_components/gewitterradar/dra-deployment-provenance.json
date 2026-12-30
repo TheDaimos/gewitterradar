@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.52",
-  "build": "V4.14.52-DEV-2026-12-30",
-  "runtimeRevision": "41452r1",
-  "moduleSetId": "E414-52A1",
-  "baselineFeatureHead": "5d8db75a9c593a72ea5d720d38fa49979fc75ff2",
+  "productVersion": "4.14.53",
+  "build": "V4.14.53-DEV-2026-12-30",
+  "runtimeRevision": "41453r1",
+  "moduleSetId": "E414-53A1",
+  "baselineFeatureHead": "41fcbfdee7551ae41827b05d9326642fedb527fe",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Moon window with the Dynamic Lunar Engine (two masters instead of phase images), lunar eclipses from WeatherRouter 1.0.7.4 (optional) and the real blood moon; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized.",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 radar mosaic fix: WR-granted NASA satellite source tiles count as planned fragments, so zoom 4-6 tiles no longer abort with 'Too many ordinary layers'; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

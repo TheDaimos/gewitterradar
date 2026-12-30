@@ -78,11 +78,14 @@ export function drawVerifiedRasterMosaicTile(context,tile,layers,tileSize=256){
  if(layers.length>MAX_LAYERS){
    const keys=new Set();let ordinary=0;
    for(const layer of layers){
-     const native=layer?._p7SourceTile,plan=layer?.raster_plan;
+     // GR 4.14.53: NASA source tiles granted by WR (spatial_policy) are planned fragments as well;
+     // at zoom 4–6 one map tile holds up to 16 of them (DEV error 30.12.2026 "Too many ordinary layers").
+     const native=layer?._p7SourceTile,plan=layer?.raster_plan||
+       (['exclusive_tiles_v1','radar_mask_v2'].includes(layer?.spatial_policy?.kind)?layer.spatial_policy:null);
      if(layer._p7ReplacementRects)continue; // Previously validated image.
      if(!plan){if(++ordinary>MAX_LAYERS)throw new RangeError('Too many ordinary layers');continue;}
      const key=layer?.source_id+':'+native?.z+'/'+native?.x+'/'+native?.y;
-     if(!native||plan?.kind!=='source_tiles_v1'||native.z!==plan.zoom||
+     if(!native||!['source_tiles_v1','exclusive_tiles_v1','radar_mask_v2'].includes(plan?.kind)||native.z!==plan.zoom||
        !plan.tiles.some(([x,y])=>x===native.x&&y===native.y)||keys.has(key))
        throw new RangeError('Only distinct WR-planned fragments may exceed four images');
      keys.add(key);

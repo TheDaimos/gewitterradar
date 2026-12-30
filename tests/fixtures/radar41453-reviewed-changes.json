@@ -1,0 +1,12 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-RADAR-41453",
+  "baseline": "41fcbfdee7551ae41827b05d9326642fedb527fe",
+  "purpose": "Operator-requested V4.14.53 DEV (Christian, 30.12.2026): radar mosaic tiles at zoom 4-6 aborted with RangeError 'Too many ordinary layers' (DEV log, Chrome Android). WR-granted NASA source tiles (spatial_policy exclusive_tiles_v1/radar_mask_v2) now count as planned fragments; duplicates and ungranted fragments are still rejected. Other modules unchanged.",
+  "files": {
+    "frontend/modules/weather/p7-010/raster-compositor.js": {
+      "before": "8b02061fa64f5a97e1be35e251d14f2f205660d7d1e8ec29ce5a6341de05ac82",
+      "after": "9e2cc666c51115cd6a0e437da90c9ee7670be160be4764b59638ace9678b914f"
+    }
+  }
+}

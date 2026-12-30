@@ -1,6 +1,6 @@
 import {sourceTileGrants,leaseNasaTiles,configureNasaTransport,spatialTileBounds} from "./nasa-spatial.js?v=411229r1";
 import {rasterTileUrl} from "./raster-tile-url.js?v=41188r1";
-import {drawVerifiedRasterMosaicTile,rasterImageGeometry,rasterMosaicRenderOrder,remainingRasterGeometry} from "./raster-compositor.js?v=411229r1";
+import {drawVerifiedRasterMosaicTile,rasterImageGeometry,rasterMosaicRenderOrder,remainingRasterGeometry} from "./raster-compositor.js?v=41453r1";
 import {plannedSourceTiles} from './radar-mask.js?v=411229r1';
 import {bindDwdFrameMask} from './dwd-frame-mask.js?v=411229r1';
 /* P7-010: Leaflet rendering adapter for the existing WR V2 mosaic contract.
@@ -9,7 +9,7 @@ import {bindDwdFrameMask} from './dwd-frame-mask.js?v=411229r1';
  */
 import {validateRasterMosaicV2} from "./raster-mosaic-contract.js?v=411229r1";
 import {RasterTileRequestBudget,drawRasterMosaicTileFromUrls,operaTileHttpError}
-  from "./raster-mosaic-tile-loader.js?v=411229r1";
+  from "./raster-mosaic-tile-loader.js?v=41453r1";
 import {rasterTilePixelCrops} from "./raster-tile-clip.js?v=41188r1";
 import {measureRasterTileCoverage} from "./raster-mosaic-coverage.js?v=411229r1";
 

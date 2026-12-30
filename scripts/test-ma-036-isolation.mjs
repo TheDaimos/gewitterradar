@@ -31,7 +31,10 @@ const approved46=JSON.parse(readFileSync(new URL('../tests/fixtures/moon41446-re
 const approved47=JSON.parse(readFileSync(new URL('../tests/fixtures/pme41447-reviewed-changes.json',import.meta.url),'utf8'));
 // V4.14.52: operator-requested Dynamic Lunar Engine in the Moon window; only the listed files and exact hashes are accepted.
 const approved52=JSON.parse(readFileSync(new URL('../tests/fixtures/moon41452-reviewed-changes.json',import.meta.url),'utf8'));
+// V4.14.53: operator-requested radar mosaic fix (NASA granted fragments); only the listed file and exact hashes are accepted.
+const approved53=JSON.parse(readFileSync(new URL('../tests/fixtures/radar41453-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const fix53=approved53.files[path];if(fix53){const prior=git('show',approved53.baseline+':'+path);assert.equal(hash(current),fix53.after,path+' GR-RADAR-41453 reviewed change');assert.equal(hash(prior),fix53.before,path+' GR-RADAR-41453 baseline');current=prior;}
  const fix52=approved52.files[path];if(fix52){const prior=git('show',approved52.baseline+':'+path);assert.equal(hash(current),fix52.after,path+' GR-MOON-41452 reviewed change');assert.equal(hash(prior),fix52.before,path+' GR-MOON-41452 baseline');current=prior;}
  const fix47=approved47.files[path];if(fix47){const prior=git('show',approved47.baseline+':'+path);assert.equal(hash(current),fix47.after,path+' GR-PME-41447 reviewed change');assert.equal(hash(prior),fix47.before,path+' GR-PME-41447 baseline');current=prior;}
  const fix46=approved46.files[path];if(fix46){const prior=git('show',approved46.baseline+':'+path);assert.equal(hash(current),fix46.after,path+' GR-MOON-41446 reviewed change');assert.equal(hash(prior),fix46.before,path+' GR-MOON-41446 baseline');current=prior;}

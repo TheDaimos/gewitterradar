@@ -1,3 +1,10 @@
+## V4.14.53 DEV · 2026/12 · Radar-Mosaik bricht bei Zoom 4–6 nicht mehr ab · HA 0.25.239
+
+- **Fehlerbehebung Niederschlagsradar** (Befund Christian, 30.12.2026; HA-DEV-Log, Chrome Android): Beim Herauszoomen brach das Zeichnen einzelner Kartenkacheln mit `RangeError: Too many ordinary layers` ab (`raster-compositor.js`, Aufruf aus dem Satellitenteil der Mosaik-Ebene). Ursache: Die von WeatherRouter erteilten NASA-IMERG-Teilkacheln (`spatial_policy`, Zoom ≤ 6) wurden nicht als geplante Teilkacheln erkannt; bei Zoom 4–6 liegen bis zu 16 davon in einer Kartenkachel, erlaubt waren 4.
+- Jetzt zählen erteilte Teilkacheln wie geplante Teilkacheln (`raster_plan`). Doppelte oder nicht erteilte Teilkacheln weist die Prüfung weiterhin ab; die Grenze von vier ungeplanten Ebenen bleibt.
+- Tests: neu `tests/test_gr_nasa_grant_fragments.mjs` (2, stellt den Fehler nach); geprüfter Änderungsnachweis `tests/fixtures/radar41453-reviewed-changes.json` im Isolationswächter; Versionsanker in drei Tests und den Workflows auf 4.14.53. CI-Regressionsblock lokal 77/77, Compositor-Tests unverändert grün.
+- Rückfall V4.14.52 `41fcbfde`. Nur DEV, kein FINAL.
+
 ## V4.14.52 DEV · 2026/12 · Mondengine zurück in GewitterRadar, echter Blutmond · HA 0.25.238
 
 - **Neu: Dynamische Mondengine im Mondfenster** (Auftrag Christian, 30.12.2026). Die Weiterentwicklung aus Weather Station Premium 3.9.2 (Commit `7aed80f`) kommt zurück in GewitterRadar, wo die Mondengine entstanden ist. Statt 16 Phasenbildern zeichnet sie jede Phase aus zwei Mastern: dem GewitterRadar-Platin-Vollmond (in der höchsten Stufe verlustfrei, 1254 px) und dem registrierten Blutmond-Original.
