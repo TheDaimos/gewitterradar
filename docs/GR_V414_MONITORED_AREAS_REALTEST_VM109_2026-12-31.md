@@ -81,3 +81,25 @@ Für die V9-Sicherung zusätzlich, mit dem von `ls` gezeigten Dateinamen:
 sqlite3 -readonly "backups/<DATEI>" "PRAGMA user_version; PRAGMA integrity_check;"
 ```
 Die vier Abfragen wurden lokal gegen ein leeres Schema V11 geprüft.
+
+## Nachtrag 1 – Debug-Fenster und Standortanalyse (31.12.2026)
+
+### Blitzortung-Debug: nicht aussagekräftig
+- Zeitraum ca. 21:15:30–21:17:25 (MEZ), nur Logger `custom_components.blitzortung.mqtt`.
+- Vorher wirksam WARNING; danach wieder auf `warning` gesetzt (als ausdrücklicher Eintrag bis zum nächsten Neustart).
+- Im Fenster entstand keine neue Blitz-Entität; im Log war keine DEBUG-Zeile des Loggers zu finden. Neue Ereignisse erschienen erst wieder kurz nach dem Zurücksetzen.
+- Damit **kein Nachweis und keine Widerlegung** identischer Quellmeldungen. Ob DEBUG-Zeilen über diesen Log-Zugang überhaupt sichtbar werden, ist ungeprüft. Nicht verlängert.
+- Erfassung lief weiter, Push AUS.
+
+### Standortbestand (nur lesend)
+- 91 Datensätze mit 91 verschiedenen IDs; keiner ist mit zwei Profilen verknüpft.
+- Zwei Profile desselben HA-Benutzers: Profil A 47, Profil B 43, dazu 1 im Testprofil.
+- Alle 43 Orte aus Profil B kommen mit gleichem Namen und gleicher Position auch in Profil A vor. Profil A hat 4 weitere (davon 2 Testorte).
+- Die Profilkopie ist als Ursache nach Codelage ausgeschlossen: sie legt nur Verknüpfungen an.
+- **Plausibel, nicht belegt:** dieselbe Quellliste wurde je Profil einmal übernommen. `migration_commit` sucht Bestand nur im eigenen Profil und legt mit „create“ neue Zeilen an.
+- Erfassung überwacht 2 Orte (1 Testort, 1 weiterer außerhalb der Abdeckung). Revision überall 1, bis auf einen Datensatz in Profil B (3).
+- Tracker, Einstellungen und Blitzhistorie je Datensatz fremder Profile: BLOCKED (kein lesender Zugriff).
+- Nichts bereinigt, zusammengeführt oder umverknüpft; keine erneute Migration.
+
+### GitHub Actions zum Dokumentationscommit 49ffa911
+Validate Gewitterradar integration: success. Validate shared Gewitterradar frontend: success. Hi-Res asset retention: success.
