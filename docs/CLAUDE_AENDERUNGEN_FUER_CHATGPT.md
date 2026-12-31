@@ -158,3 +158,11 @@ Stand: **implementiert und lokal getestet**. Nicht installiert, nicht auf HA DEV
 - `session_reports` kann mehr Zeilen haben als `event_count`.
 - CI: Der erste Lauf auf `d51378b5` scheiterte im Isolationswächter, weil der Review-Eintrag fehlte. Ergänzt mit `tests/fixtures/ma-repeat-reviewed-changes.json` und in `scripts/test-ma-036-isolation.mjs`; Produktdateien unverändert, Version bleibt 4.14.60.
 - Offen: Anzeige von `repeat_status` im Journal-Dialog, Realtest auf VM109.
+
+## V4.14.60 DEV: Realtest vorbereitet, Installation gesperrt (31.12.2026, 22:51)
+
+Stand: **nur vorbereitet**. Testplan, Sicherungsbedingungen, Abfrage und Risiken: `GR_V414_MONITORED_AREAS_REALTEST_V41460_PLAN_2026-12-31.md`.
+
+- Betreiberfreigabe zur Installation gilt erst nach ausdrücklich bestätigtem Vollklon von VM109.
+- VM109 läuft unverändert mit .59, Erfassung aktiv, Push aus. Nichts installiert oder geändert.
+- Deploy Relay Agent: Branch `feature/v4.14-monitored-areas` wählen, nicht die Empfehlung `deploy/dev`.
