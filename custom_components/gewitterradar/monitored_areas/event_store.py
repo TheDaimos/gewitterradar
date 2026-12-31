@@ -5,7 +5,7 @@ import logging
 from collections import OrderedDict
 from uuid import uuid4
 
-from . import sessions
+from . import notifications, sessions
 from .storage.capture_schema import upgrade_capture_schema
 from .storage.repositories import Repositories, _insert
 
@@ -72,12 +72,14 @@ class EventStore:
         self._repo = repositories
         # Replay keys of strikes that only moved alarm windows and were not stored.
         self._alarm_only: OrderedDict = OrderedDict()
+        self.notify = False  # plan push messages together with their cause
+        self.strike_limit = None
 
-    async def ensure_capture_schema(self):
-        """Back up and migrate to V10 when needed; raises MigrationBlocked."""
+    async def ensure_capture_schema(self, *, push=False):
+        """Back up and migrate to V10 (V11 with push) when needed; raises MigrationBlocked."""
         database = self._repo._db
         return await database.async_execute(
-            lambda c: upgrade_capture_schema(c, database._path), kind="write")
+            lambda c: upgrade_capture_schema(c, database._path, push=push), kind="write")
 
     async def watch_changes(self, changed):
         """Report writes to watched tables through connection-local triggers.
@@ -140,6 +142,9 @@ class EventStore:
                     unstored.append(key)
                 if in_alarm:
                     sessions.record_alarm(c, loc, _links(c, loc), strike["received_at"])
+                    if self.notify:
+                        notifications.plan_strike(c, loc, strike["received_at"], notifications.strike_key(strike), distance,
+                                                  self.strike_limit)
                 if not in_record:
                     continue
                 siblings = [] if strike["observed_at"] is None else [r[0] for r in c.execute(
@@ -174,14 +179,19 @@ class EventStore:
             self._alarm_only.popitem(last=False)
         return result
 
-    async def close_quiet(self, observed, now):
+    async def close_quiet(self, observed, now, *, down_since=None):
         """Close history sessions and alarm windows after fully observed quiet."""
         def op(c):
             rows = _locations(c)
-            return sessions.evaluate(
+            closed = sessions.evaluate(
                 c, {r["location_id"] for r in rows if recordable(r)},
                 {r["location_id"] for r in rows if monitored(r)},
                 set(observed), lambda loc: _links(c, loc), now)
+            if self.notify:
+                notifications.plan_closures(c, now)
+                notifications.plan_source(c, down_since or {}, observed, now)
+                notifications.cleanup(c, now)
+            return closed
         return await self._repo._write(op)
 
     async def sync_gaps(self, states, *, since):

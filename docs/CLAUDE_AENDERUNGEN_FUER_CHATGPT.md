@@ -10,6 +10,13 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.59 DEV · 31.12.2026 · B3: Push, Probealarm, Aktivierungsschalter
+
+- **Stand:** implementiert, lokal getestet, Commit freigegeben; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen.
+- **Inhalt:** zwei Admin-Schalter (aus), V11 nur bei aktiviertem Versand, `notification_outbox`, Versandbegrenzung 30/Minute (5–60 einstellbar), getrennte Zählung, eigene Versandversuche je Gerät, kritisch nur erste Meldung.
+- **Bericht:** [`GR_V414_MONITORED_AREAS_B3_BERICHT_2026-12-31.md`](GR_V414_MONITORED_AREAS_B3_BERICHT_2026-12-31.md).
+- **Nächster Schritt:** [VM109-Abnahmeplan](GR_V414_MONITORED_AREAS_VM109_ABNAHMEPLAN_2026-12-31.md), nur vorbereitet; Installation braucht Christians Freigabe. B4 erst nach dieser Prüfung.
+
 ## V4.14.58 DEV · 31.12.2026 · CI-Reparatur zu B2
 
 - **Stand:** committet, gepusht (`05f2eab6`, Bot `56bf1387`), öffentliche CI 11/11 ausgelöste Läufe grün; nicht auf HA DEV geprüft, nicht abgenommen.

@@ -111,7 +111,7 @@ async def test_failed_migration_rolls_back(db, monkeypatch):  # noqa: F811
 
 async def test_unknown_newer_version_is_left_untouched(db):  # noqa: F811
     await seed(db)
-    await sql(db, "PRAGMA user_version=11")
+    await sql(db, "PRAGMA user_version=12")
     await db.async_stop()
     original = Path(db._path).read_bytes()
     again = _db_same(db)

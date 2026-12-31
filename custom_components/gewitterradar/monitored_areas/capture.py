@@ -25,6 +25,7 @@ from homeassistant.helpers.start import async_at_started
 
 from .event_store import EventStore, monitored
 from .geo import distance_m, source_filter_km
+from .notifications import SOURCE_DEBOUNCE_US as STORAGE_DEBOUNCE_US
 from .sources import DOMAIN as SOURCE_DOMAIN, coverage_status, read_sources
 from .storage.errors import StorageError
 
@@ -68,9 +69,16 @@ def _published_us(value):
 
 
 class Capture:
-    def __init__(self, hass, repositories, *, queue_limit: int = QUEUE_LIMIT):
+    def __init__(self, hass, repositories, *, queue_limit: int = QUEUE_LIMIT, notifier=None):
         self._hass = hass
+        self.notifier = notifier
+        # location -> since when its source is continuously unavailable
+        self._down_since: dict[str, int] = {}
+        # Since when the database could not be written or checked.
+        self._failing_since: int | None = None
         self._store = EventStore(repositories)
+        self._store.notify = notifier is not None
+        self._store.strike_limit = getattr(notifier, "limit", None)
         self._limit = queue_limit
         self._queue: deque = deque()
         self._wake = asyncio.Event()
@@ -124,8 +132,10 @@ class Capture:
         if self._worker is not None:
             return
         self._stopping = False
-        await self._store.ensure_capture_schema()  # before anything is written
+        await self._store.ensure_capture_schema(push=self.notifier is not None)  # before anything is written
         await self._store.open_restart_gaps()
+        if self.notifier is not None:
+            await self.notifier.async_start()
         await self._store.watch_changes(
             lambda: self._hass.loop.call_soon_threadsafe(self._request_check))
         self._worker = self._hass.async_create_background_task(self._run(), "gewitterradar-ma-capture")
@@ -158,6 +168,8 @@ class Capture:
             worker, self._worker = self._worker, None
         worker.cancel()
         await asyncio.gather(worker, return_exceptions=True)
+        if self.notifier is not None:
+            await self.notifier.async_stop()
         if self._queue or self._write_failed:
             # Do not advance the heartbeat: the next start records the gap.
             _LOGGER.error("Monitored Areas stopped with %d lightning reports not stored", len(self._queue))
@@ -295,6 +307,8 @@ class Capture:
                 self.counters["stored"] += inserted
                 self.counters["replayed"] += replayed
                 self.counters["possible_duplicates"] += duplicates
+                if self.notifier is not None:
+                    self.notifier.wake()
                 if self._write_failed:
                     _LOGGER.info("Monitored Areas storage recovered")
                 self._write_failed = False
@@ -352,8 +366,13 @@ class Capture:
                         list(gaps), "observation_unverified", self._last_healthy, now)
                 # Never judge quiet while reports are still waiting to be stored.
                 if not self._queue and not self._write_failed:
+                    self._down_since = {loc: self._down_since.get(loc, now)
+                                        for loc, status in states.items() if status == "source_unavailable"}
                     await self._store.close_quiet(
-                        [loc for loc, status in states.items() if status == "covered"], now)
+                        [loc for loc, status in states.items() if status == "covered"], now,
+                        down_since=self._down_since)
+                    if self.notifier is not None:
+                        self.notifier.wake()
                 if not self._write_failed:
                     await self._store.heartbeat(now, clean=False)
                     self._last_healthy = now
@@ -362,3 +381,16 @@ class Capture:
                 self._check_failed = True
                 self.locations = dict.fromkeys(self.locations, "status_unknown")
                 _LOGGER.error("Monitored Areas health check failed (%s)", type(err).__name__)
+            await self._watch_storage(_now_us())
+
+    async def _watch_storage(self, now):
+        """Warn once when strikes cannot be stored for a longer time."""
+        if self.notifier is None:
+            return
+        if not self.storage_failing:
+            self._failing_since = None
+            await self.notifier.remember_recipients()
+            return
+        self._failing_since = self._failing_since or now
+        if now - self._failing_since >= STORAGE_DEBOUNCE_US:
+            await self.notifier.warn_storage()

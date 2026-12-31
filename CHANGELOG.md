@@ -1,3 +1,12 @@
+## V4.14.59 DEV · 2026/12 · Monitored Areas: Push-Versand und Probealarm (standardmäßig aus) · HA 0.25.245
+
+- **Neu (B3):** Blitz-, Abschluss- und Ausfallmeldungen an eigene Geräte der Home-Assistant-App, Probealarm nur auf Knopfdruck. Keine Meldung ist eine Entwarnung.
+- Zwei Admin-Schalter „Erfassung“ und „Push-Versand“, beide standardmäßig aus; jedes Profil schaltet zusätzlich selbst ein.
+- **Versandbegrenzung:** 30 Blitzmeldungen je Profil, Standort und Minute (einstellbar 5–60). Blitze werden trotzdem protokolliert; zurückgehaltene Meldungen werden gezählt und angezeigt, nicht nachgeholt.
+- Kritisch ist nur die erste Meldung eines Alarms. Eigene Versandversuche je Gerät werden gezählt; das ist nicht das verbleibende Tageskontingent der Companion-App.
+- **Datenbank V11:** nur beim Einschalten des Versands, nach geprüfter Sicherung. Keine automatische Rückmigration; V4.14.58 öffnet V11 nicht.
+- Bericht: `docs/GR_V414_MONITORED_AREAS_B3_BERICHT_2026-12-31.md`. Lokal getestet, nicht auf HA DEV oder an einem echten Gerät geprüft. Nur DEV, kein FINAL.
+
 ## V4.14.58 DEV · 2026/12 · CI-Reparatur zu V4.14.57 · HA 0.25.244
 
 - `mobile_app` als optionale Reihenfolge-Abhängigkeit (`after_dependencies`) im Manifest; GewitterRadar läuft weiterhin ohne Companion-App.

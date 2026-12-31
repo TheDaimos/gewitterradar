@@ -876,6 +876,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: GewitterradarConfigEntry
     if ma is not None and ma.api is not None:
         from .monitored_areas.api import register_websocket_api
         register_websocket_api(hass)
+    if ma is not None:
+        from .monitored_areas.activation import register_activation_api
+        register_activation_api(hass)
     return True
 
 

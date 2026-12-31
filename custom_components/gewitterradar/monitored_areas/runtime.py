@@ -17,6 +17,8 @@ class MonitoredAreasRuntime:
         self.api = None
         self.capture = None
         self.capture_error = None
+        # Why push could not start although it is switched on; capture keeps running.
+        self.push_error = None
         self._unsubscribe = None
 
     @property
@@ -40,10 +42,6 @@ class MonitoredAreasRuntime:
                 checker = getattr(vault, "async_profile_belongs_to", None)
                 if callable(checker):
                     from .api import Api
-
-                    async def target_active(user_id):
-                        user = await self._hass.auth.async_get_user(user_id)
-                        return bool(user is not None and user.is_active)
 
                     from .migration import MigrationSourceError
                     from .finalization import SOURCE_ENTITY
@@ -100,7 +98,7 @@ class MonitoredAreasRuntime:
                             max(location["record_radius_m"], location["alarm_radius_m"]),
                             None if capture is None else capture.last_reception_at)
 
-                    self.api = Api(self.database, vault, target_user_active=target_active,
+                    self.api = Api(self.database, vault, target_user_active=self._user_active,
                                    list_notify_targets=list_notify_targets,
                                    read_source_status=read_source_status,
                                    fetch_legacy_items=fetch_legacy_items,
@@ -118,7 +116,11 @@ class MonitoredAreasRuntime:
                     self._status = LifecycleStatus.ERROR
                 raise
 
-    async def async_start_capture(self) -> None:
+    async def _user_active(self, user_id) -> bool:
+        user = await self._hass.auth.async_get_user(user_id)
+        return bool(user is not None and user.is_active)
+
+    async def async_start_capture(self, *, push: bool = False, limit: int | None = None) -> None:
         """Start capture only on a ready database; failure leaves the module usable."""
         async with self._lock:
             if self._status is not LifecycleStatus.READY or self.capture is not None:
@@ -127,9 +129,25 @@ class MonitoredAreasRuntime:
             from .storage.backup import MigrationBlocked
             from .storage.repositories import Repositories
 
-            capture = Capture(self._hass, Repositories(self.database))
+            self.capture_error = self.push_error = None
+            notifier = None
+            if push:
+                notifier = self._notifier(limit)
+                if notifier is None:
+                    self.push_error = "vault_unavailable"
+            capture = Capture(self._hass, Repositories(self.database), notifier=notifier)
             try:
-                await capture.async_start()
+                try:
+                    await capture.async_start()
+                except MigrationBlocked as err:
+                    if notifier is None:
+                        raise
+                    # The push log could not be added: keep capturing without push.
+                    self.push_error = err.code
+                    _LOGGER.error("Monitored Areas push unavailable: schema change blocked (%s)", err.code)
+                    await capture.async_stop()
+                    capture = Capture(self._hass, Repositories(self.database))
+                    await capture.async_start()
             except MigrationBlocked as err:
                 # Data stays as it was; the whole optional module becomes unavailable.
                 self.capture_error = err.code
@@ -145,9 +163,26 @@ class MonitoredAreasRuntime:
             except Exception:
                 await capture.async_stop()
                 self._status = LifecycleStatus.DEGRADED
+                self.capture_error = "start_failed"
                 _LOGGER.exception("Monitored Areas capture could not start")
                 return
             self.capture = capture
+            if self.api is not None:
+                self.api.notifier = capture.notifier
+                self.api.push_limit = limit
+
+    def _notifier(self, limit=None):
+        vault = self._hass.data.get("gewitterradar_settings_vault")
+        if not callable(getattr(vault, "async_profile_belongs_to", None)):
+            return None
+        from .capture import _now_us
+        from .notifications import Notifier
+        from .notify_targets import resolve_target
+        from .storage.repositories import Repositories
+
+        return Notifier(
+            self._hass, Repositories(self.database), vault=vault, user_active=self._user_active,
+            resolve_target=lambda user, key: resolve_target(self._hass, user, key), clock=_now_us, limit=limit)
 
     async def _async_shutdown(self, event) -> None:
         self._unsubscribe = None

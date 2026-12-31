@@ -1,0 +1,72 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MA-PUSH-B3",
+  "baseline": "23d115e173d17cafc1a103996ca75a2eeac84df3",
+  "purpose": "B3 (local): push messages behind their own switch, schema V11 notification log, test alarm.",
+  "files": {
+    "custom_components/gewitterradar/__init__.py": {
+      "before": "a789d712e125ac16233b7ca276845c9e9dd9efcd1e32467036efbeaa3432417c",
+      "after": "3c1989c0434df4f4d55b0e890c7b8a813792352918ade3f77376d9c1bd939581"
+    },
+    "custom_components/gewitterradar/build_info.py": {
+      "before": "2a72f0756c9ac331a43b0734356260cd215e2dfd7a66ebe3f7241e3d7bbf9ce7",
+      "after": "ec4a2fbf01e3ff1aab6a1635dfd31c493b369b063c95b408c002404850efaefb"
+    },
+    "custom_components/gewitterradar/monitored_areas/__init__.py": {
+      "before": "0a337455688c809b2595562e5083203dddb841d764ac59e8b52eab19d5e3d737",
+      "after": "e18e99463b4912a9831738c4407973edd36c8ec781dbee27cde01072ed6583a2"
+    },
+    "custom_components/gewitterradar/monitored_areas/api.py": {
+      "before": "2219c0d7318830e4335e5cc4e524f445f158401a42d6b40f6526ce90351ff8a9",
+      "after": "f2817bc61c69e3eb6377a7e0ae2ab6074872cbbae59a8ecd068d352369a6a1d8"
+    },
+    "custom_components/gewitterradar/monitored_areas/capture.py": {
+      "before": "e61daa68692aac86d52a2cf3ec9de55e4e1a6b0f6cdeefa12581007b3c4703f2",
+      "after": "3c7f6b3147e77ecc0427f8f9b8b2b22c5adc535aa2bbc14875eee20dbd1bb6a0"
+    },
+    "custom_components/gewitterradar/monitored_areas/config.py": {
+      "before": "bc477ab2a5aae0a3bdb51b4eb197b861f281f3e895fa5a66c9c6f5a58f538a8f",
+      "after": "252d494903ff227a37a08dbfdf7632304163c1efd6d576b888d74c1bab218b7b"
+    },
+    "custom_components/gewitterradar/monitored_areas/event_store.py": {
+      "before": "a1c662b525b79340b02eea054beee528cfbe7851f2207195c87aa63144eccf0d",
+      "after": "75c9c14cb3c23bd8ad0525abcceed171dc4fe6d27da7805a10c1d592d427ffa0"
+    },
+    "custom_components/gewitterradar/monitored_areas/notify_targets.py": {
+      "before": "3b73bd5f502614e77978e51f31bfb3741a88891a84bf2492a7d41a71609cd193",
+      "after": "e53a3f642f7185f7314f55a816c0735b4b9a35d493325295f107eff53b39e41d"
+    },
+    "custom_components/gewitterradar/monitored_areas/runtime.py": {
+      "before": "8f44939cdbb344c02e6573b09b0d4e46aaebfb8f562063e44cd1dc725c3670df",
+      "after": "7230fd9246c001c3b85ea97d899c9f67fad3eb0bb3553e9c69e341eb7b12e2cd"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/capture_schema.py": {
+      "before": "bcf7f32dfb64055c02d7ba054d7e4078423aeb1d03dfb55ce4907f47ce1e6c9d",
+      "after": "8a6b240c8797a26989c15b7e3297a7da405fc94f536644ce3c6c9ed36c519734"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/schema.py": {
+      "before": "a8fddb52455e92bf180b2dbaf959ae828b2e608d1819a642d88555e66c3e8e82",
+      "after": "6c3e6021d2548e430b7f8933a587acfea82c306922dab58a69d6812e30bde126"
+    },
+    "frontend/modules/monitored-areas/location-manager.js": {
+      "before": "89eca0ec6534693aeef5c580c7db7fc3473b9f715b26c0eba1f86eeb96b71136",
+      "after": "426f1c75619dbad799c1f074533a8fc1574198d5f296857bc4d1bdce39f6431a"
+    },
+    "frontend/modules/monitored-areas/location-port.js": {
+      "before": "5b2b5fcb18c6626963271c9fbc1fae5ee8c480c580e9e291d064742f8ef7cfbc",
+      "after": "43eaf5e06b0ba5e7b66ef88a8b15cc5c714b0a7c03ee0e58394dc95c1c111c91"
+    },
+    "frontend/modules/monitored-areas/notification-settings.js": {
+      "before": "4d788abcf7406d0289575c57f9484de3994115cf3a26c96578203dfc05cd6a7c",
+      "after": "f3922637375a4101f779cb1a6262eb38aa7d5d1602171646667b5456613a7d6e"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "f53bb7996cd6f3543080d1409c7ad63ea7b3e4fa6f2a2e318912b3ffdbe839a0",
+      "after": "3beb6b93b23e3e253e3108c5174d34f373dbbdf961790f5c8ed7176932e28ee8"
+    },
+    "scripts/build-frontend.mjs": {
+      "before": "03e56eee5cb4437430e002f1c66ea7a5323cd4b535f74880e86302f2e06ac876",
+      "after": "1f4d8f76e6e5c5c8a7f71f12660a6ff6dfd3713370714640d32b0ec67eb5df14"
+    }
+  }
+}

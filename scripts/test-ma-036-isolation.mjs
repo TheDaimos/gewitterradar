@@ -41,7 +41,10 @@ const approvedCapture=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-capt
 const approvedSessions=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-sessions-reviewed-changes.json',import.meta.url),'utf8'));
 // Operator-tasked Monitored Areas B2 (notification settings, nothing sent); exact hashes.
 const approvedNotify=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-notify-settings-reviewed-changes.json',import.meta.url),'utf8'));
+// Operator-tasked Monitored Areas B3 (push messages, off by default); exact hashes.
+const approvedPush=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-push-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const push=approvedPush.files[path];if(push){const prior=git('show',approvedPush.baseline+':'+path);assert.equal(hash(current),push.after,path+' GR-MA-PUSH reviewed change');assert.equal(hash(prior),push.before,path+' GR-MA-PUSH baseline');current=prior;}
  const notify=approvedNotify.files[path];if(notify){const prior=git('show',approvedNotify.baseline+':'+path);assert.equal(hash(current),notify.after,path+' GR-MA-NOTIFY reviewed change');assert.equal(hash(prior),notify.before,path+' GR-MA-NOTIFY baseline');current=prior;}
  const storm=approvedSessions.files[path];if(storm){const prior=git('show',approvedSessions.baseline+':'+path);assert.equal(hash(current),storm.after,path+' GR-MA-SESSIONS reviewed change');assert.equal(hash(prior),storm.before,path+' GR-MA-SESSIONS baseline');current=prior;}
  const capture=approvedCapture.files[path];if(capture){const prior=git('show',approvedCapture.baseline+':'+path);assert.equal(hash(current),capture.after,path+' GR-MA-CAPTURE reviewed change');assert.equal(hash(prior),capture.before,path+' GR-MA-CAPTURE baseline');current=prior;}

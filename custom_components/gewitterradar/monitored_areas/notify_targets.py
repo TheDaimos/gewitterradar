@@ -41,6 +41,17 @@ def list_targets(hass, user_id):
     return sorted(result, key=lambda item: (item["name"].casefold(), item["key"]))
 
 
+def resolve_target(hass, user_id, key):
+    """(service, platform) of one target that is usable by this user right now, else None."""
+    if not any(item["key"] == key for item in list_targets(hass, user_id)):
+        return None
+    from homeassistant.components.mobile_app.util import get_notify_service
+
+    entry = hass.config_entries.async_get_entry(key.removeprefix(PREFIX))
+    service = get_notify_service(hass, entry.data.get("webhook_id"))
+    return service, str(entry.data.get("os_name", "")).lower()
+
+
 def describe(stored_keys, available, preferences):
     """Merge stored selection with what is usable now; nothing is written."""
     usable = {item["key"]: item for item in available}

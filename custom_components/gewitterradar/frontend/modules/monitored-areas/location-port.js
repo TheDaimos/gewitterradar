@@ -212,6 +212,13 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       if(result?.preferences?.link_id!==linkId)throw new Error("MA_PREFERENCES_INVALID_RESPONSE");
       return result;
     },
+    async sendTestNotification(linkId,requestId){
+      if(mode!=="db_active")throw new Error("MA_PLACE_DB_NOT_ACTIVE");
+      if(!uuidV4(linkId)||!uuidV4(requestId))throw new TypeError("MA_INVALID_REQUEST");
+      const result=await request("notification_test",{link_id:linkId},{request_id:requestId});
+      if(typeof result?.status!=="string")throw new Error("MA_PREFERENCES_INVALID_RESPONSE");
+      return result;
+    },
     async shareLocation(locationId,targetUserId,targetProfileId,revision,requestId,{transfer=false}={}){
       safeLocation(mode,locationId);
       if(typeof targetUserId!=="string"||!targetUserId.trim()||targetUserId.length>128||

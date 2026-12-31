@@ -28,7 +28,7 @@ OPS = (
     "location_archive", "location_restore",
     "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
-    "notification_settings_get", "notification_settings_set",
+    "notification_settings_get", "notification_settings_set", "notification_test",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
@@ -142,7 +142,7 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
         return
     if op == "location_create":
         location_id = result.get("location", {}).get("location_id")
-    elif op in ("preferences_update", "notification_settings_set"):
+    elif op in ("preferences_update", "notification_settings_set", "notification_test"):
         link_id = payload.get("link_id")
         row = c.execute(
             "SELECT location_id FROM profile_links WHERE link_id=? AND ha_user_id=? AND vault_profile_id=?",
@@ -160,7 +160,9 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
 class Api:
     def __init__(self, database, vault, *, target_user_active=None, fetch_legacy_items=None,
                  remove_legacy_item=None, list_notify_targets=None, read_source_status=None):
-        # Both are read-only views of Home Assistant; nothing is ever sent.
+        # Read-only views of Home Assistant. Only the notifier (opt-in) sends.
+        self.notifier = None
+        self.push_limit = None  # configured sending limit, set by the runtime
         self._list_targets = list_notify_targets
         self._source_status = read_source_status
         self._repo = sql.Repositories(database)
@@ -609,10 +611,14 @@ class Api:
             pref,keys,location=await self._repo._db.async_execute(read_notifications,kind="read")
             from .notify_targets import describe
             available=self._list_targets(actor_user_id) if self._list_targets else []
+            usage=None
+            if self.notifier is not None:  # the send log exists only with sending on
+                usage=await self.notifier.usage(pref["link_id"],[t["key"] for t in available])
             return {"link_id":pref["link_id"],"preferences":pref,
                     "targets":describe(keys,available,pref),
+                    "usage":usage,"push_limit":self.push_limit or 30,
                     "source":self._source_status(location) if self._source_status else None,
-                    "sending_enabled":False}
+                    "sending_enabled":self.notifier is not None}
         if op=="links_remove_preview":
             location_id=_uuid(payload.get("location_id"))
             link_id=_uuid(payload.get("link_id"))
@@ -719,7 +725,7 @@ class Api:
             return await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
 
         location_id=(_uuid(payload.get("location_id"))
-                     if op not in ("preferences_update","notification_settings_set") else None)
+                     if op not in ("preferences_update","notification_settings_set","notification_test") else None)
         # Always scope access to the real user + independently verified profile.
         if op in {"location_update","monitoring_update","links_share","links_transfer","links_remove"}:
             await self._repo._db.async_execute(
@@ -787,7 +793,7 @@ class Api:
             return await self._write(actor_user_id,op,request,grant,is_admin=True)
 
         if op in {"links_share","links_transfer","preferences_update",
-                  "notification_settings_set"} and self._finalizer is not None:
+                  "notification_settings_set","notification_test"} and self._finalizer is not None:
             if await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")
 
@@ -804,6 +810,26 @@ class Api:
                     raise ApiError("not_found")
                 return {"preferences":sql._update(c,"profile_preferences",link_id,expected,patch)}
             return await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
+
+        if op=="notification_test":
+            link_id=_uuid(payload.get("link_id"))
+            if set(payload)!={"link_id"}:
+                raise ApiError("invalid_request")
+            if self.notifier is None:
+                raise ApiError("sending_disabled")
+            from . import notifications
+            from .capture import _now_us
+            def mutate(c):
+                row=sql._read(c,"profile_links",link_id)
+                if row is None or row["ha_user_id"]!=actor_user_id or row["vault_profile_id"]!=profile:
+                    raise ApiError("not_found")
+                created=notifications.add_test(c,link_id,request["request_id"],_now_us())
+                if created is None:
+                    raise ApiError("too_soon")
+                return {"delivery_ids":created}
+            stored=await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
+            await self.notifier.async_process()
+            return await self.notifier.result(stored["delivery_ids"])
 
         if op=="notification_settings_set":
             # Devices and settings are one change: validate everything, then one transaction.

@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.58",
-  "build": "V4.14.58-DEV-2026-12-31",
-  "runtimeRevision": "41458r1",
-  "moduleSetId": "E414-58A1",
-  "baselineFeatureHead": "c3b1604c4b0af632e5033c21f74ff307255ccebc",
+  "productVersion": "4.14.59",
+  "build": "V4.14.59-DEV-2026-12-31",
+  "runtimeRevision": "41459r1",
+  "moduleSetId": "E414-59A1",
+  "baselineFeatureHead": "23d115e173d17cafc1a103996ca75a2eeac84df3",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Monitored Areas B2 CI repair: mobile_app declared as optional after_dependency, CI installs component libraries; no functional change; no schema change; NOT FINAL; no production installation",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Monitored Areas B3 push sending and test alarm, two separate admin switches, both off by default; SQLite V11 only when sending is switched on; NOT FINAL; no production installation",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

@@ -6,6 +6,7 @@ from .errors import StorageIntegrityError
 SCHEMA_VERSION = 9
 # Applied on demand by capture_schema, after a backup.
 CAPTURE_SCHEMA_VERSION = 10
+PUSH_SCHEMA_VERSION = 11
 
 
 class UnsupportedSchema(sqlite3.DatabaseError):
@@ -292,8 +293,38 @@ DDL_V10_ADDITIONS = {
 }
 
 
+# V11 (MA-042): one row per message and device, after the notification_outbox
+# concept in MONITORED_AREAS_V414_MA002_ARCHITEKTUR.md. There is one attempt
+# per row, so the concept's attempt counter and next-attempt time are omitted.
+# Created only when push is switched on.
+DDL_V11_ADDITIONS = {
+    "notification_outbox": f"""CREATE TABLE notification_outbox (
+        delivery_id TEXT NOT NULL PRIMARY KEY CHECK ({_uuid('delivery_id')}),
+        link_id TEXT NOT NULL REFERENCES profile_links(link_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+        target_key TEXT NOT NULL CHECK (length(target_key)>0),
+        kind TEXT NOT NULL CHECK (kind IN ('first','strike','closure','source_lost','source_restored','test')),
+        dedupe_key TEXT NOT NULL CHECK (length(dedupe_key)>0),
+        window_id TEXT,
+        gap_id TEXT,
+        created_at INTEGER NOT NULL CHECK (created_at>=0),
+        expires_at INTEGER NOT NULL CHECK (expires_at>=created_at),
+        status TEXT NOT NULL DEFAULT 'pending'
+            CHECK (status IN ('pending','sending','accepted','failed','unknown','skipped')),
+        finished_at INTEGER,
+        detail_json TEXT NOT NULL DEFAULT '{{}}' CHECK (json_valid(detail_json)),
+        UNIQUE (link_id, target_key, dedupe_key)
+    ) STRICT""",
+    "idx_notification_outbox_status": """CREATE INDEX idx_notification_outbox_status ON notification_outbox(status, created_at)""",
+    "idx_notification_outbox_link": """CREATE INDEX idx_notification_outbox_link ON notification_outbox(link_id, created_at)""",
+}
+
+
 def _expected_v10():
     return {**_expected_v9(), **DDL_V10_ADDITIONS}
+
+
+def _expected_v11():
+    return {**_expected_v10(), **DDL_V11_ADDITIONS}
 
 
 def _objects(conn):
@@ -391,9 +422,11 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version=9")
             version = 9
-        if version not in (SCHEMA_VERSION, CAPTURE_SCHEMA_VERSION):
+        expected = {SCHEMA_VERSION: _expected_v9, CAPTURE_SCHEMA_VERSION: _expected_v10,
+                    PUSH_SCHEMA_VERSION: _expected_v11}
+        if version not in expected:
             raise UnsupportedSchema(f"unsupported schema version {version}")
-        if _objects(conn) != (_expected_v10() if version == CAPTURE_SCHEMA_VERSION else _expected_v9()):
+        if _objects(conn) != expected[version]():
             raise UnsupportedSchema("schema identity mismatch")
         if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise StorageIntegrityError("schema foreign key check failed")
