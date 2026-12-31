@@ -181,7 +181,7 @@ async def test_gate_pause_recording_and_migration(hass, db):
     strike(hass, A, when=WHEN + timedelta(seconds=1))
     await settle(hass, capture)
     assert capture.locations == {unconfirmed: "covered", pending: "migration_unconfirmed",
-                                 loose: "migration_unconfirmed", paused: "paused", silent: "recording_off"}
+                                 loose: "migration_unconfirmed", paused: "paused", silent: "covered"}
     assert len(await reports(db, unconfirmed)) == 1
     for location in (pending, loose, paused, silent, off):
         assert await reports(db, location) == []

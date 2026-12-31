@@ -23,7 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 
-from .event_store import EventStore, recordable
+from .event_store import EventStore, monitored
 from .geo import distance_m, source_filter_km
 from .sources import DOMAIN as SOURCE_DOMAIN, coverage_status, read_sources
 from .storage.errors import StorageError
@@ -32,6 +32,12 @@ _LOGGER = logging.getLogger(__name__)
 PREFIX = "geo_location.lightning_strike_"
 HEALTH_INTERVAL = timedelta(seconds=30)
 QUEUE_LIMIT = 2000
+# A check that is this late cannot vouch for the time in between.
+MAX_UNCHECKED_US = 4 * 30 * 1_000_000
+# Internal dispatcher signal of the Blitzortung integration; only listened to.
+SOURCE_DISCONNECTED = "blitzortung_mqtt_disconnected"
+# No heartbeat of the data feed exists, only the broker connection state.
+SOURCE_LIVENESS = "unverified"
 RETRY_DELAYS = (1, 2, 5, 10, 30)
 _KM_PER_MILE = 1.609344
 # A temporary source outage keeps the listener so a reconnect loses nothing.
@@ -79,6 +85,8 @@ class Capture:
         self._last_healthy: int | None = None
         self._lost_since: int | None = None
         self._lost_until: int | None = None
+        self._disconnected_at: int | None = None
+        self._flush_lock = asyncio.Lock()
         self.locations: dict[str, str] = {}
         self._write_failed = False
         self._check_failed = False
@@ -101,6 +109,12 @@ class Capture:
         return self._write_failed or self._check_failed
 
     @property
+    def diagnostics(self) -> dict:
+        """Coverage is configuration geometry and feed liveness cannot be proven."""
+        return {"source_liveness": SOURCE_LIVENESS, "locations": dict(self.locations),
+                "listening": self.listening, "counters": dict(self.counters)}
+
+    @property
     def pending(self) -> int:
         return len(self._queue)
 
@@ -108,12 +122,15 @@ class Capture:
         if self._worker is not None:
             return
         self._stopping = False
+        await self._store.ensure_capture_schema()  # before anything is written
         await self._store.open_restart_gaps()
         await self._store.watch_changes(
             lambda: self._hass.loop.call_soon_threadsafe(self._request_check))
         self._worker = self._hass.async_create_background_task(self._run(), "gewitterradar-ma-capture")
         self._unsubs.append(async_dispatcher_connect(
             self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._on_config_entry))
+        self._unsubs.append(async_dispatcher_connect(
+            self._hass, SOURCE_DISCONNECTED, self._on_source_disconnected))
         self._unsubs.append(async_track_time_interval(self._hass, self.async_check, HEALTH_INTERVAL))
         # Sources may still be loading during HA start; judge them afterwards.
         self._unsubs.append(async_at_started(self._hass, self.async_check))
@@ -144,7 +161,7 @@ class Capture:
             _LOGGER.error("Monitored Areas stopped with %d lightning reports not stored", len(self._queue))
             return
         try:
-            await self._flush_lost()
+            await self._flush_gaps()
             await self._store.heartbeat(_now_us(), clean=True)
         except Exception:
             _LOGGER.exception("Monitored Areas could not write the shutdown checkpoint")
@@ -174,6 +191,12 @@ class Capture:
     def _on_config_entry(self, _change, entry) -> None:
         if entry.domain == SOURCE_DOMAIN:
             self._request_check()
+
+    @callback
+    def _on_source_disconnected(self, *_args) -> None:
+        # Remembered so that even a short interruption becomes a stored gap.
+        self._disconnected_at = self._disconnected_at or _now_us()
+        self._request_check()
 
     @callback
     def _filter(self, data) -> bool:
@@ -239,12 +262,14 @@ class Capture:
             def provenance(location, strike=strike):
                 data = {"source_domain": "blitzortung", "attribution": "geographic_plausibility_only",
                         "candidate_entries": strike["candidates"], "distance_method": "wgs84_vincenty",
-                        "source_coordinate_decimals": 5}
+                        "source_coordinate_decimals": 5, "source_liveness": SOURCE_LIVENESS}
                 if location["record_radius_m"] == 0:
                     data["zero_radius"] = "semantics_open"
                 return json.dumps(data, separators=(",", ":"))
 
             try:
+                # Known holes must be stored before a session can be judged.
+                await self._flush_gaps()
                 inserted, replayed, duplicates = await self._store.store_strike(
                     {**strike, "provenance": provenance}, matcher)
             except StorageError as err:  # keep the event; never discard silently
@@ -270,13 +295,21 @@ class Capture:
                 attempt = 0
             self._queue.popleft()
 
-    async def _flush_lost(self) -> None:
-        if self._lost_since is None:
-            return
-        since, until = self._lost_since, self._lost_until
-        affected = [loc["location_id"] for loc in await self._store.locations() if recordable(loc)]
-        await self._store.add_closed_gap(affected, "events_lost", since, until)
-        self._lost_since = self._lost_until = None
+    async def _flush_gaps(self) -> None:
+        """Persist losses and source disconnects noticed outside the health check."""
+        async with self._flush_lock:
+            if self._lost_since is None and self._disconnected_at is None:
+                return
+            affected = [loc["location_id"] for loc in await self._store.locations() if monitored(loc)]
+            if self._lost_since is not None:
+                since, until = self._lost_since, self._lost_until
+                await self._store.add_closed_gap(affected, "events_lost", since, until)
+                if self._lost_since == since and self._lost_until == until:
+                    self._lost_since = self._lost_until = None
+            if self._disconnected_at is not None:
+                since = self._disconnected_at
+                await self._store.add_closed_gap(affected, "source_disconnected", since, _now_us())
+                self._disconnected_at = None
 
     async def async_check(self, _now=None) -> None:
         """Evaluate coverage, open/close gaps and advance the heartbeat."""
@@ -293,11 +326,11 @@ class Capture:
                         status = "migration_unconfirmed"
                     elif location["paused"]:
                         status = "paused"
-                    elif not location["record_enabled"]:
-                        status = "recording_off"
                     else:
-                        status = coverage_status(sources, location["lat"], location["lon"],
-                            max(location["record_radius_m"], location["alarm_radius_m"]))
+                        radius = location["alarm_radius_m"]
+                        if location["record_enabled"]:
+                            radius = max(radius, location["record_radius_m"])
+                        status = coverage_status(sources, location["lat"], location["lon"], radius)
                         gaps[loc] = None if status == "covered" else status
                     states[loc] = status
                 self.locations = states
@@ -306,7 +339,15 @@ class Capture:
                 now = _now_us()
                 # A newly found outage started at the latest after the last check.
                 await self._store.sync_gaps(gaps, since={"now": now, "start": self._last_healthy or now})
-                await self._flush_lost()
+                await self._flush_gaps()
+                if (not self._write_failed and self._last_healthy
+                        and now - self._last_healthy > MAX_UNCHECKED_US):
+                    await self._store.add_closed_gap(
+                        list(gaps), "observation_unverified", self._last_healthy, now)
+                # Never judge quiet while reports are still waiting to be stored.
+                if not self._queue and not self._write_failed:
+                    await self._store.close_quiet(
+                        [loc for loc, status in states.items() if status == "covered"], now)
                 if not self._write_failed:
                     await self._store.heartbeat(now, clean=False)
                     self._last_healthy = now

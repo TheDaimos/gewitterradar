@@ -16,6 +16,7 @@ class MonitoredAreasRuntime:
         self.database = None
         self.api = None
         self.capture = None
+        self.capture_error = None
         self._unsubscribe = None
 
     @property
@@ -106,11 +107,24 @@ class MonitoredAreasRuntime:
             if self._status is not LifecycleStatus.READY or self.capture is not None:
                 return
             from .capture import Capture
+            from .storage.backup import MigrationBlocked
             from .storage.repositories import Repositories
 
             capture = Capture(self._hass, Repositories(self.database))
             try:
                 await capture.async_start()
+            except MigrationBlocked as err:
+                # Data stays as it was; the whole optional module becomes unavailable.
+                self.capture_error = err.code
+                _LOGGER.error("Monitored Areas unavailable: schema change blocked (%s)", err.code)
+                try:
+                    await capture.async_stop()
+                    await self.database.async_stop()
+                finally:
+                    self.database = None
+                    self.api = None
+                    self._status = LifecycleStatus.ERROR
+                return
             except Exception:
                 await capture.async_stop()
                 self._status = LifecycleStatus.DEGRADED

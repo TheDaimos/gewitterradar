@@ -4,6 +4,8 @@ import sqlite3
 from .errors import StorageIntegrityError
 
 SCHEMA_VERSION = 9
+# Applied on demand by capture_schema, after a backup.
+CAPTURE_SCHEMA_VERSION = 10
 
 
 class UnsupportedSchema(sqlite3.DatabaseError):
@@ -271,6 +273,29 @@ def _expected_v9():
     return {**_expected_v8(), **DDL_V9_ADDITIONS}
 
 
+# V10 (MA-034): alarm window per profile link. Cascades with the link so the
+# existing unlink/delete paths stay unchanged. Code without V10 cannot open a
+# migrated database.
+DDL_V10_ADDITIONS = {
+    "alarm_windows": f"""CREATE TABLE alarm_windows (
+        window_id TEXT NOT NULL PRIMARY KEY CHECK ({_uuid('window_id')}),
+        link_id TEXT NOT NULL REFERENCES profile_links(link_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+        started_at INTEGER NOT NULL CHECK (started_at>=0),
+        last_event_at INTEGER NOT NULL CHECK (last_event_at>=started_at),
+        status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed','interrupted')),
+        closed_at INTEGER CHECK (closed_at IS NULL OR closed_at>=last_event_at),
+        gap_seen INTEGER NOT NULL DEFAULT 0 CHECK (gap_seen IN (0,1)),
+        revision INTEGER NOT NULL DEFAULT 1 CHECK (revision>=1),
+        CHECK ((status='closed' AND closed_at IS NOT NULL) OR (status<>'closed' AND closed_at IS NULL))
+    ) STRICT""",
+    "idx_alarm_windows_open": """CREATE UNIQUE INDEX idx_alarm_windows_open ON alarm_windows(link_id) WHERE status='open'""",
+}
+
+
+def _expected_v10():
+    return {**_expected_v9(), **DDL_V10_ADDITIONS}
+
+
 def _objects(conn):
     return dict(conn.execute("SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'"))
 
@@ -366,9 +391,9 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
                 conn.execute(statement)
             conn.execute("PRAGMA user_version=9")
             version = 9
-        if version != SCHEMA_VERSION:
+        if version not in (SCHEMA_VERSION, CAPTURE_SCHEMA_VERSION):
             raise UnsupportedSchema(f"unsupported schema version {version}")
-        if _objects(conn) != _expected_v9():
+        if _objects(conn) != (_expected_v10() if version == CAPTURE_SCHEMA_VERSION else _expected_v9()):
             raise UnsupportedSchema("schema identity mismatch")
         if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise StorageIntegrityError("schema foreign key check failed")

@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 import logging
+from collections import OrderedDict
 from uuid import uuid4
 
+from . import sessions
+from .storage.capture_schema import upgrade_capture_schema
 from .storage.repositories import Repositories, _insert
 
 SOURCE_KEY = "blitzortung"
@@ -21,7 +24,8 @@ _CONFIRMED = """EXISTS(SELECT 1 FROM migration_finalizations WHERE state='verifi
 
 
 # Tables whose changes can alter which locations are actively monitored.
-_WATCHED = ("locations", "profile_links", "archived_profile_links", "migration_finalizations")
+_WATCHED = ("locations", "profile_links", "profile_preferences", "archived_profile_links",
+            "migration_finalizations")
 _TRIGGERS = tuple((f"gr_ma_watch_{table}_{op.lower()}", table, op)
                   for table in _WATCHED for op in ("INSERT", "UPDATE", "DELETE"))
 
@@ -37,13 +41,43 @@ def _locations(c):
         "WHERE l.monitor_enabled=1 ORDER BY l.location_id"))
 
 
+# Confirmed, non-archived profiles of one location with their own quiet time.
+_LINKS = """SELECT p.link_id, COALESCE(pr.quiet_minutes,15) FROM profile_links p
+ LEFT JOIN profile_preferences pr ON pr.link_id=p.link_id
+ WHERE p.location_id=? AND NOT EXISTS(SELECT 1 FROM archived_profile_links a WHERE a.link_id=p.link_id)
+   AND EXISTS(SELECT 1 FROM migration_finalizations WHERE state='verified')
+   AND (EXISTS(SELECT 1 FROM migration_finalizations v WHERE v.state='verified'
+          AND v.actor_user_id=p.ha_user_id AND v.vault_profile_id=p.vault_profile_id)
+        OR NOT EXISTS(SELECT 1 FROM migration_finalizations u WHERE u.state<>'verified'
+          AND u.actor_user_id=p.ha_user_id AND u.vault_profile_id=p.vault_profile_id))
+ ORDER BY p.link_id"""
+
+
+def _links(c, location_id):
+    return [tuple(row) for row in c.execute(_LINKS, (location_id,))]
+
+
+def monitored(location) -> bool:
+    """Alarm state may be kept (the query already applies the master switch)."""
+    return bool(location["confirmed"] and not location["paused"])
+
+
 def recordable(location) -> bool:
-    return bool(location["confirmed"] and not location["paused"] and location["record_enabled"])
+    """Raw reports and history sessions may be kept."""
+    return bool(monitored(location) and location["record_enabled"])
 
 
 class EventStore:
     def __init__(self, repositories: Repositories):
         self._repo = repositories
+        # Replay keys of strikes that only moved alarm windows and were not stored.
+        self._alarm_only: OrderedDict = OrderedDict()
+
+    async def ensure_capture_schema(self):
+        """Back up and migrate to V10 when needed; raises MigrationBlocked."""
+        database = self._repo._db
+        return await database.async_execute(
+            lambda c: upgrade_capture_schema(c, database._path), kind="write")
 
     async def watch_changes(self, changed):
         """Report writes to watched tables through connection-local triggers.
@@ -82,16 +116,31 @@ class EventStore:
         """
         def op(c):
             inserted = replayed = duplicates = 0
+            unstored.clear()
             for location in _locations(c):
-                if not recordable(location):
+                if not monitored(location):
                     continue
                 distance = matcher(location)
-                if distance is None or distance > location["record_radius_m"]:
+                if distance is None:
                     continue
                 loc = location["location_id"]
+                in_record = bool(location["record_enabled"]) and distance <= location["record_radius_m"]
+                in_alarm = distance <= location["alarm_radius_m"]
+                if not (in_record or in_alarm):
+                    continue
                 if c.execute("SELECT 1 FROM lightning_reports WHERE location_id=? AND source_key=? "
                              "AND replay_key=?", (loc, SOURCE_KEY, strike["replay_key"])).fetchone():
                     replayed += 1
+                    continue
+                if not in_record:
+                    key = (loc, strike["replay_key"])
+                    if key in self._alarm_only:
+                        replayed += 1
+                        continue
+                    unstored.append(key)
+                if in_alarm:
+                    sessions.record_alarm(c, loc, _links(c, loc), strike["received_at"])
+                if not in_record:
                     continue
                 siblings = [] if strike["observed_at"] is None else [r[0] for r in c.execute(
                     "SELECT report_id FROM lightning_reports WHERE location_id=? AND observed_at=? "
@@ -108,6 +157,7 @@ class EventStore:
                     "alarm_radius_m": location["alarm_radius_m"],
                     "location_revision": location["revision"], "provenance_json": provenance})
                 inserted += 1
+                sessions.record_history(c, loc, report_id, strike["received_at"], distance)
                 for other in siblings:
                     a, b = sorted((report_id, other))
                     _insert(c, "possible_duplicates", {
@@ -116,6 +166,22 @@ class EventStore:
                         "evidence_json": "{}", "rule_version": 1})
                     duplicates += 1
             return inserted, replayed, duplicates
+        unstored: list = []
+        result = await self._repo._write(op)
+        for key in unstored:
+            self._alarm_only[key] = None
+        while len(self._alarm_only) > 4000:
+            self._alarm_only.popitem(last=False)
+        return result
+
+    async def close_quiet(self, observed, now):
+        """Close history sessions and alarm windows after fully observed quiet."""
+        def op(c):
+            rows = _locations(c)
+            return sessions.evaluate(
+                c, {r["location_id"] for r in rows if recordable(r)},
+                {r["location_id"] for r in rows if monitored(r)},
+                set(observed), lambda loc: _links(c, loc), now)
         return await self._repo._write(op)
 
     async def sync_gaps(self, states, *, since):
@@ -153,7 +219,7 @@ class EventStore:
             last, clean = row
             opened = 0
             for location in _locations(c):
-                if not recordable(location) or location["created_at"] > last:
+                if not monitored(location) or location["created_at"] > last:
                     continue
                 loc = location["location_id"]
                 if c.execute("SELECT 1 FROM source_gaps WHERE location_id=? AND source_key=? "

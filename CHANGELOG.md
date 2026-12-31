@@ -1,3 +1,10 @@
+## V4.14.56 DEV · 2026/12 · Monitored Areas: Gewittersitzungen mit Migrationsschutz (standardmäßig aus) · HA 0.25.242
+
+- **Neu (B1):** gemeinsame Historien-Sitzung je Ort (15 min) und eigenes Alarmfenster je Profil (15–60 min). Datenlücken werden nie als Ruhe gewertet. Noch keine Benachrichtigungen.
+- **Datenbank V10:** nur beim Einschalten der Erfassung, nach geprüfter Sicherung. Manueller Rückfallweg (`recovery_tool.py`); V4.14.55 öffnet V10 nicht.
+- Alarm ist auch ohne Blitzprotokollierung möglich. Die Quelle hat kein belegbares Lebenszeichen und gilt als „nicht verifiziert“.
+- Bericht: `docs/GR_V414_MONITORED_AREAS_B1_BERICHT_2026-12-31.md`. Lokal getestet, nicht auf HA DEV abgenommen. Nur DEV, kein FINAL.
+
 ## V4.14.55 DEV · 2026/12 · Monitored Areas: serverseitige Ereigniserfassung (standardmäßig aus) · HA 0.25.241
 
 - **Neu (A1–A3):** Blitzortung-Meldungen werden ohne offenes Dashboard je überwachtem Ort in SQLite gespeichert; Quellenausfall, fehlende Abdeckung, Neustart und Verluste bleiben als Datenlücken sichtbar.

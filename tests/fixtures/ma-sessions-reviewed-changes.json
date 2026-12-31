@@ -1,0 +1,16 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MA-SESSIONS-B1",
+  "baseline": "4708a2925706ea1f408bd5b2a9c0ff9e764a33f2",
+  "purpose": "Operator-approved B1 (31.12.2026): additive SQLite schema V10 for per-profile alarm windows, applied after a verified backup only when capture is on; blocked migration leaves the optional module unavailable.",
+  "files": {
+    "custom_components/gewitterradar/monitored_areas/runtime.py": {
+      "before": "5a802591a31e7fbe922bc7ec72f0c1758dbfb9c461f99ed701270edd31a9e6c6",
+      "after": "56165e0d9711829fb3f8211adc8e6cbcc791d5d99e77be76c78f1e5b9fee6758"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/schema.py": {
+      "before": "0cbff1b6288b9e6b6974adf10680249eb2cbe61d004ba6d50eb21942f204a73d",
+      "after": "a8fddb52455e92bf180b2dbaf959ae828b2e608d1819a642d88555e66c3e8e82"
+    }
+  }
+}

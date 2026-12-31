@@ -10,6 +10,12 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.56 DEV · 31.12.2026 · Monitored Areas B1: Sitzungen und Schema V10
+
+- **Stand:** implementiert und lokal getestet, Rückfall isoliert durchgespielt; nicht auf HA DEV geprüft, nicht abgenommen.
+- **Inhaltlich geändert (`monitored_areas/`):** `capture.py`, `event_store.py`, `runtime.py`, `storage/schema.py`; neu `sessions.py`, `storage/backup.py`, `storage/capture_schema.py`, `storage/recovery_tool.py`; Tests `test_ma_sessions.py`, `test_ma_migration.py`.
+- **Bericht:** [`GR_V414_MONITORED_AREAS_B1_BERICHT_2026-12-31.md`](GR_V414_MONITORED_AREAS_B1_BERICHT_2026-12-31.md).
+
 ## V4.14.55 DEV · 31.12.2026 · Monitored Areas A1–A3: Ereigniserfassung
 
 - **Stand:** implementiert und lokal getestet; nicht auf HA DEV geprüft, nicht abgenommen. Standard aus (zweites Opt-in).
