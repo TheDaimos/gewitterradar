@@ -103,3 +103,42 @@ Die vier Abfragen wurden lokal gegen ein leeres Schema V11 geprüft.
 
 ### GitHub Actions zum Dokumentationscommit 49ffa911
 Validate Gewitterradar integration: success. Validate shared Gewitterradar frontend: success. Hi-Res asset retention: success.
+
+## Nachtrag 2 – Zweites Debug-Fenster (31.12.2026)
+
+| Frage | Ergebnis | Beobachtung |
+|---|---|---|
+| Byteidentische Nachrichten am MQTT-Eingang | **PASS (nachgewiesen)** | 17 Nachrichten, 12 verschiedene Nutzlasten, 5 davon doppelt |
+| Eigene HA-Entität je Wiederholung | **PASS** | 17 neue Entitäten im selben Zeitraum bei 17 Nachrichten |
+| Wiederholung nach ca. 53 s | **INCONCLUSIVE** | im kurzen Fenster nicht erfasst |
+| Verschiedene Nutzlasten mit gleicher Zeit (µs) und Position | keine in der Stichprobe | |
+
+- Die Doppel kamen jeweils etwa 100 ms nacheinander, auf demselben Topic, nicht „retained“. Empfang 2,7 bis 6,8 s nach der Blitzzeit.
+- Die Logzeile entsteht einmal je empfangener MQTT-Nachricht, vor der internen Verteilung. Die Wiederholung entsteht also **vor** der Integration (Broker oder dessen Zulieferer). Wo genau, ist offen.
+- Logger: nur `custom_components.blitzortung.mqtt`, ca. 21:36:17–21:36:46; danach `warning`. Sichtbar in `error_log` und im Core-Journal.
+- Einschränkung: Eine erste Sichtprüfung nach ca. 20 s fand keine Zeile (es waren noch keine Nachrichten eingetroffen), deshalb wurde wie vorgegeben abgebrochen. Ausgewertet wurden die bis zum Zurücksetzen erfassten Zeilen. Kleine Stichprobe von wenigen Sekunden.
+- Identische Zeit und Position belegen dieselbe **Meldung**, nicht zwingend dieselbe physikalische Entladung.
+
+### Korrekturvorschlag (nicht umgesetzt)
+Schlüssel: Blitzzeit (µs) und Position (5 Nachkommastellen), wie bisher in `possible_duplicates`. In `event_store.store_strike`: Wiederholung speichern und markieren, aber Sitzungszähler nicht erhöhen, Sitzung und Alarmfenster nicht verlängern; für reine Alarm-Orte ein kurzlebiger Schlüsselspeicher. Kein Zeitfenster, keine Schemaänderung, keine rückwirkende Umrechnung. Tests: identisch doppelt, identisch verspätet, gleiche Zeit an anderer Position, Neustart zwischen beiden Zustellungen.
+
+## Nachtrag 3 – Doppelte Standorte: Analyse und Vorschlag (nur Konzept)
+
+### Entstehung im bestehenden Code
+- `migration_commit` mit `create` legt je Eintrag eine neue Zeile an (`uuid4`).
+- Wiederverwendung (`use_existing`/`replace`) ist nur für Orte möglich, die bereits mit **demselben Profil** verknüpft sind. Ein zweites Profil findet die Orte des ersten daher nicht.
+- Teilen und Profilkopie verknüpfen dagegen denselben Datensatz.
+- Wahrscheinliche Ursache (nicht belegt): dieselbe Quellliste wurde in zwei Profilen importiert.
+
+### Spätere Zusammenführung
+1. Nur paarweise und ausdrücklich bestätigt. Gleicher Name und gleiche Koordinaten ergeben nur einen **Vorschlag**.
+2. Ein Datensatz bleibt; die Verknüpfung des anderen wird darauf umgehängt. Die `link_id` bleibt, damit folgen Profileinstellungen, Geräteziele, Archivstatus und Alarmfenster.
+3. Ortseinstellungen (Name, Überwachen, Aufzeichnen, Pause, Modus, Radien) gelten gemeinsam: Unterschiede anzeigen, Betreiber wählt. Nichts stillschweigend vereinigen.
+4. Erste Ausbaustufe **sperrt** das Paar, wenn der aufzugebende Datensatz Tracker (`tracker_refs`), Quellbindungen oder Blitzhistorie hat. Historie nicht umschreiben (sonst doppelte Meldungen und überlappende Sitzungen).
+5. Der aufgegebene Datensatz wird nicht gelöscht: das Migrationsjournal verweist auf Standort-IDs.
+6. Vorab zu prüfen: Nachweis der MA-020-Finalisierung nach dem Umhängen (`finalization.py`), Trigger/Constraints, verwaiste Zeilen in Listen und Admin-Ansicht.
+
+### Sicherung und Rückweg
+- Vorher vollständige HA-Sicherung und konsistente SQLite-Sicherung mit Integritätsprüfung.
+- Vorschau ohne Schreibzugriff; Ausführung in einer Transaktion; Protokoll mit alter und neuer `location_id` je `link_id` und vorherigen Einstellungen.
+- Rückgängig über dieses Protokoll. Komplettes Zurückspielen der Datenbank nur bei gestopptem HA und ausdrücklicher Entscheidung, weil neuere Daten verloren gingen.
