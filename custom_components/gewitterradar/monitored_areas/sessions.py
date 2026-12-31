@@ -76,6 +76,13 @@ def record_history(c, location_id, report_id, received, distance):
                                    "report_id": report_id})
 
 
+def attach_repeat(c, location_id, report_id, original_report_id):
+    """Keep a repeated delivery next to its original without touching the session."""
+    c.execute("INSERT INTO session_reports (location_id,session_id,report_id) "
+              "SELECT location_id,session_id,? FROM session_reports "
+              "WHERE location_id=? AND report_id=?", (report_id, location_id, original_report_id))
+
+
 def record_alarm(c, location_id, links, received):
     """Open or extend the alarm window of every linked profile. links: (link_id, quiet)."""
     for link_id, quiet in links:

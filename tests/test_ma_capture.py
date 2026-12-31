@@ -154,10 +154,10 @@ async def test_replay_and_possible_duplicate(hass, db):
     strike(hass, A)                                     # other entity, same time and place
     await settle(hass, capture)
     assert len(await reports(db, home)) == 2
-    assert await sql(db, "SELECT reason FROM possible_duplicates") == [("identical_publication_time_and_position",)]
+    assert await sql(db, "SELECT reason FROM possible_duplicates") == [("same_normalized_event",)]
     strike(hass, A, when=WHEN + timedelta(microseconds=1))
     await settle(hass, capture)
-    assert capture.counters["possible_duplicates"] == 1
+    assert capture.counters["same_normalized_event"] == 1 and capture.counters["possible_duplicates"] == 0
     await capture.async_stop()
 
 

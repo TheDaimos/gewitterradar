@@ -18,6 +18,9 @@ _LOGGER = logging.getLogger(__name__)
 # Held back messages are stored as such and announced with the next message that goes out.
 STRIKE_LIMIT = 30                            # default per profile, location and minute
 STRIKE_WINDOW_US = 60 * 1_000_000
+# Identical normalised strike data within this time of the counted strike is not counted or
+# announced again. A chosen protection time, not a proof of source identity.
+REPEAT_WINDOW_US = 120 * 1_000_000
 TEST_INTERVAL_US = 30 * 1_000_000
 SOURCE_DEBOUNCE_US = 5 * 60 * 1_000_000      # confirmed outage before a status message
 STALE_US = 5 * 60 * 1_000_000                # older pending messages are no longer news
@@ -85,10 +88,12 @@ def plan_strike(c, location_id, received, key, distance, limit=None):
         if mode in ("storm", "both"):
             if _add(c, link_id, "first", f"first:{window_id}", received, window_id=window_id, detail=detail):
                 continue
-            if mode == "storm" or c.execute(
-                    "SELECT 1 FROM notification_outbox WHERE link_id=? AND kind='first' AND window_id=? "
-                    "AND json_extract(detail_json,'$.strike')=?", (link_id, window_id, key)).fetchone():
+            if mode == "storm":
                 continue
+        if c.execute("SELECT 1 FROM notification_outbox WHERE link_id=? AND created_at>=? "
+                     "AND json_extract(detail_json,'$.strike')=?",
+                     (link_id, received - REPEAT_WINDOW_US, key)).fetchone():
+            continue
         recent = c.execute(
             "SELECT count(DISTINCT dedupe_key) FROM notification_outbox WHERE link_id=? "
             "AND kind IN ('first','strike') AND created_at>? "
@@ -99,7 +104,7 @@ def plan_strike(c, location_id, received, key, distance, limit=None):
             "SELECT 1 FROM notification_outbox WHERE link_id=? AND created_at>? "
             "AND json_extract(detail_json,'$.reason')='overload'",
             (link_id, received - STRIKE_WINDOW_US)).fetchone() is None
-        if _add(c, link_id, "strike", f"strike:{key}", received, window_id=window_id,
+        if _add(c, link_id, "strike", f"strike:{key}@{received}", received, window_id=window_id,
                 detail=detail, skipped=overload, ttl=STRIKE_STALE_US) and first_in_episode:
             _LOGGER.warning("Monitored Areas sending limit of %s strike messages per minute reached; "
                             "further messages are not sent, the strikes are still recorded", limit)

@@ -527,7 +527,7 @@ class Api:
                 _actor_link(c,location_id,actor_user_id,profile)
                 rows=c.execute(
                     "SELECT report_id,source_key,observed_at,received_at,time_quality,"
-                    "distance_m,strike_lat,strike_lon "
+                    "distance_m,strike_lat,strike_lon,json_extract(provenance_json,'$.repeat_status') "
                     "FROM lightning_reports WHERE location_id=? "
                     "ORDER BY received_at DESC, report_id DESC LIMIT 50",(location_id,)
                 ).fetchall()
@@ -535,7 +535,7 @@ class Api:
                     "report_id":item[0],"source_key":item[1],
                     "observed_at":item[2],"received_at":item[3],
                     "time_quality":item[4],"distance_m":item[5],
-                    "strike_lat":item[6],"strike_lon":item[7]
+                    "strike_lat":item[6],"strike_lon":item[7],"repeat_status":item[8]
                 } for item in rows],"limit":50,"read_only":True}
             return await self._repo._db.async_execute(read_journal,kind="read")
         if op=="admin_places_list":

@@ -199,9 +199,9 @@ async def test_alarm_without_raw_recording(db):  # noqa: F811
     strike_data = {"replay_key": "one", "source_event_id": None, "observed_at": T0, "received_at": T0,
                    "time_quality": "observed", "strike_lat": A[0], "strike_lon": A[1],
                    "provenance": lambda location: "{}"}
-    assert await store.store_strike(strike_data, lambda location: 100.0) == (0, 0, 0)
+    assert await store.store_strike(strike_data, lambda location: 100.0) == (0, 0, 0, 0)
     assert await store.store_strike({**strike_data, "received_at": T0 + 5 * MIN},
-                                    lambda location: 100.0) == (0, 1, 0)      # replay does not extend
+                                    lambda location: 100.0) == (0, 1, 0, 0)   # replay does not extend
     for table in ("lightning_reports", "sessions", "session_reports"):
         assert await sql(db, f"SELECT count(*) FROM {table}") == [(0,)]
     assert await windows(db) == [("test-profile", "open", 0, 0, 0)]

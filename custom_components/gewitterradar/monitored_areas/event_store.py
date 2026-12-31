@@ -1,15 +1,22 @@
 """MA-029/032: transactional capture writes on the existing repositories."""
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from collections import OrderedDict
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from . import notifications, sessions
 from .storage.capture_schema import upgrade_capture_schema
 from .storage.repositories import Repositories, _insert
 
 SOURCE_KEY = "blitzortung"
+SAME_EVENT = "same_normalized_event"
+# The short lived repeat state uses the existing idempotency receipts: one hash and
+# time per counted strike and location, no strike data. It survives a restart also
+# for locations without raw recording.
+_GUARD_ACTOR = "gewitterradar:repeat-guard"      # never a Home Assistant user id
 _LOGGER = logging.getLogger(__name__)
 
 # Mirrors the finalization mode(): a location counts only if one of its active
@@ -67,6 +74,32 @@ def recordable(location) -> bool:
     return bool(monitored(location) and location["record_enabled"])
 
 
+def _guard_id(content):
+    digest = hashlib.sha256(content.encode()).hexdigest()
+    return str(UUID(hex=digest[:32], version=4)), digest
+
+
+def _purge_guards(c, now):
+    c.execute("DELETE FROM request_receipts WHERE actor_user_id=? AND created_at<?",
+              (_GUARD_ACTOR, now - notifications.REPEAT_WINDOW_US))
+
+
+def _counted_at(c, content, now):
+    """Time the same normalised strike was last counted, if still protected."""
+    row = c.execute("SELECT created_at FROM request_receipts WHERE actor_user_id=? AND request_id=?",
+                    (_GUARD_ACTOR, _guard_id(content)[0])).fetchone()
+    if row is None or abs(now - row[0]) > notifications.REPEAT_WINDOW_US:
+        return None
+    return row[0]
+
+
+def _remember(c, content, now):
+    request_id, digest = _guard_id(content)
+    c.execute("INSERT INTO request_receipts (actor_user_id,request_id,operation,payload_hash,result_json,created_at) "
+              "VALUES (?,?,'repeat_guard',?,'{}',?) ON CONFLICT(actor_user_id,request_id) "
+              "DO UPDATE SET created_at=excluded.created_at", (_GUARD_ACTOR, request_id, digest, now))
+
+
 class EventStore:
     def __init__(self, repositories: Repositories):
         self._repo = repositories
@@ -113,12 +146,25 @@ class EventStore:
         """Store one source strike for every matching location in one transaction.
 
         replay_key identifies the delivering entity instance only, so the same
-        entity processed twice adds nothing. Another entity with identical
-        publication time and position is kept and marked as possible duplicate.
+        entity processed twice adds nothing.
+
+        same_normalized_event: another entity with identical publication time and
+        position within REPEAT_WINDOW_US of the counted strike. This compares
+        normalised entity data, not the source payload, and there is no source
+        event id, so it is no proof of an identical message or physical strike.
+        Such a delivery is kept as a raw report and marked, but it is not counted,
+        does not open or extend a session or alarm window and sends no message.
+        Identical data after the window is counted and only marked as a possible
+        duplicate. Without a publication time nothing is compared.
+
+        Returns (inserted, replayed, possible_duplicates, same_normalized_event);
+        the last two count matching locations.
         """
         def op(c):
-            inserted = replayed = duplicates = 0
+            inserted = replayed = possible = repeated = 0
             unstored.clear()
+            received = strike["received_at"]
+            guards_purged = False
             for location in _locations(c):
                 if not monitored(location):
                     continue
@@ -134,25 +180,45 @@ class EventStore:
                              "AND replay_key=?", (loc, SOURCE_KEY, strike["replay_key"])).fetchone():
                     replayed += 1
                     continue
+                key = (loc, strike["replay_key"])
                 if not in_record:
-                    key = (loc, strike["replay_key"])
                     if key in self._alarm_only:
                         replayed += 1
                         continue
                     unstored.append(key)
-                if in_alarm:
-                    sessions.record_alarm(c, loc, _links(c, loc), strike["received_at"])
+                anchor = None
+                if strike["observed_at"] is not None:
+                    if not guards_purged:
+                        _purge_guards(c, received)
+                        guards_purged = True
+                    content = f"{loc}|{strike['observed_at']}|{strike['strike_lat']:.5f}|{strike['strike_lon']:.5f}"
+                    anchor = _counted_at(c, content, received)
+                    if anchor is None:
+                        _remember(c, content, received)
+                repeat = anchor is not None
+                if repeat:
+                    repeated += 1
+                if in_alarm and not repeat:
+                    sessions.record_alarm(c, loc, _links(c, loc), received)
                     if self.notify:
-                        notifications.plan_strike(c, loc, strike["received_at"], notifications.strike_key(strike), distance,
+                        notifications.plan_strike(c, loc, received, notifications.strike_key(strike), distance,
                                                   self.strike_limit)
                 if not in_record:
                     continue
-                siblings = [] if strike["observed_at"] is None else [r[0] for r in c.execute(
-                    "SELECT report_id FROM lightning_reports WHERE location_id=? AND observed_at=? "
-                    "AND strike_lat=? AND strike_lon=?",
-                    (loc, strike["observed_at"], strike["strike_lat"], strike["strike_lon"]))]
+                earlier = None
+                if strike["observed_at"] is not None:
+                    # A repeat points at the counted report, anything else at the latest one.
+                    earlier = c.execute(
+                        "SELECT report_id FROM lightning_reports WHERE location_id=? AND observed_at=? "
+                        "AND strike_lat=? AND strike_lon=? AND source_key=? AND received_at>=? "
+                        f"ORDER BY received_at {'ASC' if repeat else 'DESC'}, report_id LIMIT 1",
+                        (loc, strike["observed_at"], strike["strike_lat"], strike["strike_lon"], SOURCE_KEY,
+                         anchor if repeat else 0)).fetchone()
                 report_id = str(uuid4())
                 provenance = strike["provenance"](location)
+                if repeat:
+                    provenance = json.dumps({**json.loads(provenance), "repeat_status": SAME_EVENT},
+                                            separators=(",", ":"))
                 _insert(c, "lightning_reports", {
                     "report_id": report_id, "location_id": loc, "source_key": SOURCE_KEY,
                     **{k: strike[k] for k in ("source_event_id", "replay_key", "observed_at",
@@ -162,15 +228,24 @@ class EventStore:
                     "alarm_radius_m": location["alarm_radius_m"],
                     "location_revision": location["revision"], "provenance_json": provenance})
                 inserted += 1
-                sessions.record_history(c, loc, report_id, strike["received_at"], distance)
-                for other in siblings:
-                    a, b = sorted((report_id, other))
-                    _insert(c, "possible_duplicates", {
-                        "location_id": loc, "report_a": a, "report_b": b,
-                        "reason": "identical_publication_time_and_position",
-                        "evidence_json": "{}", "rule_version": 1})
-                    duplicates += 1
-            return inserted, replayed, duplicates
+                if not repeat:
+                    sessions.record_history(c, loc, report_id, received, distance)
+                if earlier is None:      # e.g. recording was off when the strike was counted
+                    continue
+                if repeat:
+                    sessions.attach_repeat(c, loc, report_id, earlier[0])
+                else:
+                    possible += 1
+                a, b = sorted((report_id, earlier[0]))
+                evidence = {"payload_compared": False, "repeat_window_s": notifications.REPEAT_WINDOW_US // 1_000_000}
+                if repeat:
+                    evidence.update(counted=earlier[0], not_counted=report_id)
+                _insert(c, "possible_duplicates", {
+                    "location_id": loc, "report_a": a, "report_b": b,
+                    "reason": SAME_EVENT if repeat else "identical_publication_time_and_position",
+                    "evidence_json": json.dumps(evidence, separators=(",", ":")),
+                    "rule_version": 2})
+            return inserted, replayed, possible, repeated
         unstored: list = []
         result = await self._repo._write(op)
         for key in unstored:

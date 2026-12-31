@@ -101,7 +101,8 @@ class Capture:
         self._write_failed = False
         self._check_failed = False
         self.counters = dict.fromkeys(
-            ("received", "stored", "replayed", "possible_duplicates", "invalid", "lost_overflow", "rejected"), 0)
+            ("received", "stored", "replayed", "possible_duplicates", "same_normalized_event", "invalid",
+             "lost_overflow", "rejected"), 0)
 
     @property
     def listening(self) -> bool:
@@ -288,7 +289,7 @@ class Capture:
             try:
                 # Known holes must be stored before a session can be judged.
                 await self._flush_gaps()
-                inserted, replayed, duplicates = await self._store.store_strike(
+                inserted, replayed, duplicates, repeated = await self._store.store_strike(
                     {**strike, "provenance": provenance}, matcher)
             except StorageError as err:  # keep the event; never discard silently
                 if not self._write_failed:
@@ -307,6 +308,7 @@ class Capture:
                 self.counters["stored"] += inserted
                 self.counters["replayed"] += replayed
                 self.counters["possible_duplicates"] += duplicates
+                self.counters["same_normalized_event"] += repeated
                 if self.notifier is not None:
                     self.notifier.wake()
                 if self._write_failed:

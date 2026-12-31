@@ -1,3 +1,11 @@
+## V4.14.60 DEV · 2026/12 · Monitored Areas: Wiederholschutz für Blitzmeldungen · HA 0.25.246
+
+- Meldungen mit identischen normalisierten Daten (Blitzzeit und Position) innerhalb von 120 s nach der gezählten Meldung zählen nicht erneut: keine Sitzungs- oder Alarmfensteränderung, kein Push. Status `same_normalized_event`; kein Nachweis identischer Rohnachricht oder desselben physikalischen Blitzes.
+- Rohmeldungen bleiben erhalten. Nach Ablauf der 120 s wird wieder gezählt und nur als mögliches Duplikat markiert.
+- Der Wiederholzustand übersteht einen Neustart, auch ohne Rohprotokollierung (Hash und Zeit in einer vorhandenen Tabelle). Keine Schemaänderung, keine Änderung an Bestandsdaten.
+- Journal-API liefert `repeat_status`; die Anzeige im Dialog fehlt noch.
+- Bericht: `docs/GR_V414_MONITORED_AREAS_WIEDERHOLSCHUTZ_2026-12-31.md`. Lokal getestet, nicht auf HA DEV geprüft. Nur DEV, kein FINAL.
+
 ## V4.14.59 DEV · 2026/12 · Monitored Areas: Push-Versand und Probealarm (standardmäßig aus) · HA 0.25.245
 
 - **Neu (B3):** Blitz-, Abschluss- und Ausfallmeldungen an eigene Geräte der Home-Assistant-App, Probealarm nur auf Knopfdruck. Keine Meldung ist eine Entwarnung.

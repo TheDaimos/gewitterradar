@@ -148,3 +148,12 @@ GewitterRadar ist Verbraucher. Wichtig zum Verständnis:
 ## 31.12.2026 – Realtest V4.14.59 auf HA DEV (nur Dokumentation)
 Ergebnisse, Doppelmeldungsanalyse und Korrekturvorschlag: `docs/GR_V414_MONITORED_AREAS_REALTEST_VM109_2026-12-31.md`. Kein Code geändert, nicht vom Betreiber abgenommen.
 Hinweis zum VM109-Abnahmeplan: Schritt 2 (bisherige SQLite-Migration) und die zweite Blitzortung-Instanz in Schritt 3 sind durch die Freigabe zur Realabnahme eingeschränkt.
+
+## V4.14.60 DEV: Wiederholschutz für Blitzmeldungen (31.12.2026)
+
+Stand: **implementiert und lokal getestet**. Nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen.
+
+- Details, Begründung und Grenzen: `GR_V414_MONITORED_AREAS_WIEDERHOLSCHUTZ_2026-12-31.md`.
+- Code: `monitored_areas/event_store.py`, `notifications.py`, `sessions.py`, `capture.py`, `api.py`. Tests: `tests/test_ma_repeats.py`.
+- `session_reports` kann mehr Zeilen haben als `event_count`.
+- Offen: Anzeige von `repeat_status` im Journal-Dialog, Realtest auf VM109.
