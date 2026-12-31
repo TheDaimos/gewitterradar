@@ -17,6 +17,7 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 - **Kernbefund:** Schema und Schreibfunktionen sind da, haben aber keinen produktiven Aufrufer; kein Ereignis-Listener, kein Benachrichtigungsaufruf.
 - **Entscheidungen:** Abschnitt 4 trennt Entschiedenes (Konzept, Freigabe 31.12.2026) von offenen Details mit Vorschlägen. Die Vorschläge sind nicht abgenommen.
 - **Stand:** nur Dokumentation. Kein Code geändert, nicht auf HA DEV geprüft, keine Installation, kein FINAL. CHANGELOG und Versionsanker unverändert.
+- **CI auf `29e608a20af13c7e62eea7995bc02cd8fa634845`:** 3 von 3 ausgelösten Läufen erfolgreich: [Validate Gewitterradar integration](https://github.com/TheDaimos/gewitterradar/actions/runs/52968728619), [Validate shared Gewitterradar frontend](https://github.com/TheDaimos/gewitterradar/actions/runs/52968728538), [Hi-Res asset retention](https://github.com/TheDaimos/gewitterradar/actions/runs/52968728572). Die MA-Workflows haben Pfadfilter und liefen nicht; die CI belegt keine Monitored-Areas-Funktion.
 
 ## V4.14.54 DEV · 30.12.2026 · Radar mit Premium Map Engine: kein Doppelladen mehr
 
