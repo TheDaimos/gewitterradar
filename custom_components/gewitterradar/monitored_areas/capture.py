@@ -1,0 +1,317 @@
+"""MA-028/029/032: server-side lightning capture, independent of any dashboard.
+
+Listens for newly added Blitzortung geo_location entities. Entities present
+before the listener starts are never treated as events.
+
+The listener exists only while at least one active location has a suitable
+source. Locations, profile links, cutover state, Blitzortung config entries and
+a 30 s check re-evaluate that without a Home Assistant restart.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from math import isfinite
+
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.start import async_at_started
+
+from .event_store import EventStore, recordable
+from .geo import distance_m, source_filter_km
+from .sources import DOMAIN as SOURCE_DOMAIN, coverage_status, read_sources
+from .storage.errors import StorageError
+
+_LOGGER = logging.getLogger(__name__)
+PREFIX = "geo_location.lightning_strike_"
+HEALTH_INTERVAL = timedelta(seconds=30)
+QUEUE_LIMIT = 2000
+RETRY_DELAYS = (1, 2, 5, 10, 30)
+_KM_PER_MILE = 1.609344
+# A temporary source outage keeps the listener so a reconnect loses nothing.
+_LISTEN_STATUSES = frozenset({"covered", "source_unavailable"})
+
+
+def _now_us() -> int:
+    return int(datetime.now(timezone.utc).timestamp() * 1_000_000)
+
+
+def _number(value, low, high):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if isfinite(value) and low <= value <= high else None
+
+
+def _published_us(value):
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value)
+        except ValueError:
+            return None
+    if not isinstance(value, datetime) or value.tzinfo is None:
+        return None
+    result = round(value.timestamp() * 1_000_000)
+    return result if result >= 0 else None
+
+
+class Capture:
+    def __init__(self, hass, repositories, *, queue_limit: int = QUEUE_LIMIT):
+        self._hass = hass
+        self._store = EventStore(repositories)
+        self._limit = queue_limit
+        self._queue: deque = deque()
+        self._wake = asyncio.Event()
+        self._idle = asyncio.Event()
+        self._idle.set()
+        self._health_lock = asyncio.Lock()
+        self._unsubs: list = []
+        self._listener = None
+        self._stopping = False
+        self._check_requested = False
+        self._worker: asyncio.Task | None = None
+        self._last_healthy: int | None = None
+        self._lost_since: int | None = None
+        self._lost_until: int | None = None
+        self.locations: dict[str, str] = {}
+        self._write_failed = False
+        self._check_failed = False
+        self.counters = dict.fromkeys(
+            ("received", "stored", "replayed", "possible_duplicates", "invalid", "lost_overflow", "rejected"), 0)
+
+    @property
+    def listening(self) -> bool:
+        return self._listener is not None
+
+    @property
+    def monitored(self) -> list[str]:
+        """Locations that may be presented as actively monitored."""
+        if not self.listening:
+            return []
+        return sorted(loc for loc, status in self.locations.items() if status == "covered")
+
+    @property
+    def storage_failing(self) -> bool:
+        return self._write_failed or self._check_failed
+
+    @property
+    def pending(self) -> int:
+        return len(self._queue)
+
+    async def async_start(self) -> None:
+        if self._worker is not None:
+            return
+        self._stopping = False
+        await self._store.open_restart_gaps()
+        await self._store.watch_changes(
+            lambda: self._hass.loop.call_soon_threadsafe(self._request_check))
+        self._worker = self._hass.async_create_background_task(self._run(), "gewitterradar-ma-capture")
+        self._unsubs.append(async_dispatcher_connect(
+            self._hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._on_config_entry))
+        self._unsubs.append(async_track_time_interval(self._hass, self.async_check, HEALTH_INTERVAL))
+        # Sources may still be loading during HA start; judge them afterwards.
+        self._unsubs.append(async_at_started(self._hass, self.async_check))
+
+    async def async_stop(self) -> None:
+        if self._worker is None:
+            return
+        self._stopping = True
+        self._set_listening(False)
+        for unsub in self._unsubs:
+            unsub()
+        self._unsubs.clear()
+        try:
+            await self._store.unwatch_changes()
+        except StorageError:
+            pass  # temporary triggers vanish with the connection
+        if not self._write_failed:
+            try:
+                await asyncio.wait_for(self._idle.wait(), 5)
+            except TimeoutError:
+                pass
+        async with self._health_lock:  # let a running check finish first
+            worker, self._worker = self._worker, None
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+        if self._queue or self._write_failed:
+            # Do not advance the heartbeat: the next start records the gap.
+            _LOGGER.error("Monitored Areas stopped with %d lightning reports not stored", len(self._queue))
+            return
+        try:
+            await self._flush_lost()
+            await self._store.heartbeat(_now_us(), clean=True)
+        except Exception:
+            _LOGGER.exception("Monitored Areas could not write the shutdown checkpoint")
+
+    async def async_drain(self) -> None:
+        """Wait until every queued event is handled (used by tests)."""
+        await self._idle.wait()
+
+    @callback
+    def _set_listening(self, wanted: bool) -> None:
+        if wanted and self._listener is None:
+            self._listener = self._hass.bus.async_listen(
+                EVENT_STATE_CHANGED, self._on_state, event_filter=self._filter)
+        elif not wanted and self._listener is not None:
+            self._listener()
+            self._listener = None
+
+    @callback
+    def _request_check(self) -> None:
+        """Coalesce change notifications into one pending check."""
+        if self._check_requested or self._stopping or self._worker is None:
+            return
+        self._check_requested = True
+        self._hass.async_create_task(self.async_check(), "gewitterradar-ma-check")
+
+    @callback
+    def _on_config_entry(self, _change, entry) -> None:
+        if entry.domain == SOURCE_DOMAIN:
+            self._request_check()
+
+    @callback
+    def _filter(self, data) -> bool:
+        return data["entity_id"].startswith(PREFIX) and data.get("old_state") is None
+
+    @callback
+    def _on_state(self, event) -> None:
+        state = event.data.get("new_state")
+        if state is None or state.attributes.get("source") != "blitzortung":
+            return
+        attrs = state.attributes
+        lat = _number(attrs.get("latitude"), -90, 90)
+        lon = _number(attrs.get("longitude"), -180, 180)
+        if lat is None or lon is None:
+            self.counters["invalid"] += 1
+            return
+        self.counters["received"] += 1
+        received = round(event.time_fired_timestamp * 1_000_000)
+        if len(self._queue) >= self._limit:
+            self.counters["lost_overflow"] += 1
+            self._lost_since = self._lost_since or received
+            self._lost_until = received
+            return
+        published = _published_us(attrs.get("publication_date"))
+        external = attrs.get("external_id")
+        self._queue.append({
+            "replay_key": event.data["entity_id"],
+            "source_event_id": external if isinstance(external, str) else None,
+            "observed_at": published, "received_at": received,
+            "time_quality": "observed" if published is not None else "received_only",
+            "strike_lat": lat, "strike_lon": lon,
+            "candidates": self._candidates(state, lat, lon),
+        })
+        self._idle.clear()
+        self._wake.set()
+
+    def _candidates(self, state, lat, lon) -> list[str]:
+        """Sources whose geometry matches the entity's distance value: plausibility only."""
+        try:
+            shown = float(state.state)
+        except (TypeError, ValueError):
+            return []
+        miles = state.attributes.get("unit_of_measurement") == "mi"
+        km = shown * _KM_PER_MILE if miles else shown
+        limit = 0.2 if miles else 0.05
+        return sorted(s.entry_id for s in read_sources(self._hass)
+                      if s.loaded and s.geometry_known
+                      and abs(source_filter_km(s.lat, s.lon, lat, lon) - km) <= limit)
+
+    async def _run(self) -> None:
+        attempt = 0
+        while True:
+            if not self._queue:
+                self._idle.set()
+                self._wake.clear()
+                await self._wake.wait()
+                continue
+            strike = self._queue[0]
+
+            def matcher(location, strike=strike):
+                return distance_m(location["lat"], location["lon"], strike["strike_lat"], strike["strike_lon"])
+
+            def provenance(location, strike=strike):
+                data = {"source_domain": "blitzortung", "attribution": "geographic_plausibility_only",
+                        "candidate_entries": strike["candidates"], "distance_method": "wgs84_vincenty",
+                        "source_coordinate_decimals": 5}
+                if location["record_radius_m"] == 0:
+                    data["zero_radius"] = "semantics_open"
+                return json.dumps(data, separators=(",", ":"))
+
+            try:
+                inserted, replayed, duplicates = await self._store.store_strike(
+                    {**strike, "provenance": provenance}, matcher)
+            except StorageError as err:  # keep the event; never discard silently
+                if not self._write_failed:
+                    _LOGGER.error("Monitored Areas storage failed (%s); retrying", err.code)
+                self._write_failed = True
+                await asyncio.sleep(RETRY_DELAYS[min(attempt, len(RETRY_DELAYS) - 1)])
+                attempt += 1
+                continue
+            except Exception:
+                # Retrying cannot help and would block every later report.
+                self.counters["rejected"] += 1
+                self._lost_since = self._lost_since or strike["received_at"]
+                self._lost_until = strike["received_at"]
+                _LOGGER.exception("Monitored Areas could not store a lightning report")
+            else:
+                self.counters["stored"] += inserted
+                self.counters["replayed"] += replayed
+                self.counters["possible_duplicates"] += duplicates
+                if self._write_failed:
+                    _LOGGER.info("Monitored Areas storage recovered")
+                self._write_failed = False
+                attempt = 0
+            self._queue.popleft()
+
+    async def _flush_lost(self) -> None:
+        if self._lost_since is None:
+            return
+        since, until = self._lost_since, self._lost_until
+        affected = [loc["location_id"] for loc in await self._store.locations() if recordable(loc)]
+        await self._store.add_closed_gap(affected, "events_lost", since, until)
+        self._lost_since = self._lost_until = None
+
+    async def async_check(self, _now=None) -> None:
+        """Evaluate coverage, open/close gaps and advance the heartbeat."""
+        async with self._health_lock:
+            self._check_requested = False
+            if self._worker is None or self._stopping:
+                return
+            try:
+                sources = read_sources(self._hass)
+                states, gaps = {}, {}
+                for location in await self._store.locations():
+                    loc = location["location_id"]
+                    if not location["confirmed"]:
+                        status = "migration_unconfirmed"
+                    elif location["paused"]:
+                        status = "paused"
+                    elif not location["record_enabled"]:
+                        status = "recording_off"
+                    else:
+                        status = coverage_status(sources, location["lat"], location["lon"],
+                            max(location["record_radius_m"], location["alarm_radius_m"]))
+                        gaps[loc] = None if status == "covered" else status
+                    states[loc] = status
+                self.locations = states
+                if not self._stopping:
+                    self._set_listening(not _LISTEN_STATUSES.isdisjoint(states.values()))
+                now = _now_us()
+                # A newly found outage started at the latest after the last check.
+                await self._store.sync_gaps(gaps, since={"now": now, "start": self._last_healthy or now})
+                await self._flush_lost()
+                if not self._write_failed:
+                    await self._store.heartbeat(now, clean=False)
+                    self._last_healthy = now
+                self._check_failed = False
+            except Exception as err:
+                self._check_failed = True
+                self.locations = dict.fromkeys(self.locations, "status_unknown")
+                _LOGGER.error("Monitored Areas health check failed (%s)", type(err).__name__)

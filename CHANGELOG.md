@@ -1,3 +1,10 @@
+## V4.14.55 DEV · 2026/12 · Monitored Areas: serverseitige Ereigniserfassung (standardmäßig aus) · HA 0.25.241
+
+- **Neu (A1–A3):** Blitzortung-Meldungen werden ohne offenes Dashboard je überwachtem Ort in SQLite gespeichert; Quellenausfall, fehlende Abdeckung, Neustart und Verluste bleiben als Datenlücken sichtbar.
+- Standardmäßig aus (zweites Opt-in, noch ohne Schalter). Produktiv erst nach bestätigter SQLite-Migration. Listener nur bei aktivem, abgedecktem Ort.
+- Noch keine Sitzungen, Benachrichtigungen oder Oberfläche. Blitzortung wird nur gelesen. Keine Änderung am Verhalten von Karte, Wetter, Mond oder Standortfunktionen.
+- Bericht: `docs/GR_V414_MONITORED_AREAS_A1_A3_BERICHT_2026-12-31.md`. Lokal getestet, nicht auf HA DEV abgenommen. Rückfall V4.14.54 `58e06502`. Nur DEV, kein FINAL.
+
 ## V4.14.54 DEV · 2026/12 · Radar mit Premium Map Engine lädt zuverlässig und nur einmal · HA 0.25.240
 
 - **Fehlerbehebung Niederschlagsradar mit Premium Map Engine** (Befund Christian, 30.12.2026, 18:37 Bilder vom Telefon): Ab Zoom 7 blieb die Karte schraffiert, bei Zoom 6–8 füllte nur das NASA-Satellitenbild die Lücken, das DWD-Radar verschwand wieder. Mit der bisherigen Leaflet-Karte trat das nicht auf. WeatherRouter lieferte dabei DWD und OPERA in rund 90 ms.

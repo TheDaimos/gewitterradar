@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING
 
-from .config import is_enabled
+from .config import is_capture_enabled, is_enabled
 from .runtime import MonitoredAreasRuntime
 
 if TYPE_CHECKING:
@@ -25,6 +25,8 @@ async def async_setup_monitored_areas(
             return None
         runtime = MonitoredAreasRuntime(hass)
         await runtime.async_start()
+        if is_capture_enabled(entry.options):
+            await runtime.async_start_capture()
     except Exception:
         _LOGGER.exception("Monitored Areas startup failed; Gewitterradar continues")
         await async_unload_monitored_areas(runtime)

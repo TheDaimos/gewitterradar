@@ -1,7 +1,11 @@
 """MA-006 entry-owned optional database lifecycle."""
 import asyncio
+import logging
+
 from .contracts import LifecycleStatus
 from .storage.database import Database
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class MonitoredAreasRuntime:
@@ -11,6 +15,7 @@ class MonitoredAreasRuntime:
         self._lock = asyncio.Lock()
         self.database = None
         self.api = None
+        self.capture = None
         self._unsubscribe = None
 
     @property
@@ -95,6 +100,24 @@ class MonitoredAreasRuntime:
                     self._status = LifecycleStatus.ERROR
                 raise
 
+    async def async_start_capture(self) -> None:
+        """Start capture only on a ready database; failure leaves the module usable."""
+        async with self._lock:
+            if self._status is not LifecycleStatus.READY or self.capture is not None:
+                return
+            from .capture import Capture
+            from .storage.repositories import Repositories
+
+            capture = Capture(self._hass, Repositories(self.database))
+            try:
+                await capture.async_start()
+            except Exception:
+                await capture.async_stop()
+                self._status = LifecycleStatus.DEGRADED
+                _LOGGER.exception("Monitored Areas capture could not start")
+                return
+            self.capture = capture
+
     async def _async_shutdown(self, event) -> None:
         self._unsubscribe = None
         await self.async_stop()
@@ -108,6 +131,9 @@ class MonitoredAreasRuntime:
                 if self._unsubscribe is not None:
                     self._unsubscribe()
                     self._unsubscribe = None
+                if self.capture is not None:
+                    await self.capture.async_stop()
+                    self.capture = None
                 if self.database is not None:
                     await self.database.async_stop()
             finally:

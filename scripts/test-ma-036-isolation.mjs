@@ -35,7 +35,10 @@ const approved52=JSON.parse(readFileSync(new URL('../tests/fixtures/moon41452-re
 const approved54=JSON.parse(readFileSync(new URL('../tests/fixtures/radar41454-reviewed-changes.json',import.meta.url),'utf8'));
 // V4.14.53: operator-requested radar mosaic fix (NASA granted fragments); only the listed file and exact hashes are accepted.
 const approved53=JSON.parse(readFileSync(new URL('../tests/fixtures/radar41453-reviewed-changes.json',import.meta.url),'utf8'));
+// Operator-approved Monitored Areas event capture (A1-A3): opt-in hooks only; exact hashes.
+const approvedCapture=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-capture-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const capture=approvedCapture.files[path];if(capture){const prior=git('show',approvedCapture.baseline+':'+path);assert.equal(hash(current),capture.after,path+' GR-MA-CAPTURE reviewed change');assert.equal(hash(prior),capture.before,path+' GR-MA-CAPTURE baseline');current=prior;}
  const fix54=approved54.files[path];if(fix54){const prior=git('show',approved54.baseline+':'+path);assert.equal(hash(current),fix54.after,path+' GR-RADAR-41454 reviewed change');assert.equal(hash(prior),fix54.before,path+' GR-RADAR-41454 baseline');current=prior;}
  const fix53=approved53.files[path];if(fix53){const prior=git('show',approved53.baseline+':'+path);assert.equal(hash(current),fix53.after,path+' GR-RADAR-41453 reviewed change');assert.equal(hash(prior),fix53.before,path+' GR-RADAR-41453 baseline');current=prior;}
  const fix52=approved52.files[path];if(fix52){const prior=git('show',approved52.baseline+':'+path);assert.equal(hash(current),fix52.after,path+' GR-MOON-41452 reviewed change');assert.equal(hash(prior),fix52.before,path+' GR-MOON-41452 baseline');current=prior;}

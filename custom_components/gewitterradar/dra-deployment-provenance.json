@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.54",
-  "build": "V4.14.54-DEV-2026-12-30",
-  "runtimeRevision": "41454r1",
-  "moduleSetId": "E414-54A1",
-  "baselineFeatureHead": "20ffebec31b60bbf59e3fac1e0093e02b21c8fc8",
+  "productVersion": "4.14.55",
+  "build": "V4.14.55-DEV-2026-12-31",
+  "runtimeRevision": "41455r1",
+  "moduleSetId": "E414-55A1",
+  "baselineFeatureHead": "58e065026fae2b783a838dc37e3e6f4096698e9e",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 radar: with the Premium Map Engine active the hidden Leaflet map no longer downloads radar tiles, the WeatherRouter answer goes straight to the engine; needs Premium Map Engine 0.10.5 for reliable tile loading; no WeatherRouter data-path changes; NOT FINAL; no production installation authorized",
+    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Monitored Areas server-side lightning capture A1-A3, disabled by default behind a second opt-in; no frontend behaviour change; NOT FINAL; no production installation authorized",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

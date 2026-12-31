@@ -1,0 +1,20 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MA-CAPTURE-A1A3",
+  "baseline": "58e065026fae2b783a838dc37e3e6f4096698e9e",
+  "purpose": "Operator-approved local implementation of Monitored Areas event capture A1-A3 (31.12.2026): separate capture opt-in (default off) and its lifecycle hooks in __init__.py, config.py and runtime.py. No schema, permission or WebSocket contract change.",
+  "files": {
+    "custom_components/gewitterradar/monitored_areas/__init__.py": {
+      "before": "123b6708b2727b3ef5f06e428550a1a45085f5fec8a53221edf6441ad47e2ee9",
+      "after": "0a337455688c809b2595562e5083203dddb841d764ac59e8b52eab19d5e3d737"
+    },
+    "custom_components/gewitterradar/monitored_areas/config.py": {
+      "before": "82ed92f8ca47b5b134c1cce322008d107188ab2ce60eba0c3d7dc08a3ef8ec37",
+      "after": "bc477ab2a5aae0a3bdb51b4eb197b861f281f3e895fa5a66c9c6f5a58f538a8f"
+    },
+    "custom_components/gewitterradar/monitored_areas/runtime.py": {
+      "before": "978ef7e82b5d946e192763c1ce3a71327cb04b6b51639f83aea7bccfeca43cbe",
+      "after": "5a802591a31e7fbe922bc7ec72f0c1758dbfb9c461f99ed701270edd31a9e6c6"
+    }
+  }
+}

@@ -10,6 +10,13 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.55 DEV · 31.12.2026 · Monitored Areas A1–A3: Ereigniserfassung
+
+- **Stand:** implementiert und lokal getestet; nicht auf HA DEV geprüft, nicht abgenommen. Standard aus (zweites Opt-in).
+- **Bericht:** [`GR_V414_MONITORED_AREAS_A1_A3_BERICHT_2026-12-31.md`](GR_V414_MONITORED_AREAS_A1_A3_BERICHT_2026-12-31.md) (Umfang, Tests, Grenzen, Risiken).
+- **Inhaltlich geändert:** neu `monitored_areas/{capture,event_store,geo,sources}.py`; Hooks in `monitored_areas/{__init__,config,runtime}.py`; `tests/test_ma_capture.py`, `tests/fixtures/ma-capture-reviewed-changes.json`, `scripts/test-ma-036-isolation.mjs`. Alles Übrige sind Versionsanker und gebaute Spiegel (HA 0.25.241, `41455r1`).
+- **Freigabe:** Christian, 31.12.2026. Rückfall: V4.14.54 (`58e06502`).
+
 ## Dokumentation · 31.12.2026 · Monitored Areas: Statusabgleich und Abschlussplan (ohne Versionswechsel)
 
 - **Neu:** [`docs/GR_V414_MONITORED_AREAS_ABSCHLUSSPLAN_2026-12-31.md`](GR_V414_MONITORED_AREAS_ABSCHLUSSPLAN_2026-12-31.md), Commit `0710c336ef2f802b780f8bf2d03fddd2f538a46a`.
