@@ -45,6 +45,15 @@ Ein Lebenszeichen des Datenstroms gibt es nicht. Ausbleibende Blitze gelten nich
 4. Andere Notify-Dienste als die Home-Assistant-App sind nicht wählbar.
 5. Der Nachweis „Blitzempfang“ liegt nur im Arbeitsspeicher und beginnt nach Neustart neu.
 
+## CI-Ergebnis und Reparatur (V4.14.58)
+
+- V4.14.57 (`50072ca1`, Bot-Commit `c3b1604c`): 18 Läufe erfolgreich, 1 fehlgeschlagen („Validate Gewitterradar integration“).
+- Ursachen: `hassfest` – `mobile_app` fehlte in `after_dependencies`; `home-assistant-runtime` – dem Testaufbau fehlten die von `mobile_app` importierten Bibliotheken.
+- `after_dependencies` statt `dependencies`: GewitterRadar bleibt ohne Companion-App nutzbar; die Geräteliste ist dann leer.
+- Reparatur V4.14.58 (`05f2eab6`, Bot-Commit `56bf1387`): Manifest, `test_manifest.py`, Installationsschritt in `validate.yml`, Versionsanker und Spiegel. Lokal 205 Tests bestanden, 1 übersprungen (Browser-Test ohne Playwright).
+- Öffentliche CI zu `05f2eab6`: 11 ausgelöste Läufe, alle erfolgreich, darunter der vorher rote. Die übrigen Workflows wurden durch diesen Push nicht ausgelöst.
+- Nicht auf HA DEV geprüft, nicht abgenommen.
+
 ## Entscheidungen für B3 (Betreiber, 31.12.2026)
 
 - Ein empfangener und zugeordneter Blitz darf auch bei unsicherem Quellenstatus melden; der Status wird nicht beschönigt.

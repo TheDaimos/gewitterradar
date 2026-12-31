@@ -10,6 +10,12 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.58 DEV · 31.12.2026 · CI-Reparatur zu B2
+
+- **Stand:** committet, gepusht (`05f2eab6`, Bot `56bf1387`), öffentliche CI 11/11 ausgelöste Läufe grün; nicht auf HA DEV geprüft, nicht abgenommen.
+- **Inhalt:** `mobile_app` in `after_dependencies`, `test_manifest.py`, Bibliotheks-Installationsschritt in `validate.yml`, Versionsanker und Spiegel. Keine fachliche Änderung, keine Schemaänderung.
+- **B3:** nicht enthalten; wird lokal weiterentwickelt.
+
 ## V4.14.57 DEV · 31.12.2026 · Monitored Areas B2: Ziele und Profileinstellungen
 
 - **Stand:** implementiert, lokal getestet, zum Commit freigegeben; nicht auf HA DEV geprüft, nicht abgenommen. Kein Versand.
