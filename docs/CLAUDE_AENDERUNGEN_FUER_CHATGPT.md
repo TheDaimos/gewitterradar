@@ -144,3 +144,7 @@ GewitterRadar ist Verbraucher. Wichtig zum Verständnis:
 
 - Christian meldet, die Leistung in GewitterRadar sei „nicht mehr so gut“. Noch nicht untersucht; erst nach seinem Update und mit Angabe von Situation und Gerät. Behauptungen zur Leistung auf dem Telefon nur durch Christian.
 - Radarfarben fehlten in der Regionalkarte von **Weather Station Premium** (nicht GewitterRadar). WeatherRouter-Antwort, DWD-Kacheln und Premium Map Engine sind im Browser geprüft und in Ordnung; Live-Nachstellung mit WR-Abfrageprotokoll steht aus.
+
+## 31.12.2026 – Realtest V4.14.59 auf HA DEV (nur Dokumentation)
+Ergebnisse, Doppelmeldungsanalyse und Korrekturvorschlag: `docs/GR_V414_MONITORED_AREAS_REALTEST_VM109_2026-12-31.md`. Kein Code geändert, nicht vom Betreiber abgenommen.
+Hinweis zum VM109-Abnahmeplan: Schritt 2 (bisherige SQLite-Migration) und die zweite Blitzortung-Instanz in Schritt 3 sind durch die Freigabe zur Realabnahme eingeschränkt.
