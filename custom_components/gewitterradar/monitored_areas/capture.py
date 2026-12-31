@@ -86,6 +86,8 @@ class Capture:
         self._lost_since: int | None = None
         self._lost_until: int | None = None
         self._disconnected_at: int | None = None
+        # Reception time of the last strike since the last known interruption.
+        self.last_reception_at: int | None = None
         self._flush_lock = asyncio.Lock()
         self.locations: dict[str, str] = {}
         self._write_failed = False
@@ -172,6 +174,8 @@ class Capture:
 
     @callback
     def _set_listening(self, wanted: bool) -> None:
+        if not wanted:
+            self.last_reception_at = None  # not observing: no proof left
         if wanted and self._listener is None:
             self._listener = self._hass.bus.async_listen(
                 EVENT_STATE_CHANGED, self._on_state, event_filter=self._filter)
@@ -196,6 +200,7 @@ class Capture:
     def _on_source_disconnected(self, *_args) -> None:
         # Remembered so that even a short interruption becomes a stored gap.
         self._disconnected_at = self._disconnected_at or _now_us()
+        self.last_reception_at = None
         self._request_check()
 
     @callback
@@ -215,6 +220,7 @@ class Capture:
             return
         self.counters["received"] += 1
         received = round(event.time_fired_timestamp * 1_000_000)
+        self.last_reception_at = received
         if len(self._queue) >= self._limit:
             self.counters["lost_overflow"] += 1
             self._lost_since = self._lost_since or received

@@ -195,6 +195,23 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_PREFERENCES_INVALID_RESPONSE");
       return result.preferences;
     },
+    async getNotificationSettings(locationId){
+      safeLocation(mode,locationId);
+      const result=await request("notification_settings_get",{location_id:locationId});
+      if(!uuidV4(result?.link_id)||!Number.isInteger(result?.preferences?.revision)||
+         !Array.isArray(result?.targets?.selected)||!Array.isArray(result?.targets?.available))
+        throw new Error("MA_PREFERENCES_INVALID_RESPONSE");
+      return result;
+    },
+    async saveNotificationSettings(linkId,targets,settings,revision,requestId){
+      if(mode!=="db_active")throw new Error("MA_PLACE_DB_NOT_ACTIVE");
+      if(!uuidV4(linkId)||!Array.isArray(targets)||targets.some(k=>typeof k!=="string")||
+         !settings||typeof settings!=="object"||Array.isArray(settings))
+        throw new TypeError("MA_INVALID_REQUEST");
+      const result=await request("notification_settings_set",{link_id:linkId,targets,settings},safeMutation(revision,requestId));
+      if(result?.preferences?.link_id!==linkId)throw new Error("MA_PREFERENCES_INVALID_RESPONSE");
+      return result;
+    },
     async shareLocation(locationId,targetUserId,targetProfileId,revision,requestId,{transfer=false}={}){
       safeLocation(mode,locationId);
       if(typeof targetUserId!=="string"||!targetUserId.trim()||targetUserId.length>128||

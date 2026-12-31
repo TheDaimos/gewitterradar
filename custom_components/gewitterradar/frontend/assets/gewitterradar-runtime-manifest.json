@@ -1,9 +1,9 @@
 {
   "schema": "gewitterradar.runtime.v1",
-  "productVersion": "4.14.56",
-  "build": "V4.14.56-DEV-2026-12-31",
-  "runtimeRevision": "41456r1",
-  "moduleSetId": "E414-56A1",
+  "productVersion": "4.14.57",
+  "build": "V4.14.57-DEV-2026-12-31",
+  "runtimeRevision": "41457r1",
+  "moduleSetId": "E414-57A1",
   "modules": [
     {
       "id": "core.manifest",
@@ -159,5 +159,5 @@
       "optional": true
     }
   ],
-  "displayVersion": "V4.14.56 DEV"
+  "displayVersion": "V4.14.57 DEV"
 }

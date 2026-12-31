@@ -10,6 +10,12 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.57 DEV · 31.12.2026 · Monitored Areas B2: Ziele und Profileinstellungen
+
+- **Stand:** implementiert, lokal getestet, zum Commit freigegeben; nicht auf HA DEV geprüft, nicht abgenommen. Kein Versand.
+- **Inhaltlich geändert:** `monitored_areas/api.py`, `capture.py`, `runtime.py`, neu `notify_targets.py`, `source_status.py`; `location-manager.js`, `location-port.js`, `ui/controls.js`, neu `notification-settings.js`; `build-frontend.mjs`; Tests `test_ma_notifications.py`, `test_ma_notification_dialog_ui.py`, `test_ma037`, `test_ma038`.
+- **Bericht:** [`GR_V414_MONITORED_AREAS_B2_BERICHT_2026-12-31.md`](GR_V414_MONITORED_AREAS_B2_BERICHT_2026-12-31.md).
+
 ## V4.14.56 DEV · 31.12.2026 · Monitored Areas B1: Sitzungen und Schema V10
 
 - **Stand:** implementiert und lokal getestet, Rückfall isoliert durchgespielt; nicht auf HA DEV geprüft, nicht abgenommen.

@@ -85,7 +85,24 @@ class MonitoredAreasRuntime:
                             "todo", "remove_item", {"item": uid},
                             target={"entity_id": SOURCE_ENTITY}, blocking=True)
 
+                    from .notify_targets import list_targets
+                    from .source_status import source_status
+                    from .sources import read_sources
+
+                    def list_notify_targets(user_id):
+                        return list_targets(self._hass, user_id)
+
+                    def read_source_status(location):
+                        # Without active capture there is no evidence of reception.
+                        capture = self.capture
+                        return source_status(
+                            read_sources(self._hass), location["lat"], location["lon"],
+                            max(location["record_radius_m"], location["alarm_radius_m"]),
+                            None if capture is None else capture.last_reception_at)
+
                     self.api = Api(self.database, vault, target_user_active=target_active,
+                                   list_notify_targets=list_notify_targets,
+                                   read_source_status=read_source_status,
                                    fetch_legacy_items=fetch_legacy_items,
                                    remove_legacy_item=remove_legacy_item)
                 self._unsubscribe = self._hass.bus.async_listen_once(

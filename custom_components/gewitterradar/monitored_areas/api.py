@@ -28,10 +28,12 @@ OPS = (
     "location_archive", "location_restore",
     "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
+    "notification_settings_get", "notification_settings_set",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
-             "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant"}
+             "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant",
+             "notification_settings_set"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 
 
@@ -39,6 +41,17 @@ class ApiError(RuntimeError):
     def __init__(self, code):
         self.code = code
         super().__init__(code)
+
+
+def _validate_notification_settings(settings):
+    flags=("push_enabled","critical_enabled","closure_enabled","status_push")
+    if not isinstance(settings,dict) or set(settings)!={*flags,"notification_mode","quiet_minutes"}:
+        raise ApiError("invalid_request")
+    if any(type(settings[k]) is not int or settings[k] not in (0,1) for k in flags):
+        raise ApiError("invalid_request")
+    mode,quiet=settings["notification_mode"],settings["quiet_minutes"]
+    if mode not in ("strikes","storm","both") or type(quiet) is not int or quiet not in range(15,61,5):
+        raise ApiError("invalid_request")
 
 
 def _uuid(value):
@@ -129,7 +142,7 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
         return
     if op == "location_create":
         location_id = result.get("location", {}).get("location_id")
-    elif op == "preferences_update":
+    elif op in ("preferences_update", "notification_settings_set"):
         link_id = payload.get("link_id")
         row = c.execute(
             "SELECT location_id FROM profile_links WHERE link_id=? AND ha_user_id=? AND vault_profile_id=?",
@@ -146,7 +159,10 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
 
 class Api:
     def __init__(self, database, vault, *, target_user_active=None, fetch_legacy_items=None,
-                 remove_legacy_item=None):
+                 remove_legacy_item=None, list_notify_targets=None, read_source_status=None):
+        # Both are read-only views of Home Assistant; nothing is ever sent.
+        self._list_targets = list_notify_targets
+        self._source_status = read_source_status
         self._repo = sql.Repositories(database)
         self._links = Links(self._repo, vault)
         self._protect = Protection(self._repo)
@@ -292,7 +308,8 @@ class Api:
             "alarm_radius_m","target_user_id","target_profile_id","notification_mode",
             "push_enabled","critical_enabled","closure_enabled","quiet_minutes",
             "status_push","display_settings_json","confirmation_nonce",
-            "explicit_final","limit","query","cursor","preview_id","decisions","nonce","include_archived"})
+            "explicit_final","limit","query","cursor","preview_id","decisions","nonce","include_archived",
+            "targets","settings"})
         if op in MUTATIONS:
             if not request.get("request_id"):
                 raise ApiError("invalid_request")
@@ -578,6 +595,24 @@ class Api:
                 if pref is None: raise ApiError("not_found")
                 return {"preferences":pref}
             return await self._repo._db.async_execute(read_preferences,kind="read")
+        if op=="notification_settings_get":
+            if set(payload)!={"location_id"}:
+                raise ApiError("invalid_request")
+            location_id=_uuid(payload["location_id"])
+            def read_notifications(c):
+                link_id=_actor_link(c,location_id,actor_user_id,profile)
+                pref=sql._read(c,"profile_preferences",link_id)
+                if pref is None: raise ApiError("not_found")
+                keys=[r[0] for r in c.execute(
+                    "SELECT target_key FROM notification_targets WHERE link_id=? ORDER BY target_key",(link_id,))]
+                return pref,keys,_location(c,location_id)
+            pref,keys,location=await self._repo._db.async_execute(read_notifications,kind="read")
+            from .notify_targets import describe
+            available=self._list_targets(actor_user_id) if self._list_targets else []
+            return {"link_id":pref["link_id"],"preferences":pref,
+                    "targets":describe(keys,available,pref),
+                    "source":self._source_status(location) if self._source_status else None,
+                    "sending_enabled":False}
         if op=="links_remove_preview":
             location_id=_uuid(payload.get("location_id"))
             link_id=_uuid(payload.get("link_id"))
@@ -683,7 +718,8 @@ class Api:
                 return {"location":sql._read(c,"locations",location_id),"link_id":link_id}
             return await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
 
-        location_id=_uuid(payload.get("location_id")) if op!="preferences_update" else None
+        location_id=(_uuid(payload.get("location_id"))
+                     if op not in ("preferences_update","notification_settings_set") else None)
         # Always scope access to the real user + independently verified profile.
         if op in {"location_update","monitoring_update","links_share","links_transfer","links_remove"}:
             await self._repo._db.async_execute(
@@ -750,7 +786,8 @@ class Api:
                         "location_revision":expected+1}
             return await self._write(actor_user_id,op,request,grant,is_admin=True)
 
-        if op in {"links_share","links_transfer","preferences_update"} and self._finalizer is not None:
+        if op in {"links_share","links_transfer","preferences_update",
+                  "notification_settings_set"} and self._finalizer is not None:
             if await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")
 
@@ -766,6 +803,39 @@ class Api:
                 if row is None or row["ha_user_id"]!=actor_user_id or row["vault_profile_id"]!=profile:
                     raise ApiError("not_found")
                 return {"preferences":sql._update(c,"profile_preferences",link_id,expected,patch)}
+            return await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
+
+        if op=="notification_settings_set":
+            # Devices and settings are one change: validate everything, then one transaction.
+            from .notify_targets import MAX_TARGETS
+            link_id=_uuid(payload.get("link_id"))
+            expected=_revision(request)
+            targets=payload.get("targets")
+            settings=payload.get("settings")
+            if (set(payload)!={"link_id","targets","settings"} or not isinstance(targets,list)
+                    or len(targets)>MAX_TARGETS
+                    or not all(isinstance(t,str) and 0<len(t)<=80 for t in targets)
+                    or len(set(targets))!=len(targets)):
+                raise ApiError("invalid_request")
+            _validate_notification_settings(settings)
+            usable={t["key"] for t in (self._list_targets(actor_user_id) if self._list_targets else [])}
+            def mutate(c):
+                row=sql._read(c,"profile_links",link_id)
+                if row is None or row["ha_user_id"]!=actor_user_id or row["vault_profile_id"]!=profile:
+                    raise ApiError("not_found")
+                stored={r[0] for r in c.execute(
+                    "SELECT target_key FROM notification_targets WHERE link_id=?",(link_id,))}
+                # A new target must be usable by this user now; an earlier one may stay.
+                if not set(targets)<=usable|stored:
+                    raise ApiError("target_not_allowed")
+                if settings["push_enabled"] and not set(targets)&usable:
+                    raise ApiError("target_required")
+                pref=sql._update(c,"profile_preferences",link_id,expected,dict(settings))
+                c.execute("DELETE FROM notification_targets WHERE link_id=?",(link_id,))
+                for key in targets:
+                    sql._insert(c,"notification_targets",dict(link_id=link_id,target_key=key,
+                        verified_state="verified" if key in usable else "unavailable"))
+                return {"preferences":pref,"targets":sorted(targets)}
             return await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
 
         if op in {"links_share","links_transfer"}:

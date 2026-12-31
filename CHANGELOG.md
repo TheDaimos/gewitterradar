@@ -1,3 +1,9 @@
+## V4.14.57 DEV · 2026/12 · Monitored Areas: Benachrichtigungsziele und Profileinstellungen (noch kein Versand) · HA 0.25.243
+
+- **Neu (B2):** je Profil und Standort eigene Geräte der Home-Assistant-App und eigene Einstellungen, neuer Dialog „Benachrichtigungen“; Geräte und Einstellungen werden gemeinsam gespeichert. Es wird nichts versendet.
+- Quellenzustand getrennt angezeigt (Verbindung, nachgewiesener Empfang, Abdeckung nicht nachweisbar). Keine Schemaänderung.
+- Bericht: `docs/GR_V414_MONITORED_AREAS_B2_BERICHT_2026-12-31.md`. Lokal getestet, nicht auf HA DEV abgenommen. Nur DEV, kein FINAL.
+
 ## V4.14.56 DEV · 2026/12 · Monitored Areas: Gewittersitzungen mit Migrationsschutz (standardmäßig aus) · HA 0.25.242
 
 - **Neu (B1):** gemeinsame Historien-Sitzung je Ort (15 min) und eigenes Alarmfenster je Profil (15–60 min). Datenlücken werden nie als Ruhe gewertet. Noch keine Benachrichtigungen.

@@ -1,0 +1,40 @@
+{
+  "schema": "gewitterradar.reviewed-changes.v1",
+  "change": "GR-MA-NOTIFY-B2",
+  "baseline": "8bc6fbcc4b0886361c71d65e4933fa1af492f5cc",
+  "purpose": "Operator task B2 (31.12.2026): per-profile notification targets and settings, source state, settings dialog; no notifications sent, no schema change.",
+  "files": {
+    "custom_components/gewitterradar/build_info.py": {
+      "before": "a1aa88dc533a59707c73711fc24198c3031368f80f3a33345e6cbb6b108f321a",
+      "after": "9758b2147741ae2a477d87feecdc5799e839de807eeaedd308fbae380ae14aa5"
+    },
+    "custom_components/gewitterradar/monitored_areas/api.py": {
+      "before": "76f16eab383a13acaf21eb0a32b38c1e725adbf7610d7d01a6226fc0f1606728",
+      "after": "2219c0d7318830e4335e5cc4e524f445f158401a42d6b40f6526ce90351ff8a9"
+    },
+    "custom_components/gewitterradar/monitored_areas/capture.py": {
+      "before": "38f2a75dec39a86d3bece0945466cfee24a3922292ff06806d2531e4166f7f20",
+      "after": "e61daa68692aac86d52a2cf3ec9de55e4e1a6b0f6cdeefa12581007b3c4703f2"
+    },
+    "custom_components/gewitterradar/monitored_areas/runtime.py": {
+      "before": "56165e0d9711829fb3f8211adc8e6cbcc791d5d99e77be76c78f1e5b9fee6758",
+      "after": "8f44939cdbb344c02e6573b09b0d4e46aaebfb8f562063e44cd1dc725c3670df"
+    },
+    "frontend/modules/monitored-areas/location-manager.js": {
+      "before": "0ed603a12663d82fcf4ae60e4f4d7870f18b0b4f27542bccb04033303aec10eb",
+      "after": "89eca0ec6534693aeef5c580c7db7fc3473b9f715b26c0eba1f86eeb96b71136"
+    },
+    "frontend/modules/monitored-areas/location-port.js": {
+      "before": "402d3233b32a03e6ffbe93461b2a539a14d8000b7e8efd1cc5f7ff9e7a9d73b3",
+      "after": "5b2b5fcb18c6626963271c9fbc1fae5ee8c480c580e9e291d064742f8ef7cfbc"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "da5a1370c3305d72f0cee91790952d67e2b9c46fc9ea7674436280a54215e5de",
+      "after": "f53bb7996cd6f3543080d1409c7ad63ea7b3e4fa6f2a2e318912b3ffdbe839a0"
+    },
+    "scripts/build-frontend.mjs": {
+      "before": "6232fe78942fba66fd475af8f9c3d646f8641d5f039d24c6b036688c40b2a798",
+      "after": "03e56eee5cb4437430e002f1c66ea7a5323cd4b535f74880e86302f2e06ac876"
+    }
+  }
+}
