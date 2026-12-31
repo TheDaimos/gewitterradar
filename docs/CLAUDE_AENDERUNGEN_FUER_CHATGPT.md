@@ -10,6 +10,14 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## Dokumentation · 31.12.2026 · Monitored Areas: Statusabgleich und Abschlussplan (ohne Versionswechsel)
+
+- **Neu:** [`docs/GR_V414_MONITORED_AREAS_ABSCHLUSSPLAN_2026-12-31.md`](GR_V414_MONITORED_AREAS_ABSCHLUSSPLAN_2026-12-31.md), Commit `0710c336ef2f802b780f8bf2d03fddd2f538a46a`.
+- **Zweck:** hält fest, was an Monitored Areas wirklich vorhanden ist, und plant die fehlende End-to-End-Überwachung (Empfang, Zuordnung, SQLite, Neustart/Ausfall, Sitzungen, Push, Historie/Export, DEV-Abnahme).
+- **Kernbefund:** Schema und Schreibfunktionen sind da, haben aber keinen produktiven Aufrufer; kein Ereignis-Listener, kein Benachrichtigungsaufruf.
+- **Entscheidungen:** Abschnitt 4 trennt Entschiedenes (Konzept, Freigabe 31.12.2026) von offenen Details mit Vorschlägen. Die Vorschläge sind nicht abgenommen.
+- **Stand:** nur Dokumentation. Kein Code geändert, nicht auf HA DEV geprüft, keine Installation, kein FINAL. CHANGELOG und Versionsanker unverändert.
+
 ## V4.14.54 DEV · 30.12.2026 · Radar mit Premium Map Engine: kein Doppelladen mehr
 
 - **Befund:** Bilder Christian 18:37 (Chrome Android, Premium Map Engine aktiv): ab Zoom 7 alles schraffiert, DWD-Radar fehlt oder verschwindet; mit Leaflet in Ordnung. WR-Monitor auf DEV: 41 Mosaik-Anfragen in rund 4 min, je ~90 ms, immer DWD + OPERA.
