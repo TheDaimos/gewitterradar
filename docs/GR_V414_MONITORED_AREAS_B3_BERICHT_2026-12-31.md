@@ -84,3 +84,8 @@ Stand 31.12.2026, **V4.14.59 DEV** (HA 0.25.245) auf Basis V4.14.58 DEV (`23d115
 - Frontend: neu `activation-settings.js`; geändert `location-manager.js`, `location-port.js`, `notification-settings.js`, `controls.js`; `scripts/build-frontend.mjs`.
 - Tests: `test_ma_push.py`, `test_ma_migration.py`, `test_ma_notification_dialog_ui.py`, `test_ma037`, `test_ma038`, Isolationswächter mit Fixture.
 - Versionsanker 4.14.59, Spiegel, Prüfsummen, Doku und [VM109-Abnahmeplan](GR_V414_MONITORED_AREAS_VM109_ABNAHMEPLAN_2026-12-31.md).
+
+## Veröffentlichung und CI
+
+- Code: `eb73abd34a0180672fefd86bba5607f87bf90699`, danach Bot-Commit `909d3316` (nur `docs/MA_V41452_CI_PASS.md`).
+- Öffentliche GitHub Actions auf `eb73abd3`: 24 ausgelöste Läufe, alle erfolgreich. Sie belegen keine Abnahme auf HA DEV oder an einem Gerät.
