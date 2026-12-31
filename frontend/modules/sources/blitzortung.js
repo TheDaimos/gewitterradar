@@ -1,4 +1,4 @@
-import {setupTick} from '../monitored-areas/blitzortung-setup.js?v=41457r1';
+import {setupTick} from '../monitored-areas/blitzortung-setup.js?v=41458r1';
 import {defineModule} from "../core/runtime.js?v=41129r1";
 export const MODULE_META=Object.freeze({
   id:"sources.blitzortung",version:"0.1.20",group:"Datenquellen & Verbindungen",

@@ -116,6 +116,14 @@ jobs:
           set -euo pipefail
           python -m pip install --no-deps --force-reinstall "homeassistant==${HOME_ASSISTANT_VERSION}"
 
+      - name: Install libraries imported by the mobile_app component
+        run: |
+          set -euo pipefail
+          # The harness does not install component requirements. Versions follow
+          # homeassistant/package_constraints.txt of Home Assistant 2026.9.0.
+          python -m pip install "PyTurboJPEG==1.8.3" "hassil==3.12.0" "gazetteer-matcher==1.1.0" \
+            "mutagen==1.48.1" "ha-ffmpeg==3.2.2" "pymicro-vad==1.0.1" "pyspeex-noise==1.0.2"
+
       - name: Verify Python and Home Assistant runtime
         run: |
           python - <<'PY'

@@ -32,6 +32,7 @@ def test_manifest_is_valid_and_single_entry() -> None:
         "input_boolean",
         "input_number",
         "input_select",
+        "mobile_app",
         "recorder",
     ]
     assert manifest["requirements"] == []

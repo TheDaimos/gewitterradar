@@ -1,3 +1,9 @@
+## V4.14.58 DEV · 2026/12 · CI-Reparatur zu V4.14.57 · HA 0.25.244
+
+- `mobile_app` als optionale Reihenfolge-Abhängigkeit (`after_dependencies`) im Manifest; GewitterRadar läuft weiterhin ohne Companion-App.
+- Die CI-Testumgebung installiert die von `mobile_app` importierten Bibliotheken. Keine fachliche Änderung, keine Schemaänderung.
+- Nur DEV, nicht auf HA DEV geprüft, kein FINAL.
+
 ## V4.14.57 DEV · 2026/12 · Monitored Areas: Benachrichtigungsziele und Profileinstellungen (noch kein Versand) · HA 0.25.243
 
 - **Neu (B2):** je Profil und Standort eigene Geräte der Home-Assistant-App und eigene Einstellungen, neuer Dialog „Benachrichtigungen“; Geräte und Einstellungen werden gemeinsam gespeichert. Es wird nichts versendet.

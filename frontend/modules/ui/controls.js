@@ -1,6 +1,6 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41457r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41458r1';
 import {createLocationPort} from '../monitored-areas/location-port.js?v=41443r1';
-import {openLocationManager} from '../monitored-areas/location-manager.js?v=41457r1';
+import {openLocationManager} from '../monitored-areas/location-manager.js?v=41458r1';
 import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41440r1';
 import { defineModule } from "../core/runtime.js?v=41132r1";
 // One menu tree drives both presentations. Existing controls remain single DOM instances.
@@ -1790,7 +1790,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(port?.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
                 return port;
               };
-              const module=await import('../monitored-areas/notification-settings.js?v=41457r1');
+              const module=await import('../monitored-areas/notification-settings.js?v=41458r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               module.openNotificationSettings(this,{
                 placeName:place.name||place.summary||'',verifyContext:sameProfile,
@@ -1818,7 +1818,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
                 return response;
               };
-              const module=await import('../monitored-areas/profile-sharing.js?v=41457r1');
+              const module=await import('../monitored-areas/profile-sharing.js?v=41458r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return module.openProfileSharing(this,{
                 mode:profileMode,places,initialLocationIds,admin,
@@ -1852,7 +1852,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               // occluded by an MA dialog or its fullscreen host on mobile.
               // Present those *real* provider results in the MA window layer.
               const inspector=this.shadow.getElementById('weather-temperature-point');
-              const popup=await import('../monitored-areas/geopoint-window.js?v=41457r1');
+              const popup=await import('../monitored-areas/geopoint-window.js?v=41458r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const dialog=popup.openGeoPointWindow(this,{
                 source:inspector,verifyContext:sameProfile
