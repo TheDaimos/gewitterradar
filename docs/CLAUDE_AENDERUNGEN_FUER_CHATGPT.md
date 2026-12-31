@@ -156,4 +156,5 @@ Stand: **implementiert und lokal getestet**. Nicht installiert, nicht auf HA DEV
 - Details, Begründung und Grenzen: `GR_V414_MONITORED_AREAS_WIEDERHOLSCHUTZ_2026-12-31.md`.
 - Code: `monitored_areas/event_store.py`, `notifications.py`, `sessions.py`, `capture.py`, `api.py`. Tests: `tests/test_ma_repeats.py`.
 - `session_reports` kann mehr Zeilen haben als `event_count`.
+- CI: Der erste Lauf auf `d51378b5` scheiterte im Isolationswächter, weil der Review-Eintrag fehlte. Ergänzt mit `tests/fixtures/ma-repeat-reviewed-changes.json` und in `scripts/test-ma-036-isolation.mjs`; Produktdateien unverändert, Version bleibt 4.14.60.
 - Offen: Anzeige von `repeat_status` im Journal-Dialog, Realtest auf VM109.
