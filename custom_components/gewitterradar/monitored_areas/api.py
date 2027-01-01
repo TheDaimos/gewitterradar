@@ -323,10 +323,13 @@ class Api:
             location_id=_uuid(raw["location_id"])
             def read_view(c):
                 _actor_link(c,location_id,actor_user_id,profile)
-                if op=="journal_days":
-                    return journal.days(c,location_id,**args)
-                return journal.page(c,location_id,**args)
-            return await self._repo._db.async_execute(read_view,kind="read")
+                try:
+                    if op=="journal_days":
+                        return journal.days(c,location_id,**args)
+                    return journal.page(c,location_id,**args)
+                except journal.RangeTooLarge as exc:
+                    raise ApiError("range_too_large") from exc
+            return await self._repo._db.async_read(read_view)
         if op=="consumer_status":
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")
@@ -399,7 +402,7 @@ class Api:
                     return analysis.evaluate(c,now=time.time_ns()//1000,**args)
                 except analysis.RangeTooLarge as exc:
                     raise ApiError("range_too_large") from exc
-            return await self._repo._db.async_execute(read_analysis,kind="read")
+            return await self._repo._db.async_read(read_analysis)
         payload=_payload(request, {
             "location_id","link_id","name","lat","lon","monitor_enabled","paused",
             "record_enabled","mode","record_radius_m","alarm_radius_linked",

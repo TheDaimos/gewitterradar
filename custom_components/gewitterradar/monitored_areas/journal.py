@@ -5,6 +5,10 @@ reception time of a snapshot, so that paging stays stable while strikes arrive.
 
 Status, repeats and frequent strike places are derived while reading. Stored
 reports are never changed.
+
+Only the time window that is shown gets loaded. All deliveries of one strike carry
+the same published time, so repeats are exact inside such a window. Frequent
+strike places are the exception: they need the history and are capped.
 """
 from __future__ import annotations
 
@@ -22,6 +26,15 @@ REPEAT_SPAN_US = 24 * 3600 * 1_000_000
 GROUP_US = 1_000_000
 GROUP_M = 1000
 HOTSPOT_LIMIT = 100
+DAYS_DEFAULT, DAYS_MAX = 30, 90
+DAYS_SCANNED = 200                 # days looked at per request when filters hide most of them
+WINDOW_MAX_US = 32 * 24 * 3600 * 1_000_000
+MAX_REPORTS = 200_000
+_MARGIN_US = 60 * 1_000_000        # neighbours that can belong to the same group
+
+
+class RangeTooLarge(ValueError):
+    """More reports than one evaluation may load."""
 
 
 def _micros(moment):
@@ -104,26 +117,67 @@ def _mark_groups(entries):
             entry["status"] = "repeat"
 
 
-def _snapshot(c, location_id, until):
-    total = c.execute("SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at<=?",
-                      (location_id, until)).fetchone()[0]
-    path = c.execute("PRAGMA database_list").fetchone()[2]
-    key = (path, location_id, until, total)
-    if path and key in _CACHE:
-        return _CACHE[key]
+def _entries(rows):
     entries = []
-    for row in c.execute(
-            f"SELECT {','.join(_NAMES)},{_REPEAT} FROM lightning_reports "
-            "WHERE location_id=? AND received_at<=?", (location_id, until)):
+    for row in rows:
         entry = dict(zip(_NAMES, row))
         entry["repeat"] = bool(row[-1])
         entries.append(entry)
     _mark_repeats(entries)
     _mark_groups(entries)
+    return entries
+
+
+def _cached(c, key, load):
+    """Keep the last window: the next page of the same view reads it again."""
+    path = c.execute("PRAGMA database_list").fetchone()[2]
+    key = (path, *key)
+    if path and key in _CACHE:
+        return _CACHE[key]
+    value = load()
     _CACHE.clear()
     if path:
-        _CACHE[key] = entries
-    return entries
+        _CACHE[key] = value
+    return value
+
+
+def _window(c, location_id, start, end, until):
+    """Reports whose time lies in [start, end)."""
+    low, high = max(0, start - _MARGIN_US), end + _MARGIN_US
+    observed = "location_id=? AND observed_at>=? AND observed_at<? AND received_at<=?"
+    unobserved = "location_id=? AND observed_at IS NULL AND received_at>=? AND received_at<? AND received_at<=?"
+    bounds = (location_id, low, high, until)
+    count = sum(c.execute(f"SELECT count(*) FROM lightning_reports WHERE {where}", bounds).fetchone()[0]
+                for where in (observed, unobserved))
+    if count > MAX_REPORTS:
+        raise RangeTooLarge("range_too_large")
+
+    def load():
+        select = f"SELECT {','.join(_NAMES)},{_REPEAT} FROM lightning_reports WHERE "
+        entries = _entries(c.execute(f"{select}{observed} UNION ALL {select}{unobserved}", bounds + bounds))
+        return [e for e in entries if start <= _moment(e) < end]
+
+    return _cached(c, (location_id, start, end, until, count), load)
+
+
+def _latest(c, location_id, before, until):
+    """Time of the newest report older than before, or None."""
+    found = [c.execute(
+        "SELECT max(observed_at) FROM lightning_reports WHERE location_id=? AND observed_at<? AND received_at<=?",
+        (location_id, before, until)).fetchone()[0], c.execute(
+        "SELECT max(received_at) FROM lightning_reports WHERE location_id=? AND observed_at IS NULL "
+        "AND received_at<? AND received_at<=?", (location_id, before, until)).fetchone()[0]]
+    return max((value for value in found if value is not None), default=None)
+
+
+def _history(c, location_id, until):
+    """The newest reports for frequent strike places; True when older ones are left out."""
+    count = c.execute("SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at<=?",
+                      (location_id, until)).fetchone()[0]
+    entries = _cached(c, (location_id, "history", until, count), lambda: _entries(c.execute(
+        f"SELECT {','.join(_NAMES)},{_REPEAT} FROM lightning_reports WHERE location_id=? AND received_at<=? "
+        "ORDER BY received_at DESC LIMIT ?", (location_id, until, MAX_REPORTS))))
+    return entries, count > MAX_REPORTS
 
 
 def _hotspots(entries, min_hits, radius_m, tz):
@@ -183,51 +237,56 @@ def _select(entries, max_distance_m, hide_repeats, members=None):
 
 
 def days(c, location_id, time_zone, max_distance_m=None, hide_repeats=False,
-         hotspot_min=None, hotspot_radius_m=1000):
-    """Local calendar days with reports, newest first, plus location and gaps."""
+         hotspot_min=None, hotspot_radius_m=1000, until=None, before=None, limit=DAYS_DEFAULT):
+    """Local calendar days with reports, newest first, plus location and gaps.
+
+    At most `limit` days per call; `next` continues with older ones.
+    """
     tz = zone(time_zone)
-    until = c.execute("SELECT COALESCE(max(received_at),0) FROM lightning_reports WHERE location_id=?",
-                      (location_id,)).fetchone()[0]
-    entries = _snapshot(c, location_id, until)
-    hotspots, members = [], None
+    if until is None:
+        until = c.execute("SELECT COALESCE(max(received_at),0) FROM lightning_reports WHERE location_id=?",
+                          (location_id,)).fetchone()[0]
+    hotspots, members, capped = [], None, False
     if hotspot_min is not None:
-        hotspots, members = _hotspots(entries, hotspot_min, hotspot_radius_m, tz)
-    found = {}
-    current, start, end = None, 0, 0
-    for entry in sorted(_select(entries, max_distance_m, hide_repeats, members), key=_moment, reverse=True):
-        moment, distance = _moment(entry), entry["distance_m"]
-        if current is None or not start <= moment < end:
-            day = (_EPOCH + timedelta(microseconds=moment)).astimezone(tz).date()
-            start = _micros(datetime.combine(day, clock(), tz))
-            end = _micros(datetime.combine(day + timedelta(days=1), clock(), tz))
-            current = found.setdefault(day.isoformat(), {
-                "day": day.isoformat(), "start": start, "end": end,
-                "count": 0, "repeats": 0, "min_distance_m": distance})
-        current["count"] += 1
-        current["repeats"] += int(entry["repeat"])
-        current["min_distance_m"] = min(current["min_distance_m"], distance)
+        history, capped = _history(c, location_id, until)
+        hotspots, members = _hotspots(history, hotspot_min, hotspot_radius_m, tz)
+    found, cursor, scanned = [], 2**62 if before is None else before, 0
+    while len(found) < limit and scanned < DAYS_SCANNED:
+        newest = _latest(c, location_id, cursor, until)
+        if newest is None:
+            break
+        day = (_EPOCH + timedelta(microseconds=newest)).astimezone(tz).date()
+        start = _micros(datetime.combine(day, clock(), tz))
+        end = _micros(datetime.combine(day + timedelta(days=1), clock(), tz))
+        chosen = _select(_window(c, location_id, start, end, until), max_distance_m, hide_repeats, members)
+        if chosen:
+            found.append({"day": day.isoformat(), "start": start, "end": end, "count": len(chosen),
+                          "repeats": sum(e["repeat"] for e in chosen),
+                          "min_distance_m": min(e["distance_m"] for e in chosen)})
+        cursor, scanned = start, scanned + 1
     location = c.execute(
         "SELECT name,lat,lon,record_radius_m,alarm_radius_m FROM locations WHERE location_id=?",
         (location_id,)).fetchone()
     gaps = [{"started_at": a, "ended_at": b, "cause": cause} for a, b, cause in c.execute(
         "SELECT started_at,ended_at,cause FROM source_gaps WHERE location_id=? OR location_id IS NULL "
         "ORDER BY started_at DESC LIMIT 500", (location_id,))]
-    return {"days": sorted(found.values(), key=lambda d: d["day"], reverse=True), "until": until,
+    return {"days": found, "until": until,
+            "next": None if _latest(c, location_id, cursor, until) is None else cursor,
             "location": dict(zip(("name", "lat", "lon", "record_radius_m", "alarm_radius_m"), location)),
             "gaps": gaps, "hotspots": hotspots[:HOTSPOT_LIMIT], "hotspot_total": len(hotspots),
-            "read_only": True}
+            "hotspot_capped": capped, "read_only": True}
 
 
 def page(c, location_id, *, start, end, until, sort="time_desc", offset=0, limit=100,
          max_distance_m=None, hide_repeats=False, hotspot_min=None, hotspot_radius_m=1000):
     """One page of the reports whose time lies in [start, end)."""
-    entries = _snapshot(c, location_id, until)
     members = None
     if hotspot_min is not None:
-        members = _hotspots(entries, hotspot_min, hotspot_radius_m, timezone.utc)[1]
-    chosen = [e for e in _select(entries, max_distance_m, hide_repeats, members) if start <= _moment(e) < end]
+        history = _history(c, location_id, until)[0]
+        members = _hotspots(history, hotspot_min, hotspot_radius_m, timezone.utc)[1]
+    chosen = _select(_window(c, location_id, start, end, until), max_distance_m, hide_repeats, members)
     key, reverse = SORTS[sort]
-    chosen.sort(key=key, reverse=reverse)
+    chosen = sorted(chosen, key=key, reverse=reverse)
     return {"entries": [dict(e) for e in chosen[offset:offset + limit]], "total": len(chosen),
             "offset": offset, "read_only": True}
 
@@ -253,15 +312,21 @@ def arguments(op, payload):
     elif "hotspot_radius_m" in payload:
         raise ValueError("hotspot_radius_m")
     if op == "journal_days":
-        allowed |= {"time_zone"}
+        allowed |= {"time_zone", "until", "before", "limit"}
         zone(payload.get("time_zone"))
         result["time_zone"] = payload["time_zone"]
+        for name in ("until", "before"):
+            if name in payload:
+                result[name] = integer(name, 0, 2**62)
+        result["limit"] = integer("limit", 1, DAYS_MAX, DAYS_DEFAULT)
     else:
         allowed |= {"start", "end", "until", "sort", "offset", "limit"}
         for name in ("start", "end", "until"):
             result[name] = integer(name, 0, 2**53)
         result["offset"] = integer("offset", 0, 10_000_000, 0)
         result["limit"] = integer("limit", 1, PAGE_MAX, 100)
+        if result["end"] - result["start"] > WINDOW_MAX_US:
+            raise ValueError("window")
         result["sort"] = payload.get("sort", "time_desc")
         if result["sort"] not in SORTS:
             raise ValueError("sort")

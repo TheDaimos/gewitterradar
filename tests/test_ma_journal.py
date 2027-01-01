@@ -1,4 +1,5 @@
 """MA journal views: days, pages, filters, privacy. Standard library only."""
+import asyncio
 import importlib
 from pathlib import Path
 import sys
@@ -150,3 +151,47 @@ class JournalViewTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class JournalScaleTests(JournalViewTests):
+    async def test_days_come_in_bounded_pages_with_a_stable_snapshot(self):
+        for day in range(2, 12):
+            await self.add(us(2027, 1, day, 12), 500, False)
+        first = await self.days(limit=5)
+        self.assertEqual([d["day"] for d in first["days"]],
+                         [f"2027-01-{n:02d}" for n in (11, 10, 9, 8, 7)])
+        await self.add(us(2027, 1, 3, 13), 500, False, received=us(2027, 2, 1))  # after the snapshot
+        rest = await self.days(limit=90, until=first["until"], before=first["next"])
+        self.assertIsNone(rest["next"])
+        self.assertEqual(sum(d["count"] for d in first["days"] + rest["days"]), 14)
+
+    async def test_a_late_redelivery_stays_a_repeat_without_loading_the_history(self):
+        moment = us(2027, 1, 20, 12)
+        await self.add(moment, 100, False)
+        await self.add(moment, 100, False, received=moment + 20 * 3600 * 1_000_000)
+        day = (await self.days())["days"][0]
+        self.assertEqual((day["count"], day["repeats"]), (2, 1))
+
+    async def test_windows_are_limited(self):
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await self.page({"start": 0, "end": us(2027, 1, 1)}, 1)
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await self.days(limit=1000)
+
+    async def test_stopping_waits_for_a_running_read(self):
+        gate, seen = __import__("threading").Event(), []
+
+        def slow(c):
+            gate.wait(5)
+            seen.append(c.execute("SELECT count(*) FROM lightning_reports").fetchone()[0])
+
+        reading = asyncio.ensure_future(self.db.async_read(slow))
+        await asyncio.sleep(0.05)
+        await self.add(us(2027, 1, 30), 1, False)  # writing is not blocked by the reader
+        stopping = asyncio.ensure_future(self.db.async_stop())
+        await asyncio.sleep(0.05)
+        self.assertFalse(stopping.done())
+        gate.set()
+        await stopping
+        await reading
+        self.assertEqual(len(seen), 1)

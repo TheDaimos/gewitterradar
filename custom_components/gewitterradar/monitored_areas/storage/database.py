@@ -32,6 +32,8 @@ class Database:
         self._accepting = False
         self._gate = Lock()
         self._status = StorageStatus(StorageState.NOT_STARTED)
+        self._readers: set = set()
+        self._reader_slots = asyncio.Semaphore(2)
 
     @property
     def status(self) -> StorageStatus:
@@ -219,10 +221,42 @@ class Database:
             self._queue.put_nowait((operation,result,kind))
         return await asyncio.wrap_future(result)
 
+    async def async_read(self, operation: Callable[[sqlite3.Connection], T]) -> T:
+        """Long read on its own read-only connection; capture keeps writing.
+
+        The operation sees one snapshot. async_stop waits for it.
+        """
+        async with self._reader_slots:
+            with self._gate:
+                if not self._accepting or self._closed.done():
+                    raise DatabaseUnavailable("read")
+
+            def run():
+                conn = sqlite3.connect(f"{self._path.resolve().as_uri()}?mode=ro", uri=True,
+                                       timeout=5, isolation_level=None)
+                try:
+                    conn.execute("BEGIN")
+                    return operation(conn)
+                finally:
+                    conn.close()
+
+            task = asyncio.ensure_future(asyncio.to_thread(run))
+            self._readers.add(task)
+            task.add_done_callback(self._readers.discard)
+            try:
+                return await asyncio.shield(task)
+            except sqlite3.Error as exc:
+                code = classify(exc) or "storage_unavailable"
+                raise StorageError(code, "read") from exc
+
     async def async_stop(self) -> None:
         async with self._lock:
             if self._thread is None:
                 return
+            with self._gate:
+                self._accepting = False
+            while self._readers:
+                await asyncio.wait(set(self._readers))
             cleanup = asyncio.create_task(self._finish())
             try:
                 await asyncio.shield(cleanup)

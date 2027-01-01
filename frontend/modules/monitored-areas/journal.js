@@ -62,14 +62,26 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  let view=null,generation=0;
  const alive=mine=>mine===generation&&dialog.overlay.isConnected&&verifyContext();
  const query=()=>({hide_repeats:repeats.value==='hide',...(distance.value?{max_distance_m:Number(distance.value)}:{}),...(places.value?{hotspot_min:Number(places.value),hotspot_radius_m:Number(radius.value)}:{})});
+ const dayQuery=extra=>({...query(),time_zone:timeZone,limit:range.value==='all'?30:Number(range.value),...extra});
  const shownDays=()=>range.value==='all'?view.days:view.days.slice(0,Number(range.value));
  const fetchPage=(day,extra)=>port.journalPage(place.uid,{...query(),start:day.start,end:day.end,until:view.until,sort:sort.value,...extra});
  const dayLabel=day=>en?day.day.split('-').reverse().join('/'):day.day.split('-').reverse().join('.');
 
- async function exportDays(days,kind,trigger){
-  const mine=generation,total=days.reduce((n,d)=>n+d.count,0);
-  if(total>EXPORT_MAX){status.textContent=t(`Export auf ${EXPORT_MAX} Meldungen begrenzt. Bitte Zeitraum oder Entfernung eingrenzen (${total} gewählt).`,`Export is limited to ${EXPORT_MAX} reports. Please narrow period or distance (${total} selected).`);return;}
-  trigger.disabled=true;
+ // "All days" also covers the older days that are not on screen yet.
+ async function allDays(){
+  const days=[...view.days];let next=view.next??null;
+  while(next!=null&&days.reduce((n,d)=>n+d.count,0)<=EXPORT_MAX){
+   const more=await port.journalDays(place.uid,dayQuery({limit:90,until:view.until,before:next}));days.push(...more.days);next=more.next??null;}
+  return days;
+ }
+
+ async function exportDays(selection,kind,trigger){
+  const mine=generation;trigger.disabled=true;
+  let days=selection;
+  if(days===null){try{days=await allDays();}catch{days=[];status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}}
+  if(!days.length||!alive(mine)){trigger.disabled=false;return;}
+  const total=days.reduce((n,d)=>n+d.count,0);
+  if(total>EXPORT_MAX){status.textContent=t(`Export auf ${EXPORT_MAX} Meldungen begrenzt. Bitte Zeitraum oder Entfernung eingrenzen (${total} gewählt).`,`Export is limited to ${EXPORT_MAX} reports. Please narrow period or distance (${total} selected).`);trigger.disabled=false;return;}
   try{
    const entries=[];
    for(const day of days)for(let offset=0;;){
@@ -143,13 +155,26 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   list.append(block);
  }
 
+ const selection=()=>range.value==='all'?null:shownDays();
+ function olderButton(){
+  const older=button(t('Ältere Tage laden','Load older days'),async()=>{
+   const mine=generation;older.disabled=true;
+   try{const more=await port.journalDays(place.uid,dayQuery({until:view.until,before:view.next}));if(!alive(mine))return;
+    older.remove();view.days.push(...more.days);view.next=more.next??null;for(const day of more.days)dayBlock(day,false);if(view.next!=null)olderButton();
+   }catch{if(alive(mine)){status.textContent=t('Meldungen konnten nicht geladen werden.','Reports could not be loaded.');older.disabled=false;}}
+  });
+  older.className='gr-ma-jolder';list.append(older);
+ }
+
  function render(){
   list.replaceChildren();dialog.footer.replaceChildren();
   const days=shownDays();
   status.textContent=days.length?t('Zeile antippen für Details. Zeiten in ','Tap a row for details. Times in ')+timeZone+'.':t('Keine Meldungen für diese Auswahl.','No reports for this selection.');
   if(places.value)hotspotBlock();
   days.forEach((day,i)=>dayBlock(day,i===0));
-  const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(shownDays(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(shownDays(),'pdf',pdf));
+  if(view.hotspot_capped&&places.value)status.textContent+=' '+t('Häufige Einschlagorte: nur die neuesten 200.000 Meldungen ausgewertet.','Frequent places: only the newest 200,000 reports evaluated.');
+  if(range.value==='all'&&view.next!=null)olderButton();
+  const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(selection(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(selection(),'pdf',pdf));
   csv.disabled=pdf.disabled=!days.length;
   const evaluate=button(t('Auswertungen','Analysis'),async()=>{
    try{const {openAnalysis}=await import('./analysis.js?v=41464r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
@@ -160,12 +185,13 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
 
  async function reload(){
   const mine=++generation;status.textContent=t('Wird geladen …','Loading …');list.replaceChildren();dialog.footer.replaceChildren();
-  try{const next=await port.journalDays(place.uid,{...query(),time_zone:timeZone});if(!alive(mine))return;view=next;render();}
+  try{const next=await port.journalDays(place.uid,dayQuery());if(!alive(mine))return;view=next;render();}
   catch{if(alive(mine)){status.textContent=t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
  }
  distance.onchange=repeats.onchange=radius.onchange=()=>void reload();
  places.onchange=()=>{showRadius();void reload();};
- sort.onchange=range.onchange=()=>{if(view){generation++;render();}};
+ sort.onchange=()=>{if(view){generation++;render();}};
+ range.onchange=()=>void reload();
  void reload();
  return dialog;
 }

@@ -23,8 +23,7 @@ DISTANCE_STEPS_M = (1000, 5000, 10_000, 20_000, 50_000)
 _FIRST_DAY = date(2000, 1, 1)
 
 
-class RangeTooLarge(ValueError):
-    """More reports than one evaluation may load."""
+RangeTooLarge = journal.RangeTooLarge
 
 
 def _local(micros, tz):
