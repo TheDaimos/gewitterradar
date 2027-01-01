@@ -84,7 +84,8 @@ Unverändert Vertrag 1 mit `stream`/`sequence` zum Erkennen von Verlusten; keine
 
 Lokal: 367 Python-Tests (1 übersprungen), 50 Node-Tests, Isolationsschutz, MA-Skripttests und Oberflächen-
 Durchläufe. Der Leistungs-Browsertest ist zeitabhängig und kann bei paralleler Last fehlschlagen; einzeln
-läuft er durch. CI: siehe Läufe zum jeweiligen Commit.
+läuft er durch. CI zu `adb1c144`: 21 von 21 ausgelösten Läufen erfolgreich.
+Oberflächen-Durchläufe auf dem Endstand wiederholt.
 
 ## 15. FINAL-Readiness MA-001..056
 
@@ -115,6 +116,8 @@ Als tatsächlich fehlerhaft ist kein Punkt bekannt.
 
 ## 16. Offene Restrisiken
 
+- Gleichzeitiges Importieren, Erfassen und Auswerten sowie Rechtefehler beim Wiederherstellen sind nur
+  teilweise durch Tests abgedeckt.
 - Kein Lauf über Stunden; Wachstum der WAL-Datei bei lange offenen Lesern nicht gezielt geprüft.
 - Beim Start kostet die Schnellprüfung bei 2 Mio. Meldungen rund 7 s.
 - Aufbewahrte ersetzte Datenbankstände (`replaced-…`) lassen sich nicht in der Oberfläche löschen.
@@ -124,8 +127,8 @@ Als tatsächlich fehlerhaft ist kein Punkt bekannt.
 
 ## 17. Installationskandidat (nur DEV)
 
-Quellstand `adb1c14426bda0806e8f67fc4cab8cb7198e973c` (V4.14.73). Vor der Installation prüfen, dass die CI-
-Läufe dieses Commits grün sind; ein nachfolgender `build(gr): regenerate …`-Commit ändert nur Lieferspiegel.
+`adb1c14426bda0806e8f67fc4cab8cb7198e973c` (V4.14.73), CI grün. Spätere Commits auf dem Zweig ändern nur
+Dokumentation; `custom_components/` ist unverändert.
 
 ## 18. Migration und Rückweg
 
