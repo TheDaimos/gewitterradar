@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {buildCsv,buildPdf,bearing,fileName,mapsUrl} from '../frontend/modules/monitored-areas/journal-export.js';
+import {buildCsv,buildPdf,bearing,fileName,mapsUrl,validColumns,FULL_COLUMNS} from '../frontend/modules/monitored-areas/journal-export.js';
 
 const entry={source_key:'blitzortung',observed_at:1798797600000000,received_at:1798797604000000,distance_m:1234,
  strike_lat:10.01,strike_lon:20,location_lat:10,location_lon:20,record_radius_m:50000,repeat:false};
@@ -40,4 +40,12 @@ test('status names, gap causes and the cache key of the changed port',async()=>{
  const fs=await import('node:fs'),read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
  const revision=read('version.js').match(/runtimeRevision:"([^"]+)"/)[1];
  assert.ok(read('modules/ui/controls.js').includes('location-port.js?v='+revision));
+});
+
+test('a column profile keeps the chosen order and falls back to all columns',()=>{
+ const csv=buildCsv({...data,columns:['distance','date','unknown','date']}).trimEnd().split('\r\n');
+ assert.equal(csv[0],'\ufeffEntfernung km;Datum');
+ assert.ok(csv.every(line=>line.split(';').length===2));
+ assert.equal(buildCsv({...data,columns:[]}).split('\r\n')[0].split(';').length,FULL_COLUMNS.length);
+ assert.deepEqual(validColumns('date'),[]);
 });

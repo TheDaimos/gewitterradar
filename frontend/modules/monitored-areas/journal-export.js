@@ -23,13 +23,22 @@ export const gapText=(cause,en=false)=>GAPS[cause]?.[en?1:0]??String(cause??'');
 // Spreadsheet programs run cells that start like a formula; names are user text.
 export const cell=(value,separator)=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text)&&!/^-?\d+(,\d+)?$/.test(text))text="'"+text;return text.includes(separator)||/["\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
 
-export function buildCsv({location,entries,gaps=[],zone,en=false}){
+// Column profiles (MA-041). Keys are stable; the order chosen by the user is kept.
+export const COLUMNS={type:['Art','Type'],date:['Datum','Date'],time:['Uhrzeit','Time'],zone:['Zeitzone','Time zone'],place:['Standort','Place'],
+ place_lat:['Standort Breite','Place latitude'],place_lon:['Standort Länge','Place longitude'],radius:['Radius km','Radius km'],strike_lat:['Blitz Breite','Strike latitude'],strike_lon:['Blitz Länge','Strike longitude'],
+ distance:['Entfernung km','Distance km'],direction:['Richtung','Direction'],delay:['Verzögerung s','Delay s'],status:['Status','Status'],source:['Quelle','Source'],maps:['Google Maps','Google Maps'],end_date:['Ende Datum','End date'],end_time:['Ende Uhrzeit','End time']};
+export const FULL_COLUMNS=Object.keys(COLUMNS);
+export const STANDARD_COLUMNS=['type','date','time','distance','direction','status','strike_lat','strike_lon','maps','end_date','end_time'];
+export const validColumns=list=>Array.isArray(list)?[...new Set(list.filter(key=>Object.hasOwn(COLUMNS,key)))]:[];
+
+export function buildCsv({location,entries,gaps=[],zone,en=false,columns=FULL_COLUMNS}){
  const t=pick(en),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=(v,d)=>decimal(v,d,en),km=v=>kilometres(v,en);
- const rows=[en?['Type','Date','Time','Time zone','Place','Place latitude','Place longitude','Radius km','Strike latitude','Strike longitude','Distance km','Direction','Delay s','Status','Source','Google Maps','End date','End time']
-  :['Art','Datum','Uhrzeit','Zeitzone','Standort','Standort Breite','Standort Länge','Radius km','Blitz Breite','Blitz Länge','Entfernung km','Richtung','Verzögerung s','Status','Quelle','Google Maps','Ende Datum','Ende Uhrzeit']];
+ const chosen=validColumns(columns).length?validColumns(columns):FULL_COLUMNS;
+ const rows=[chosen.map(key=>COLUMNS[key][en?1:0])],add=record=>rows.push(chosen.map(key=>record[key]??''));
  for(const e of entries){const delay=delaySeconds(e);
-  rows.push([t('Blitz','Strike'),day(moment(e)),time(moment(e)),zone,location.name,num(e.location_lat,5),num(e.location_lon,5),km(e.record_radius_m),num(e.strike_lat,5),num(e.strike_lon,5),km(e.distance_m),bearing(e,en),delay==null?'':num(delay,1),statusText(e,en),e.source_key,mapsUrl(e.strike_lat,e.strike_lon),'','']);}
- for(const g of gaps)rows.push([t('Datenlücke','Data gap'),day(g.started_at),time(g.started_at),zone,location.name,'','','','','','','','',gapText(g.cause,en),'','',g.ended_at==null?t('offen','open'):day(g.ended_at),g.ended_at==null?'':time(g.ended_at)]);
+  add({type:t('Blitz','Strike'),date:day(moment(e)),time:time(moment(e)),zone,place:location.name,place_lat:num(e.location_lat,5),place_lon:num(e.location_lon,5),radius:km(e.record_radius_m),strike_lat:num(e.strike_lat,5),strike_lon:num(e.strike_lon,5),
+   distance:km(e.distance_m),direction:bearing(e,en),delay:delay==null?'':num(delay,1),status:statusText(e,en),source:e.source_key,maps:mapsUrl(e.strike_lat,e.strike_lon)});}
+ for(const g of gaps)add({type:t('Datenlücke','Data gap'),date:day(g.started_at),time:time(g.started_at),zone,place:location.name,status:gapText(g.cause,en),end_date:g.ended_at==null?t('offen','open'):day(g.ended_at),end_time:g.ended_at==null?'':time(g.ended_at)});
  return '\ufeff'+rows.map(r=>r.map(value=>cell(value,en?',':';')).join(en?',':';')).join('\r\n')+'\r\n';
 }
 

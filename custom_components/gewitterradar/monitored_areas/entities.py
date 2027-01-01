@@ -109,7 +109,11 @@ class EntityManager:
     async def _refresh(self):
         database, capture = self._runtime.database, self._runtime.capture
         maintenance = getattr(self._runtime, "maintenance", None)
-        if database is None or (maintenance is not None and maintenance.restoring):
+        if database is None:
+            return
+        if maintenance is not None and maintenance.restoring:
+            self.data = {}              # unknown, not "quiet", while the database is replaced
+            self._write_states()
             return
         live = None if capture is None else {"locations": dict(capture.locations),
             "listening": capture.listening, "storage_failing": capture.storage_failing}

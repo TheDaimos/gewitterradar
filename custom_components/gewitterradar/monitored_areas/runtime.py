@@ -136,7 +136,8 @@ class MonitoredAreasRuntime:
 
         self.maintenance = self.api.maintenance = Maintenance(
             self.database, self._hass.config.config_dir,
-            stop_writers=self._async_stop_capture, start_writers=self._async_resume_capture)
+            stop_writers=self._async_stop_capture, start_writers=self._async_resume_capture,
+            diagnostics=self._diagnostics)
         maintenance = self.maintenance
 
         async def due(_now=None):
@@ -145,6 +146,16 @@ class MonitoredAreasRuntime:
         cancel = [async_call_later(self._hass, 600, due),
                   async_track_time_interval(self._hass, due, timedelta(hours=1))]
         self._stop_backups = lambda: [stop() for stop in cancel]
+
+    def _diagnostics(self) -> dict:
+        """State of capture for the maintenance dialog: flags and counters only."""
+        capture = self.capture
+        state = {"running": capture is not None, "capture_error": self.capture_error, "push_error": self.push_error}
+        if capture is not None:
+            state.update(listening=capture.listening, storage_failing=capture.storage_failing,
+                         pending=capture.pending, last_reception_at=capture.last_reception_at,
+                         counters=dict(capture.counters))
+        return state
 
     async def _async_stop_capture(self) -> None:
         async with self._lock:

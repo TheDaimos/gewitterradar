@@ -103,7 +103,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
   status.textContent='';loader.start(t('Auswertung wird berechnet …','Calculating analysis …'));
   const used=query();
   try{const result=await port.analysis([...selected],used);if(!alive(mine))return;loader.stop();view={...result,query:used};status.textContent=t('Zeiten in ','Times in ')+timeZone+'.';render();actions();}
-  catch(error){if(!alive(mine))return;loader.stop();status.textContent=error?.code==='range_too_large'?t('Zu viele Meldungen. Bitte den Zeitraum verkürzen.','Too many reports. Please choose a shorter period.'):t('Die Auswertung kann momentan nicht berechnet werden. Die Daten bleiben unverändert.','The analysis cannot be calculated at the moment. The data stays unchanged.');actions();}
+  catch(error){if(!alive(mine))return;loader.stop();status.textContent=error?.code==='maintenance_running'?t('Gerade läuft eine Wartung. Bitte gleich erneut versuchen.','Maintenance is running. Please try again shortly.'):error?.code==='range_too_large'?t('Zu viele Meldungen. Bitte den Zeitraum verkürzen.','Too many reports. Please choose a shorter period.'):t('Die Auswertung kann momentan nicht berechnet werden. Die Daten bleiben unverändert.','The analysis cannot be calculated at the moment. The data stays unchanged.');actions();}
  }
  async function places(){
   const found=[];

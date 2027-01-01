@@ -2,6 +2,7 @@
 // Read-only. Every server value is rendered as text, never as markup.
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader,paint} from './loading.js?v=41464r1';
+import {createColumnProfile} from './column-profile.js?v=41464r1';
 import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41464r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
@@ -51,7 +52,8 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-jfilters';const status=el('p');status.setAttribute('role','status');const list=el('div');
  const loader=createLoader({en});
- dialog.body.append(filters,status,loader.element,list);
+ const columnProfile=createColumnProfile({port,locationId:place.uid,en});
+ dialog.body.append(filters,columnProfile.element,status,loader.element,list);
  const choose=(label,options,selected)=>{const wrap=el('label',label),select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;wrap.append(select);filters.append(wrap);return select;};
  const range=choose(t('Zeitraum','Period'),[['all',t('Alle Tage','All days')],['1',t('Neuester Tag','Latest day')],['7',t('7 neueste Tage','Latest 7 days')],['30',t('30 neueste Tage','Latest 30 days')]],'all');
  const sort=choose(t('Sortierung','Sort by'),[['time_desc',t('Neueste zuerst','Newest first')],['time_asc',t('Älteste zuerst','Oldest first')],['distance_asc',t('Nächste zuerst','Nearest first')],['distance_desc',t('Weiteste zuerst','Farthest first')]],'time_desc');
@@ -97,7 +99,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
    loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!alive(mine))return;
    const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):'',places.value?t(`nur häufige Einschlagorte (ab ${places.value} Treffern, Umkreis ${radius.value} m)`,`frequent places only (${places.value} hits or more, radius ${radius.value} m)`):''].filter(Boolean).join(', ');
    const data={location:view.location,entries,gaps,zone:timeZone,en};
-   if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv(data)],'text/csv;charset=utf-8');
+   if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv({...data,columns:columnProfile.columns()})],'text/csv;charset=utf-8');
    else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
    status.textContent=t(`${kind.toUpperCase()} mit ${entries.length} Meldungen erstellt.`,`${kind.toUpperCase()} with ${entries.length} reports created.`);
   }catch{if(alive(mine))status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
@@ -191,7 +193,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  async function reload(){
   const mine=++generation;status.textContent='';list.before(loader.element);loader.start(places.value?t('Häufige Einschlagorte werden gesucht …','Finding frequent strike places …'):t('Journal wird geladen …','Loading journal …'));list.replaceChildren();dialog.footer.replaceChildren();
   try{const next=await port.journalDays(place.uid,dayQuery());if(!alive(mine))return;loader.stop();view=next;render();}
-  catch{if(alive(mine)){loader.stop();status.textContent=t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
+  catch(error){if(alive(mine)){loader.stop();status.textContent=error?.code==='maintenance_running'?t('Gerade läuft eine Wartung. Bitte gleich erneut versuchen.','Maintenance is running. Please try again shortly.'):t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
  }
  distance.onchange=repeats.onchange=radius.onchange=()=>void reload();
  places.onchange=()=>{showRadius();void reload();};

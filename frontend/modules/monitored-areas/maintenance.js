@@ -18,12 +18,12 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  const dialog=premiumDialog(owner,t('Sicherung & Wiederherstellung','Backup & restore'),{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-maintenance';
- const status=el('p'),health=el('div'),list=el('div'),space=el('p');status.setAttribute('role','status');
+ const status=el('p'),health=el('div'),list=el('div'),space=el('p'),capture=el('div');status.setAttribute('role','status');
  const auto=el('input');auto.type='checkbox';const autoLabel=el('label');autoLabel.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px';
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
  const loader=createLoader({en});
- dialog.body.append(loader.element,health,status,autoLabel,space,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),list);
+ dialog.body.append(loader.element,health,status,autoLabel,space,capture,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),list);
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message])?.[en?1:0]??t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.');};
  let busy=false;
@@ -48,6 +48,10 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
   const mb=bytes=>`${(bytes/1048576).toFixed(1)} MB`,free=state.space;
   space.textContent=free?t(`Datenbank ${mb(free.database_bytes)} · Sicherungen ${mb(free.backup_bytes)} · ersetzte Stände ${mb(free.replaced_bytes)} · frei ${mb(free.free_bytes)}`,`Database ${mb(free.database_bytes)} · backups ${mb(free.backup_bytes)} · replaced states ${mb(free.replaced_bytes)} · free ${mb(free.free_bytes)}`)+(free.free_bytes<free.backup_needs_bytes?' · '+t('Für eine weitere Sicherung ist zu wenig Platz.','Not enough space for another backup.'):'')+(state.auto_error?' · '+t('Letzte automatische Sicherung fehlgeschlagen.','The last automatic backup failed.'):''):'';
   health.replaceChildren(el('p',state.integrity==='ok'?t('Datenbankprüfung: in Ordnung.','Database check: ok.'):t('Datenbankprüfung fehlgeschlagen. Nichts wird automatisch zurückgesetzt. Bitte eine geprüfte Sicherung wiederherstellen.','Database check failed. Nothing is reset automatically. Please restore a checked backup.')),el('p',rowsText(state.rows)));
+  const live=state.capture,yes=value=>value?t('ja','yes'):t('nein','no');
+  capture.replaceChildren(...(live?[el('p',t('Erfassung läuft: ','Capture running: ')+yes(live.running)+(live.running?' · '+t('Empfang angemeldet: ','Listening: ')+yes(live.listening)+' · '+t('Speicherfehler: ','Storage failure: ')+yes(live.storage_failing):'')),
+   ...(live.running?[el('p',t('Letzte Meldung: ','Last report: ')+(live.last_reception_at?when(new Date(live.last_reception_at/1000).toISOString()):t('seit dem Start keine','none since start'))+' · '+t('gespeichert: ','stored: ')+(live.counters?.stored??0)+' · '+t('verworfen: ','discarded: ')+((live.counters?.invalid??0)+(live.counters?.lost_overflow??0)+(live.counters?.rejected??0)))]:[]),
+   ...(live.capture_error?[el('p',t('Fehler der Erfassung: ','Capture error: ')+live.capture_error)]:[]),...(live.push_error?[el('p',t('Fehler beim Versand: ','Push error: ')+live.push_error)]:[])]:[]));
   list.replaceChildren(el('p',t(`Automatische Sicherungen: die letzten ${state.auto_keep} bleiben erhalten. Eigene Sicherungen werden nie automatisch gelöscht.`,`Automatic backups: the last ${state.auto_keep} are kept. Manual backups are never removed automatically.`)));
   for(const item of found.backups){
    const section=el('fieldset'),box=el('div');

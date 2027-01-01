@@ -54,5 +54,23 @@ class TransferTests(unittest.IsolatedAsyncioTestCase):
                 await self.call("import_preview", bad)
 
 
+
+class ColumnSettingsTests(unittest.IsolatedAsyncioTestCase):
+    asyncSetUp = base.JournalViewTests.asyncSetUp
+    asyncTearDown = base.JournalViewTests.asyncTearDown
+    add = base.JournalViewTests.add
+    call = base.JournalViewTests.call
+
+    async def test_a_column_profile_is_stored_for_the_own_link_only(self):
+        current = (await self.call("preferences_get", {"location_id": self.loc}))["preferences"]
+        value = '{"csv_export": {"mode": "custom", "columns": ["date", "time"]}}'
+        await self.api.dispatch(actor_user_id="alice", is_admin=False, op="preferences_update", request={
+            "profile_id": "one", "request_id": uid(), "expected_revision": current["revision"],
+            "payload": {"link_id": current["link_id"], "display_settings_json": value}})
+        after = (await self.call("preferences_get", {"location_id": self.loc}))["preferences"]
+        self.assertEqual(after["display_settings_json"], value)
+        with self.assertRaisesRegex(api_mod.ApiError, "not_found"):
+            await self.call("preferences_get", {"location_id": self.loc}, actor="bob", profile="two")
+
 if __name__ == "__main__":
     unittest.main()

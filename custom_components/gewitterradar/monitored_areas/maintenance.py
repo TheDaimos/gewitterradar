@@ -39,7 +39,8 @@ class MaintenanceError(RuntimeError):
 
 
 class Maintenance:
-    def __init__(self, database, config_dir, *, stop_writers, start_writers):
+    def __init__(self, database, config_dir, *, stop_writers, start_writers, diagnostics=None):
+        self._diagnostics = diagnostics
         self._database = database
         self._config = Path(config_dir)
         self._path = self._config / "gewitterradar" / "monitored_areas" / "monitored_areas.sqlite3"
@@ -255,6 +256,7 @@ class Maintenance:
                     integrity = "unavailable"
                 return {"integrity": integrity, "space": await asyncio.to_thread(self._space),
                         "auto_error": self.auto_error,
+                        "capture": None if self._diagnostics is None else self._diagnostics(),
                         "schema_version": version, "rows": rows,
                         "auto_backup": await asyncio.to_thread(self._auto_enabled), "auto_keep": AUTO_KEEP}
             if op == "backup_list":

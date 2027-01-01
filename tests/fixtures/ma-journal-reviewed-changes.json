@@ -12,7 +12,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/runtime.py": {
       "before": "7230fd9246c001c3b85ea97d899c9f67fad3eb0bb3553e9c69e341eb7b12e2cd",
-      "after": "87bb389067db0631e86fb5e3d377fccc49b2bdc90cf5daa646b540320256719f"
+      "after": "88303d90a83ccee80f85c35aba18070d6798b3186c42b8a9e8a271159e8d126b"
     },
     "custom_components/gewitterradar/__init__.py": {
       "before": "3c1989c0434df4f4d55b0e890c7b8a813792352918ade3f77376d9c1bd939581",
