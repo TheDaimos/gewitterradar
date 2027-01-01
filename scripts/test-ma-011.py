@@ -119,4 +119,4 @@ class Tests(unittest.IsolatedAsyncioTestCase):
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
-# Schema after opening the database is V12 since 4.14.75.
+# Schema after opening the database is V12 since 4.14.76.

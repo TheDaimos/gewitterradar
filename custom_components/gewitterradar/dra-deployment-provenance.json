@@ -1,9 +1,9 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.75",
-  "build": "V4.14.75-DEV-2027-01-01",
-  "runtimeRevision": "41475r1",
-  "moduleSetId": "E414-75A1",
+  "productVersion": "4.14.76",
+  "build": "V4.14.76-DEV-2027-01-01",
+  "runtimeRevision": "41476r1",
+  "moduleSetId": "E414-76A1",
   "baselineFeatureHead": "d6be40506583d90ee7939337feacc9d97662db69",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",

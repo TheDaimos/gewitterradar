@@ -12,6 +12,14 @@ const STYLE=`
 @media(forced-colors:active){.gr-sel-menu{background:Canvas!important;border:1px solid CanvasText!important}.gr-sel-menu .gr-sel-option{color:CanvasText}.gr-sel-menu .gr-sel-option[aria-selected=true]{outline:2px solid Highlight}}
 `;
 
+// Full-screen window layers that must stay between status bar and navigation bar.
+const LAYERS=['.settings-backdrop','.radius-keypad-backdrop','.v407-location-search-backdrop','.compass-calibration-modal-backdrop','.medallion-calibration-modal-backdrop','.diagnostic-overlay','.diagnostic-performance-backdrop','.gr-vault-delete-overlay','#gr-ma-location-overview','#gr-ma-location-create','#gr-ma-geopoint-window','#gr-ma-tracker-settings','.gr-ma-rename-overlay','#gr-weather-source-popup','#weather-engine-diagnostic-backdrop','.gr-module-backdrop'];
+const SAFE_STYLE=LAYERS.map(l=>':host([data-gr-insets]) '+l).join(',')+
+ '{box-sizing:border-box!important;border-style:solid!important;border-color:transparent!important;border-width:var(--gr-safe-top,0px) 0 var(--gr-safe-bottom,0px)!important}'+
+ LAYERS.map(l=>':host([data-gr-insets]) '+l+'>:not(style)').join(',')+
+ '{max-height:calc(100dvh - var(--gr-safe-top,0px) - var(--gr-safe-bottom,0px) - 16px)!important}'+
+ '#weather-radar-preload-profile{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;font-size:14px!important;text-overflow:ellipsis}';
+
 /** Space the system bars cover when the web view is drawn edge to edge. */
 export function viewportInsets(root){
  const probe=document.createElement('div');
@@ -30,7 +38,7 @@ const eligible=node=>node?.tagName==='SELECT'&&!node.multiple&&!(node.size>1)&&!
 export function installGrSelect(root){
  let open=null,touch=null,touched=0,insetKey='';
  const publish=()=>{const {top,bottom}=viewportInsets(root),key=top+'/'+bottom;
-  if(key!==insetKey){insetKey=key;root.host?.style.setProperty('--gr-safe-top',top+'px');root.host?.style.setProperty('--gr-safe-bottom',bottom+'px');}
+  if(key!==insetKey){insetKey=key;root.host?.style.setProperty('--gr-safe-top',top+'px');root.host?.style.setProperty('--gr-safe-bottom',bottom+'px');root.host?.toggleAttribute('data-gr-insets',top>0||bottom>0);}
   return {top,bottom};};
  const close=(focus=false)=>{if(!open)return;const {menu,select,off}=open;open=null;off();menu.remove();
   select.setAttribute('aria-expanded','false');if(focus&&select.isConnected)select.focus({preventScroll:true});};
@@ -100,6 +108,7 @@ export function installGrSelect(root){
   if(performance.now()-touched>800)show(select);},true);
  root.addEventListener('keydown',event=>{const select=target(event);
   if(select&&['Enter',' ','ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();event.stopPropagation();show(select);}},true);
+ const safe=document.createElement('style');safe.textContent=SAFE_STYLE;root.append(safe);
  publish();window.addEventListener('resize',publish);
  return {close,publish};
 }

@@ -1208,6 +1208,11 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Keine Änderung an Datenbank, Erfassung oder Versand.
 - Stand: implementiert und lokal getestet (pytest, Node-Vergleich ohne neue Fehler, Browser-Nachbildung eines Android-Telefons). Nicht auf HA DEV geprüft, nicht vom Betreiber abgenommen.
 
+## V4.14.76 DEV — 2027-01-01 (Fenster zwischen den Systemleisten) · HA 0.25.262
+- Befund am Telefon mit V4.14.75: Das Konfigurationsfenster ragte unter Status- und Navigationsleiste, das Schließen-Kreuz war nicht erreichbar.
+- Korrektur: Alle bildschirmfüllenden Fensterebenen halten die Abstände der Systemleisten ein; das Feld „Niederschlags-Vorladebereich“ nutzt die volle Breite.
+- Stand: implementiert, in der Browser-Emulation geprüft (Konfigurationsfenster); noch nicht auf HA DEV geprüft oder abgenommen.
+
 ## V4.14.75 DEV — 2027-01-01 (Auswahllisten bleiben offen) · HA 0.25.261
 
 - Befund am Telefon mit V4.14.74: Die Listen „Sortierung“ und „Alle Standorte“ in der Standortverwaltung waren nach dem Antippen nicht zu sehen.
