@@ -1,10 +1,11 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
-import {translate,usesGerman} from './i18n.js?v=41469r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41469r1';
-import {createLoader,paint} from './loading.js?v=41469r1';
-import {createColumnProfile} from './column-profile.js?v=41469r1';
-import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41469r1';
+import {translate,usesGerman} from './i18n.js?v=41470r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41470r1';
+import {createLoader,paint} from './loading.js?v=41470r1';
+import {createColumnProfile} from './column-profile.js?v=41470r1';
+import {loadPdfFonts} from './pdf-fonts.js?v=41470r1';
+import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41470r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
 const SVG='http://www.w3.org/2000/svg';
@@ -101,7 +102,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
    const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):'',places.value?t(`nur häufige Einschlagorte (ab ${places.value} Treffern, Umkreis ${radius.value} m)`,`frequent places only (${places.value} hits or more, radius ${radius.value} m)`):''].filter(Boolean).join(', ');
    const data={location:view.location,entries,gaps,zone:timeZone,en};
    if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv({...data,language,columns:columnProfile.columns()})],'text/csv;charset=utf-8');
-   else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,language,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
+   else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,language,logo:await loadLogo(),fonts:await loadPdfFonts(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
    status.textContent=t(`${kind.toUpperCase()} mit ${entries.length} Meldungen erstellt.`,`${kind.toUpperCase()} with ${entries.length} reports created.`);
   }catch{if(alive(mine))status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
   finally{loader.stop();trigger.disabled=false;}
@@ -185,7 +186,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(selection(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(selection(),'pdf',pdf));
   csv.disabled=pdf.disabled=!days.length;
   const evaluate=button(t('Auswertungen','Analysis'),async()=>{
-   try{const {openAnalysis}=await import('./analysis.js?v=41469r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
+   try{const {openAnalysis}=await import('./analysis.js?v=41470r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
    catch{status.textContent=t('Die Auswertungen konnten nicht geöffnet werden.','The analysis could not be opened.');}});
   evaluate.hidden=typeof port.analysis!=='function';
   dialog.footer.append(evaluate,csv,pdf,button(t('Aktualisieren','Refresh'),()=>void reload()));

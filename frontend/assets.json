@@ -102,7 +102,7 @@
   },
   {
     "file": "assets/gewitterradar-runtime-manifest.json",
-    "sha256": "24f491da5e82ecbc863dfea9ec6658ad3bc43aa9760b291a6dedae932fab2710",
+    "sha256": "23f2b30f79775e8cb17cd295ec6fdd57d7c6eb45371f27f791b12c7b60e94990",
     "protected": false,
     "sizeBytes": 3067
   },
@@ -558,6 +558,13 @@
     "sha256": "5b27296023da69f86c87cab857b6c18206be5027f2b364a7b724925da462a8a8",
     "sizeBytes": 666052,
     "protected": true,
+    "referenced": true
+  },
+  {
+    "file": "assets/gewitterradar-pdf-fonts-v1.bin",
+    "sha256": "17400d930d9eccead9fd2dbfac8c3261f1467e3dc54b1752edbd6f2eacb9c6f6",
+    "sizeBytes": 166099,
+    "protected": false,
     "referenced": true
   }
 ]

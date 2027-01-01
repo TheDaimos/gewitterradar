@@ -1,4 +1,4 @@
-import {translate,pdfLanguage} from './i18n.js?v=41469r1';
+import {translate,pdfLanguage} from './i18n.js?v=41470r1';
 // MA lightning journal exports: CSV and a self-contained PDF with map links.
 export const mapsUrl=(lat,lon)=>'https://www.google.com/maps/search/?api=1&query='+Number(lat).toFixed(5)+','+Number(lon).toFixed(5);
 export const momentOf=entry=>(entry.observed_at??entry.received_at)/1000;
@@ -21,6 +21,7 @@ export const statusText=(entry,en=false,language='')=>pick(en,language)(...(STAT
 const GAPS={restart:['Neustart','restart'],unclean_stop:['unerwarteter Stopp','unclean stop'],source_unavailable:['Quelle nicht verfügbar','source unavailable'],source_lost:['Quelle verloren','source lost'],
  source_disconnected:['Quelle getrennt','source disconnected'],source_missing:['Quelle fehlt','source missing'],not_covered:['Standort nicht abgedeckt','place not covered'],storage_failing:['Speicherfehler','storage failure'],storage_unavailable:['Speicher nicht verfügbar','storage unavailable'],
  paused:['Manuell pausiert','paused manually'],disabled:['Überwachung ausgeschaltet','monitoring switched off'],coverage_lost:['Abdeckung verloren','coverage lost'],coverage_unknown:['Abdeckung unbekannt','coverage unknown'],import_incomplete:['Import unvollständig','import incomplete'],
+ events_lost:['Meldungen verloren (Überlast)','reports lost (overload)'],
  no_source:['Keine Quelle eingerichtet','no source set up'],no_event_entities:['Quelle liefert keine Ereignisse','source provides no events'],status_unknown:['Status unbekannt','status unknown'],observation_unverified:['Beobachtung nicht bestätigt','observation not confirmed']};
 export const gapText=(cause,en=false,language='')=>GAPS[cause]?pick(en,language)(...GAPS[cause]):String(cause??'');
 
@@ -46,24 +47,56 @@ export function buildCsv({location,entries,gaps=[],zone,en=false,language='',col
  return '\ufeff'+rows.map(r=>r.map(value=>cell(value,en?',':';')).join(en?',':';')).join('\r\n')+'\r\n';
 }
 
-// Minimal PDF writer: Helvetica (WinAnsi), A4, vector icon, URI link annotations.
-const winAnsi=text=>Array.from(String(text),ch=>{const code=ch.codePointAt(0);
- if(ch==='–'||ch==='—')return '\x96';if(ch==='„')return '\x84';if(ch==='“')return '\x93';if(ch==='’')return '\x92';if(ch==='€')return '\x80';
- return code>=32&&code<256?ch:'?';}).join('');
-export const literal=text=>'('+winAnsi(text).replace(/[\\()]/g,'\\$&')+')';
 const W=595,H=842,M=36;
-// Navigation arrow, the same shape as the dialog button.
-const icon=(x,y)=>`q 0.07 0.36 0.62 rg ${x+5} ${y+11} m ${x+10} ${y} l ${x+5} ${y+3} l ${x} ${y} l h f Q\n`;
+// Minimal PDF writer: A4, vector icon, URI link annotations. Helvetica/Times (WinAnsi) are built in;
+// if a text needs more letters, the embedded fonts from pdf-fonts.js are used for the whole document.
+const EXTRA=new Map([['€',0x80],['‚',0x82],['„',0x84],['…',0x85],['‘',0x91],['’',0x92],['“',0x93],['”',0x94],['•',0x95],['–',0x96],['—',0x97],['−',0x2D]]);
+const ansiCode=ch=>{const known=EXTRA.get(ch);if(known!==undefined)return known;const code=ch.codePointAt(0);return code>=32&&code<127||code>=160&&code<256?code:null;};
+const winAnsi=text=>Array.from(text,ch=>{const code=ansiCode(ch);return code===null?'?':String.fromCharCode(code);}).join('');
+const escape=text=>text.replace(/[\\()]/g,'\\$&');
+// Holds the text unencoded; assemblePdf encodes it once it knows which fonts the document needs.
+export const literal=text=>'('+escape(String(text).normalize('NFC').replace(/[\x00-\x1f]/g,' '))+')';
+const TOKEN=/\/(F[123]) [\d.]+ Tf|\(((?:\\[\s\S]|[^\\()])*)\) Tj/g;
+const plain=value=>value.replace(/\\([\s\S])/g,'$1');
+const hex=(value,width=4)=>value.toString(16).toUpperCase().padStart(width,'0');
+const utf16=text=>Array.from({length:text.length},(_,i)=>hex(text.charCodeAt(i))).join('');
+const needsFonts=text=>Array.from(text).some(ch=>ansiCode(ch)===null);
+const binary=bytes=>{let out='';for(let i=0;i<bytes.length;i+=32768)out+=String.fromCharCode.apply(null,bytes.subarray(i,i+32768));return out;};
+const W_OF=(face,used)=>[...used.keys()].sort((a,b)=>a-b).map(gid=>`${gid} [${face.widths[gid]}]`).join(' ');
+function toUnicode(used){
+ const rows=[...used].sort((a,b)=>a[0]-b[0]).map(([gid,ch])=>`<${hex(gid)}> <${utf16(ch)}>`),blocks=[];
+ for(let i=0;i<rows.length;i+=100){const part=rows.slice(i,i+100);blocks.push(`${part.length} beginbfchar\n${part.join('\n')}\nendbfchar`);}
+ return `/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n${blocks.join('\n')}\nendcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n`;}
 
 // Shared object assembly; page.o holds the drawing operators, page.links the URI annotations.
-export function assemblePdf(pages,logo=null,linkLabel=''){
- const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>'];
+export function assemblePdf(pages,logo=null,linkLabel='',fonts=null){
+ const builtIn={F1:'Helvetica',F2:'Helvetica-Bold',F3:'Times-Roman'};
+ const embed=!!fonts&&pages.some(page=>[...page.o.matchAll(TOKEN)].some(m=>m[2]!==undefined&&needsFonts(plain(m[2]))));
+ const used={F1:new Map(),F2:new Map(),F3:new Map()};
+ const contents=pages.map(page=>{let face='F1';return page.o.replace(TOKEN,(match,font,text)=>{
+   if(font){face=font;return match;}
+   if(!embed)return '('+escape(winAnsi(plain(text)))+') Tj';
+   const codes=Array.from(plain(text),ch=>{const gids=fonts[face].gids,known=gids.get(ansiCode(ch)===0x2D?45:ch.codePointAt(0)),gid=known??gids.get(63);
+    used[face].set(gid,known===undefined?'?':ch);return hex(gid);});
+   return `<${codes.join('')}> Tj`;});});
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>',''];
+ const add=body=>objects.push(body);
+ const stream=(dictionary,data)=>add(`<< ${dictionary}/Length ${data.length} >>\nstream\n${data}\nendstream`);
+ const refs=['F1','F2','F3'].map(key=>{
+  if(!embed)return `/${key} ${add(`<< /Type /Font /Subtype /Type1 /BaseFont /${builtIn[key]} /Encoding /WinAnsiEncoding >>`)} 0 R`;
+  const face=fonts[key];
+  const file=stream(`/Filter /FlateDecode /Length1 ${face.length1} `,binary(face.data));
+  const descriptor=add(`<< /Type /FontDescriptor /FontName /${face.name} /Flags ${face.flags} /FontBBox [${face.bbox.join(' ')}] /ItalicAngle 0 /Ascent ${face.ascent} /Descent ${face.descent} /CapHeight ${face.capHeight} /StemV ${key==='F2'?140:80} /FontFile2 ${file} 0 R >>`);
+  const descendant=add(`<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${face.name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${descriptor} 0 R /CIDToGIDMap /Identity /DW 500 /W [${W_OF(face,used[key])}] >>`);
+  const map=stream('',toUnicode(used[key]));
+  return `/${key} ${add(`<< /Type /Font /Subtype /Type0 /BaseFont /${face.name} /Encoding /Identity-H /DescendantFonts [${descendant} 0 R] /ToUnicode ${map} 0 R >>`)} 0 R`;});
  const kids=[];let image='';
- if(logo){objects.push(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${Array.from(logo.bytes,byte=>String.fromCharCode(byte)).join('')}\nendstream`);image=` /XObject << /Logo ${objects.length} 0 R >>`;}
- for(const page of pages){
-  const annots=page.links.map(l=>{objects.push(`<< /Type /Annot /Subtype /Link /Rect [${l.rect.join(' ')}] /Border [0 0 0] /Contents ${literal(linkLabel)} /A << /S /URI /URI (${l.url}) >> >>`);return objects.length+' 0 R';});
-  objects.push(`<< /Length ${page.o.length} >>\nstream\n${page.o}endstream`);const content=objects.length;
-  objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${image} >> /Contents ${content} 0 R /Annots [${annots.join(' ')}] >>`);kids.push(objects.length+' 0 R');}
+ if(logo){const id=add(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${binary(logo.bytes)}\nendstream`);image=` /XObject << /Logo ${id} 0 R >>`;}
+ const label=needsFonts(linkLabel)?`<FEFF${utf16(linkLabel)}>`:'('+escape(winAnsi(linkLabel))+')';
+ pages.forEach((page,index)=>{
+  const annots=page.links.map(l=>add(`<< /Type /Annot /Subtype /Link /Rect [${l.rect.join(' ')}] /Border [0 0 0] /Contents ${label} /A << /S /URI /URI (${l.url}) >> >>`)+' 0 R');
+  const content=add(`<< /Length ${contents[index].length} >>\nstream\n${contents[index]}endstream`);
+  kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << ${refs.join(' ')} >>${image} >> /Contents ${content} 0 R /Annots [${annots.join(' ')}] >>`)+' 0 R');});
  objects[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
  let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offsets=[];
  objects.forEach((body,i)=>{offsets.push(out.length);out+=`${i+1} 0 obj\n${body}\nendobj\n`;});
@@ -72,8 +105,11 @@ export function assemblePdf(pages,logo=null,linkLabel=''){
  return Uint8Array.from(out,ch=>ch.charCodeAt(0)&255);
 }
 
-export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',created=Date.now(),en=false,language='',logo=null}){
- language=language&&pdfLanguage(language);
+// Navigation arrow, the same shape as the dialog button.
+const icon=(x,y)=>`q 0.07 0.36 0.62 rg ${x+5} ${y+11} m ${x+10} ${y} l ${x+5} ${y+3} l ${x} ${y} l h f Q\n`;
+
+export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',created=Date.now(),en=false,language='',logo=null,fonts=null}){
+ language=language&&pdfLanguage(language,!!fonts);
  const t=pick(en,language),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=v=>decimal(v,5,en),km=v=>kilometres(v,en);
  const NAVY='0.043 0.102 0.157',GOLD='0.89 0.76 0.47',INK='0.09 0.13 0.18',MUTED='0.40 0.46 0.53',PALE='0.945 0.957 0.969',LINE='0.84 0.87 0.90',WHITE='1 1 1';
  const pages=[];let ops,links,y;
@@ -138,7 +174,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
   text(M,17,`${t('Erstellt','Created')} ${day(created*1000)} ${time(created*1000)}`,{size:7.5,color:MUTED});
   text(W-M-52,17,`${t('Seite','Page')} ${i+1} ${t('von','of')} ${pages.length}`,{size:7.5,color:MUTED});
   page.o+=ops;});
- return assemblePdf(pages,logo,t('In Google Maps öffnen','Open in Google Maps'));
+ return assemblePdf(pages,logo,t('In Google Maps öffnen','Open in Google Maps'),fonts);
 }
 
 // The wordmark has white lettering, so it is drawn on the app's dark blue and embedded as JPEG.
@@ -160,4 +196,5 @@ export function download(name,parts,type){
 // ASCII only: some browsers and phone apps drop a download name with other characters.
 export const fileName=(location,period,extension)=>('Blitzjournal_'+location+'_'+period)
  .replace(/[äöüÄÖÜß]/g,c=>({'ä':'ae','ö':'oe','ü':'ue','Ä':'Ae','Ö':'Oe','Ü':'Ue','ß':'ss'})[c])
- .normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^A-Za-z0-9._-]+/g,'_').slice(0,90)+'.'+extension;
+ .replace(/[łŁøØđĐ]/g,c=>({'ł':'l','Ł':'L','ø':'o','Ø':'O','đ':'d','Đ':'D'})[c])
+ .normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/_{2,}/g,'_').slice(0,90)+'.'+extension;

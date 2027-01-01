@@ -1,4 +1,4 @@
-import {localize} from './i18n.js?v=41469r1';
+import {localize} from './i18n.js?v=41470r1';
 // P04: Settings → Weather Engine → Blitzortung.org. Read-only diagnostics.
 // No HA ConfigEntry mutation, tracker creation or automatic subscription.
 const words={

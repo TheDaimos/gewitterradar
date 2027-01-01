@@ -49,3 +49,20 @@ test('a column profile keeps the chosen order and falls back to all columns',()=
  assert.equal(buildCsv({...data,columns:[]}).split('\r\n')[0].split(';').length,FULL_COLUMNS.length);
  assert.deepEqual(validColumns('date'),[]);
 });
+
+test('PDF embeds fonts only for letters the built-in ones cannot show, and every gap cause has a text',async()=>{
+ const {parsePdfFonts}=await import('../frontend/modules/monitored-areas/pdf-fonts.js');
+ const fs=await import('node:fs');
+ const fonts=parsePdfFonts(new Uint8Array(fs.readFileSync(new URL('../frontend/assets/gewitterradar-pdf-fonts-v1.bin',import.meta.url))));
+ const make=(name,language)=>Buffer.from(buildPdf({location:{name,lat:1,lon:2,record_radius_m:1000,alarm_radius_m:1000},entries:[],zone:'UTC',period:'x',en:language!=='Deutsch',language,fonts})).toString('latin1');
+ const western=make('Müßiger Ort – „Süd“ …','Deutsch');
+ assert.ok(!western.includes('/FontFile2'));assert.ok(western.includes('/BaseFont /Helvetica '));assert.ok(western.includes('\x85'));
+ for(const [name,language] of [['Łódź żółć','Polski'],['Žďár příliš','Čeština'],['Αθήνα','Ελληνικά'],['tükörfúrógép ű','Magyar'],['Łódź','Deutsch']]){
+  const pdf=make(name,language);
+  assert.equal((pdf.match(/\/FontFile2/g)||[]).length,3,language);assert.ok(pdf.includes('/ToUnicode'));
+  // No letter fell back to the question mark (glyph of "?").
+  assert.ok(!pdf.includes(`<${fonts.F1.gids.get(63).toString(16).toUpperCase().padStart(4,'0')}> <003F>`),language);}
+ const source=fs.readFileSync(new URL('../custom_components/gewitterradar/monitored_areas/capture.py',import.meta.url),'utf8');
+ const {gapText}=await import('../frontend/modules/monitored-areas/journal-export.js');
+ for(const cause of [...source.matchAll(/_gap\([^)]*?"([a-z_]+)"/g)].map(m=>m[1]).concat('restart','unclean_stop','events_lost'))assert.notEqual(gapText(cause),cause,cause);
+});

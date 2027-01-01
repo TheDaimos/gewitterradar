@@ -1,6 +1,6 @@
 // CSV and PDF of the MA evaluations. Same writer and cell protection as the journal.
-import {translate,pdfLanguage} from './i18n.js?v=41469r1';
-import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41469r1';
+import {translate,pdfLanguage} from './i18n.js?v=41470r1';
+import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41470r1';
 
 const say=(en,language)=>(de,english)=>language?translate(language,de,english):en?english:de;
 export const durationText=micros=>{const minutes=Math.round(micros/6e7),hours=Math.floor(minutes/60);return hours?`${hours} h ${minutes%60} min`:`${minutes} min`;};
@@ -38,8 +38,8 @@ export function buildAnalysisCsv({locations,zone,filterNote='',en=false,language
  return '\ufeff'+rows.join('\r\n')+'\r\n';
 }
 
-export function buildAnalysisPdf({locations,zone,filterNote='',en=false,language='',created=Date.now()}){
- language=language&&pdfLanguage(language);const t=say(en,language);
+export function buildAnalysisPdf({locations,zone,filterNote='',en=false,language='',created=Date.now(),fonts=null}){
+ language=language&&pdfLanguage(language,!!fonts);const t=say(en,language);
  const W=595,H=842,M=36,pages=[];let y;
  const text=(x,at,value,{size=8.5,bold=false,color='0.09 0.13 0.18'}={})=>{pages.at(-1).o+=`BT ${color} rg /${bold?'F2':'F1'} ${size} Tf ${x} ${at} Td ${literal(value)} Tj ET\n`;};
  const newPage=()=>{pages.push({o:'',links:[]});y=H-46;};
@@ -61,5 +61,5 @@ export function buildAnalysisPdf({locations,zone,filterNote='',en=false,language
  const stamp=`${t('Erstellt','Created')} ${dateText(created*1000,zone,en)} ${timeText(created*1000,zone,en)}`;
  pages.forEach((page,i)=>{const at=(x,line,value)=>{page.o+=`BT 0.40 0.46 0.53 rg /F1 6.8 Tf ${x} ${line} Td ${literal(value)} Tj ET\n`;};
   at(M,28,caveat(en,language));at(M,17,stamp);at(W-M-50,17,`${t('Seite','Page')} ${i+1} ${t('von','of')} ${pages.length}`);});
- return assemblePdf(pages);
+ return assemblePdf(pages,null,'',fonts);
 }

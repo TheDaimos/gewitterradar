@@ -1,11 +1,12 @@
 // MA evaluations over periods, with comparison of the profile's own places.
 // Read-only. Every server value is rendered as text, never as markup.
-import {translate,usesGerman} from './i18n.js?v=41469r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41469r1';
-import {createLoader,paint} from './loading.js?v=41469r1';
-import {navigationLink} from './journal.js?v=41469r1';
-import {kilometres,download,fileName} from './journal-export.js?v=41469r1';
-import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41469r1';
+import {loadPdfFonts} from './pdf-fonts.js?v=41470r1';
+import {translate,usesGerman} from './i18n.js?v=41470r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41470r1';
+import {createLoader,paint} from './loading.js?v=41470r1';
+import {navigationLink} from './journal.js?v=41470r1';
+import {kilometres,download,fileName} from './journal-export.js?v=41470r1';
+import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41470r1';
 
 const ROWS=50,MAX_PLACES=10,PLACE_PAGES=4;
 const STYLE=`
@@ -93,7 +94,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
   dialog.footer.replaceChildren();
   const save=(kind,type,build)=>button(t('Auswertung als ','Analysis as ')+kind.toUpperCase(),async()=>{
    loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!view||!dialog.overlay.isConnected||!verifyContext()){loader.stop();return;}
-   try{const data={locations:view.locations,zone:timeZone,en,language,filterNote:filterNote()};download(fileName(t('Auswertung','Analysis')+'_'+place.name,today(),kind),[build(data)],type);status.textContent=t(`${kind.toUpperCase()} erstellt.`,`${kind.toUpperCase()} created.`);}
+   try{const data={locations:view.locations,zone:timeZone,en,language,filterNote:filterNote()};if(kind==='pdf')data.fonts=await loadPdfFonts();download(fileName(t('Auswertung','Analysis')+'_'+place.name,today(),kind),[build(data)],type);status.textContent=t(`${kind.toUpperCase()} erstellt.`,`${kind.toUpperCase()} created.`);}
    catch{status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
    finally{loader.stop();}});
   if(view)dialog.footer.append(save('csv','text/csv;charset=utf-8',buildAnalysisCsv),save('pdf','application/pdf',buildAnalysisPdf));

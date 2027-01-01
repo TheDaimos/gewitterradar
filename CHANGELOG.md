@@ -1172,3 +1172,9 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Die neuen Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft.
 - Ein automatischer Test prüft Vollständigkeit und Platzhalter aller Einträge.
 - Lokal getestet, auch im Headless-Browser auf Handybreite. Nicht auf Home Assistant geprüft, nicht abgenommen.
+
+## V4.14.70 DEV — 2027-01-01 (Monitored Areas: PDF mit Sonderzeichen) · HA 0.25.256
+
+- PDF-Export in allen angebotenen Sprachen: Polnisch, Tschechisch, Ungarisch und Griechisch müssen nicht mehr auf Englisch ausweichen. Schriften: siehe `docs/GR_PDF_SCHRIFTEN.md`.
+- Behoben: „…“ und einige Anführungszeichen erschienen im PDF als „?“; die Datenlücke „Meldungen verloren“ erschien als interner Code.
+- Lokal getestet (PDF gerendert und Text ausgelesen). Nicht auf Home Assistant geprüft.
