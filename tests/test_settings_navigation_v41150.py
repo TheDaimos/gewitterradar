@@ -97,7 +97,7 @@ class HorizontalSettingsV41150Tests(unittest.TestCase):
         self.assertIn('<span>${displayedBuildMonth} · V${releaseMetadata.version}</span><span>Modulsatz-ID: ${releaseMetadata.moduleSetId}</span>', skeleton)
         self.assertEqual(skeleton.count('class="settings-footer-version" title="Kartenversion"'), 1)
         self.assertIn('            </div>\n            <div class="settings-signature-wrap"', skeleton)
-        self.assertIn("2026-", (FRONTENDS[0] / "version.js").read_text(encoding="utf-8"))
+        self.assertRegex((FRONTENDS[0] / "version.js").read_text(encoding="utf-8"), r'build:"[^"]*-20\d\d-\d\d-\d\d"')
 
     def test_runtime_manifest_is_current_and_complete(self):
         version = (FRONTENDS[0] / "version.js").read_text(encoding="utf-8")
