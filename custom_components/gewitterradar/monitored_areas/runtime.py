@@ -170,6 +170,7 @@ class MonitoredAreasRuntime:
             if self.api is not None:
                 self.api.notifier = capture.notifier
                 self.api.push_limit = limit
+                self.api.capture = capture
 
     def _notifier(self, limit=None):
         vault = self._hass.data.get("gewitterradar_settings_vault")
@@ -200,6 +201,8 @@ class MonitoredAreasRuntime:
                 if self.capture is not None:
                     await self.capture.async_stop()
                     self.capture = None
+                    if self.api is not None:
+                        self.api.capture = None
                 if self.database is not None:
                     await self.database.async_stop()
             finally:

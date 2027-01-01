@@ -11,7 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
-from . import analysis, journal
+from . import analysis, consumer, journal
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -27,7 +27,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
@@ -164,6 +164,7 @@ class Api:
         # Read-only views of Home Assistant. Only the notifier (opt-in) sends.
         self.notifier = None
         self.push_limit = None  # configured sending limit, set by the runtime
+        self.capture = None  # running capture, set by the runtime
         self._list_targets = list_notify_targets
         self._source_status = read_source_status
         self._repo = sql.Repositories(database)
@@ -322,6 +323,23 @@ class Api:
                     return journal.days(c,location_id,**args)
                 return journal.page(c,location_id,**args)
             return await self._repo._db.async_execute(read_view,kind="read")
+        if op=="consumer_status":
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            try:
+                hours=consumer.arguments(request.get("payload",{}))
+            except ValueError as exc:
+                raise ApiError("invalid_request") from exc
+            running=self.capture
+            live=None if running is None else {"locations":dict(running.locations),
+                "listening":running.listening,"storage_failing":running.storage_failing}
+            def read_status(c):
+                try:
+                    return consumer.evaluate(c,actor_user_id=actor_user_id,profile_id=profile,
+                                             hours=hours,now=time.time_ns()//1000,capture=live)
+                except analysis.RangeTooLarge as exc:
+                    raise ApiError("range_too_large") from exc
+            return await self._repo._db.async_execute(read_status,kind="read")
         if op=="analysis":
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")

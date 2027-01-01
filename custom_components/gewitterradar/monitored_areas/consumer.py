@@ -1,0 +1,83 @@
+"""Stable read-only status of a profile's own locations for later consumers.
+
+Contract version 1 (docs/MA_CONSUMER_SCHNITTSTELLE_V1.md). Fields are only
+added within a version. Missing knowledge is None, never a harmless default.
+"""
+from __future__ import annotations
+
+from . import analysis, journal
+
+CONTRACT = 1
+HOUR_US = 3600 * 1_000_000
+MAX_HOURS = 720
+# Capture states that mean the location is not being observed although it should be.
+_DISRUPTED = {"source_unavailable", "source_lost", "source_disconnected", "source_missing", "status_unknown"}
+
+
+def arguments(payload):
+    if not isinstance(payload, dict) or not set(payload) <= {"hours"}:
+        raise ValueError("payload")
+    hours = payload.get("hours", 24)
+    if type(hours) is not int or not 1 <= hours <= MAX_HOURS:
+        raise ValueError("hours")
+    return hours
+
+
+def _own_window(c, link_id):
+    # The table only exists once capture has run; before that the state is unknown.
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alarm_windows'").fetchone():
+        return None
+    return c.execute("SELECT 1 FROM alarm_windows WHERE link_id=? AND status='open'",
+                     (link_id,)).fetchone() is not None
+
+
+def _one(c, location_id, link_id, hours, now, capture):
+    name, monitor, paused, recording = c.execute(
+        "SELECT name,monitor_enabled,paused,record_enabled FROM locations WHERE location_id=?",
+        (location_id,)).fetchone()
+    monitoring = "off" if not monitor else "paused" if paused else "on"
+    state = None if capture is None else capture["locations"].get(location_id)
+    if monitoring != "on":
+        covered = None
+    elif capture is None or not capture["listening"]:
+        covered = False
+    else:
+        covered = state == "covered"
+    disrupted = None if monitoring != "on" else bool(
+        capture is None or not capture["listening"] or capture["storage_failing"] or state in _DISRUPTED)
+    start = now - hours * HOUR_US
+    gaps = c.execute(
+        "SELECT count(*) FROM source_gaps WHERE (location_id=? OR location_id IS NULL) "
+        "AND started_at<? AND (ended_at IS NULL OR ended_at>?)", (location_id, now + 1, start)).fetchone()[0]
+    counted = [e for e in analysis._load(c, location_id, start, now + 1) if not e["repeat"]]
+    last = c.execute(
+        f"SELECT COALESCE(observed_at,received_at),distance_m FROM lightning_reports "
+        f"WHERE location_id=? AND NOT ({journal._REPEAT}) ORDER BY received_at DESC LIMIT 1",
+        (location_id,)).fetchone()
+    return {
+        "location_id": location_id, "name": name,
+        "monitoring": monitoring,
+        "recording": bool(recording),
+        "coverage_state": state,
+        "covered": covered,
+        "source_disrupted": disrupted,
+        "last_strike_at": None if last is None else last[0],
+        "last_strike_distance_m": None if last is None else last[1],
+        "storm_session_active": c.execute(
+            "SELECT 1 FROM sessions WHERE location_id=? AND status='open'", (location_id,)).fetchone() is not None,
+        "period_hours": hours,
+        # Without recording nothing is stored, so there is no count to report.
+        "period_strikes": len(counted) if recording else None,
+        "period_has_gap": bool(gaps),
+        # Only this profile's own window; other profiles' windows stay private.
+        "own_alarm_window_open": _own_window(c, link_id),
+    }
+
+
+def evaluate(c, *, actor_user_id, profile_id, hours, now, capture):
+    links = c.execute(
+        "SELECT p.location_id,p.link_id FROM profile_links p WHERE p.ha_user_id=? AND p.vault_profile_id=? "
+        "AND NOT EXISTS(SELECT 1 FROM archived_profile_links a WHERE a.link_id=p.link_id) "
+        "ORDER BY p.location_id", (actor_user_id, profile_id)).fetchall()
+    return {"read_only": True, "contract": CONTRACT, "generated_at": now,
+            "locations": [_one(c, location_id, link_id, hours, now, capture) for location_id, link_id in links]}
