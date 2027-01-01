@@ -1798,6 +1798,18 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                     schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload}})});
                 }});
             } : undefined,
+            openTransfer:loaded && mode==='db_active' ? async()=>{
+              const ensurePort=async()=>{
+                const port=await v407MonitoredAreasPort();
+                if(port?.mode!=='db_active'||!sameProfile())throw new Error('MA_PLACE_DB_NOT_ACTIVE');
+                return port;
+              };
+              const port=await ensurePort();
+              const {openTransfer}=await import('../monitored-areas/transfer.js?v=41464r1');
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              openTransfer(this,{port,verifyContext:sameProfile,call:(op,payload={})=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
+                schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload}})});
+            } : undefined,
             openNotifications:enabled && mode==='db_active' ? async place=>{
               const ensurePort=async()=>{
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');

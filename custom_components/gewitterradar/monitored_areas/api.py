@@ -11,7 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
-from . import analysis, consumer, journal, maintenance
+from . import analysis, consumer, journal, maintenance, transfer
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -27,7 +27,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "entities_get", "entities_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "entities_get", "entities_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
@@ -330,6 +330,37 @@ class Api:
                 except journal.RangeTooLarge as exc:
                     raise ApiError("range_too_large") from exc
             return await self._repo._db.async_read(read_view)
+        if op in {"export_manifest","export_events","import_preview"}:
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            raw=request.get("payload",{})
+            if not isinstance(raw,dict):
+                raise ApiError("invalid_request")
+            who={"actor_user_id":actor_user_id,"profile_id":profile}
+            if op=="export_manifest":
+                ids=raw.get("location_ids")
+                if set(raw)!={"location_ids"} or not isinstance(ids,list) or not 1<=len(ids)<=transfer.MAX_LOCATIONS:
+                    raise ApiError("invalid_request")
+                ids=[_uuid(i) for i in ids]
+                if len(set(ids))!=len(ids):
+                    raise ApiError("invalid_request")
+                work=lambda c: transfer.manifest(c,location_ids=ids,now=time.time_ns()//1000,**who)
+            elif op=="export_events":
+                after,until=raw.get("after"),raw.get("until")
+                if (not set(raw)<={"location_id","until","after"} or type(until) is not int or not 0<=until<=2**62
+                        or after is not None and (not isinstance(after,list) or len(after)!=2
+                            or type(after[0]) is not int or not isinstance(after[1],str))):
+                    raise ApiError("invalid_request")
+                location_id=_uuid(raw.get("location_id"))
+                work=lambda c: transfer.events(c,location_id=location_id,until=until,after=after,**who)
+            else:
+                work=lambda c: transfer.preview(c,package=raw,**who)
+            try:
+                return await self._repo._db.async_read(work)
+            except transfer.NotOwned as exc:
+                raise ApiError("not_found") from exc
+            except ValueError as exc:
+                raise ApiError("invalid_request") from exc
         if op=="consumer_status":
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")

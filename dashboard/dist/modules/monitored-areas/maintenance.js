@@ -1,5 +1,6 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
+import {createLoader} from './loading.js?v=41464r1';
 
 const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links'],lightning_reports:['Blitzmeldungen','Lightning reports'],sessions:['Sitzungen','Sessions'],source_gaps:['Datenlücken','Data gaps']};
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],
@@ -21,14 +22,15 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  const auto=el('input');auto.type='checkbox';const autoLabel=el('label');autoLabel.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px';
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
- dialog.body.append(health,status,autoLabel,space,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));})),list);
+ const loader=createLoader({en});
+ dialog.body.append(loader.element,health,status,autoLabel,space,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),list);
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message])?.[en?1:0]??t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.');};
  let busy=false;
- async function run(action){
-  if(busy)return;busy=true;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=true;
+ async function run(action,label=t('Bitte warten …','Please wait …')){
+  if(busy)return;busy=true;loader.start(label);dialog.body.scrollTop=0;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=true;
   try{await action();}catch(error){fail(error);}
-  finally{busy=false;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=false;}
+  finally{loader.stop();busy=false;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=false;}
  }
  const rowsText=rows=>Object.entries(ROWS).map(([key,words])=>`${words[en?1:0]}: ${rows[key]??0}`).join(' · ');
  async function confirmRestore(item,box){
@@ -37,7 +39,7 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
    el('p',t('Wiederherstellen ersetzt die gesamte Datenbank für alle Benutzer. Es wird nichts zusammengeführt; alles seit der Sicherung fehlt danach, auch entzogene Freigaben kommen zurück. Vorher wird der jetzige Stand gesichert.','Restoring replaces the whole database for all users. Nothing is merged; everything since the backup is missing afterwards and removed shares come back. The present state is saved first.')));
   const agree=el('input');agree.type='checkbox';const agreeLabel=el('label');agreeLabel.append(agree,document.createTextNode(' '+t('Ich habe das verstanden.','I understand this.')));
   const go=button(t('Jetzt wiederherstellen','Restore now'),()=>{if(!agree.checked){status.textContent=t('Bitte zuerst bestätigen.','Please confirm first.');return;}
-   void run(async()=>{status.textContent=t('Wird wiederhergestellt …','Restoring …');const done=await call('backup_restore',{name:item.name,confirm:item.name});await load(done?.capture_resumed===false?t('Wiederhergestellt, aber die Erfassung startete nicht. Bitte die Integration neu laden.','Restored, but capture did not start. Please reload the integration.'):t('Wiederhergestellt. Der vorherige Stand wurde aufbewahrt.','Restored. The previous state was kept.'));});});
+   void run(async()=>{status.textContent=t('Wird wiederhergestellt …','Restoring …');const done=await call('backup_restore',{name:item.name,confirm:item.name});await load(done?.capture_resumed===false?t('Wiederhergestellt, aber die Erfassung startete nicht. Bitte die Integration neu laden.','Restored, but capture did not start. Please reload the integration.'):t('Wiederhergestellt. Der vorherige Stand wurde aufbewahrt.','Restored. The previous state was kept.'));},t('Wird wiederhergestellt. Bitte nicht unterbrechen …','Restoring. Please do not interrupt …'));});
   box.append(agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
  }
  async function load(message=''){
@@ -50,12 +52,12 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
   for(const item of found.backups){
    const section=el('fieldset'),box=el('div');
    section.append(el('legend',when(item.created_at)+' · '+(item.automatic?t('automatisch','automatic'):t('manuell','manual'))),el('p',rowsText(item.rows)+` · ${(item.size/1048576).toFixed(1)} MB`),
-    button(t('Prüfen und wiederherstellen …','Check and restore …'),()=>void run(()=>confirmRestore(item,box))),box);
+    button(t('Prüfen und wiederherstellen …','Check and restore …'),()=>void run(()=>confirmRestore(item,box),t('Sicherung wird geprüft …','Checking backup …'))),box);
    list.append(section);
   }
   if(!found.backups.length)list.append(el('p',t('Noch keine Sicherung vorhanden.','No backup yet.')));
  }
  auto.onchange=()=>{const enabled=auto.checked;void run(async()=>{await call('backup_auto_set',{enabled});await load(t('Gespeichert.','Saved.'));});};
- void run(()=>load());
+ void run(()=>load(),t('Datenbank wird geprüft …','Checking database …'));
  return dialog;
 }

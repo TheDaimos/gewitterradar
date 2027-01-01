@@ -287,7 +287,7 @@ const bindPremiumModalKeys=(container,close)=>{
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,openTransfer,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -362,6 +362,11 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     });
     activationButton.className='gr-ma-activation-action';
     actionRow.append(activationButton);
+  }
+  if(mode==='db_active'&&typeof openTransfer==='function'){
+    actionRow.append(button(t===COPY.de?'Export & Import-Vorschau':'Export & import preview',async()=>{
+      try{await openTransfer();}catch{notice(t.error,true);}
+    }));
   }
   const profileButton=button(t.profiles,async()=>{
     if(state.busy||!state.enabled||(state.mode!=='db_active'&&!isAdmin)||typeof openProfiles!=='function')return;

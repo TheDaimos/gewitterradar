@@ -1,6 +1,7 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
+import {createLoader,paint} from './loading.js?v=41464r1';
 import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41464r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
@@ -49,7 +50,8 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  dialog.overlay.id='gr-ma-journal';dialog.panel.classList.add('gr-ma-journal');
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-jfilters';const status=el('p');status.setAttribute('role','status');const list=el('div');
- dialog.body.append(filters,status,list);
+ const loader=createLoader({en});
+ dialog.body.append(filters,status,loader.element,list);
  const choose=(label,options,selected)=>{const wrap=el('label',label),select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;wrap.append(select);filters.append(wrap);return select;};
  const range=choose(t('Zeitraum','Period'),[['all',t('Alle Tage','All days')],['1',t('Neuester Tag','Latest day')],['7',t('7 neueste Tage','Latest 7 days')],['30',t('30 neueste Tage','Latest 30 days')]],'all');
  const sort=choose(t('Sortierung','Sort by'),[['time_desc',t('Neueste zuerst','Newest first')],['time_asc',t('Älteste zuerst','Oldest first')],['distance_asc',t('Nächste zuerst','Nearest first')],['distance_desc',t('Weiteste zuerst','Farthest first')]],'time_desc');
@@ -78,26 +80,28 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  async function exportDays(selection,kind,trigger){
   const mine=generation;trigger.disabled=true;
   let days=selection;
+  loader.start(t('Export wird vorbereitet …','Preparing export …'));dialog.body.scrollTop=0;
   if(days===null){try{days=await allDays();}catch{days=[];status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}}
-  if(!days.length||!alive(mine)){trigger.disabled=false;return;}
+  if(!days.length||!alive(mine)){loader.stop();loader.stop();trigger.disabled=false;return;}
   const total=days.reduce((n,d)=>n+d.count,0);
-  if(total>EXPORT_MAX){status.textContent=t(`Export auf ${EXPORT_MAX} Meldungen begrenzt. Bitte Zeitraum oder Entfernung eingrenzen (${total} gewählt).`,`Export is limited to ${EXPORT_MAX} reports. Please narrow period or distance (${total} selected).`);trigger.disabled=false;return;}
+  if(total>EXPORT_MAX){status.textContent=t(`Export auf ${EXPORT_MAX} Meldungen begrenzt. Bitte Zeitraum oder Entfernung eingrenzen (${total} gewählt).`,`Export is limited to ${EXPORT_MAX} reports. Please narrow period or distance (${total} selected).`);loader.stop();trigger.disabled=false;return;}
   try{
    const entries=[];
    for(const day of days)for(let offset=0;;){
     const page=await fetchPage(day,{offset,limit:EXPORT_PAGE});if(!alive(mine))return;
-    entries.push(...page.entries);offset+=page.entries.length;status.textContent=t(`Export: ${entries.length} von ${total} geladen …`,`Export: ${entries.length} of ${total} loaded …`);
+    entries.push(...page.entries);offset+=page.entries.length;loader.progress(entries.length,total,t('Meldungen werden geladen …','Loading reports …'));status.textContent=t(`Export: ${entries.length} von ${total} geladen …`,`Export: ${entries.length} of ${total} loaded …`);
     if(!page.entries.length||offset>=page.total)break;}
    const start=Math.min(...days.map(d=>d.start)),end=Math.max(...days.map(d=>d.end));
    const gaps=view.gaps.filter(g=>g.started_at<end&&(g.ended_at??Number.MAX_SAFE_INTEGER)>=start);
    const period=days.length===1?dayLabel(days[0]):dayLabel(days.at(-1))+t(' bis ',' to ')+dayLabel(days[0]);
+   loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!alive(mine))return;
    const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):'',places.value?t(`nur häufige Einschlagorte (ab ${places.value} Treffern, Umkreis ${radius.value} m)`,`frequent places only (${places.value} hits or more, radius ${radius.value} m)`):''].filter(Boolean).join(', ');
    const data={location:view.location,entries,gaps,zone:timeZone,en};
    if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv(data)],'text/csv;charset=utf-8');
    else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
    status.textContent=t(`${kind.toUpperCase()} mit ${entries.length} Meldungen erstellt.`,`${kind.toUpperCase()} with ${entries.length} reports created.`);
   }catch{if(alive(mine))status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
-  finally{trigger.disabled=false;}
+  finally{loader.stop();trigger.disabled=false;}
  }
 
  function row(entry,body){
@@ -158,10 +162,11 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  const selection=()=>range.value==='all'?null:shownDays();
  function olderButton(){
   const older=button(t('Ältere Tage laden','Load older days'),async()=>{
-   const mine=generation;older.disabled=true;
+   const mine=generation;older.disabled=true;loader.start(t('Ältere Tage werden geladen …','Loading older days …'));older.before(loader.element);
    try{const more=await port.journalDays(place.uid,dayQuery({until:view.until,before:view.next}));if(!alive(mine))return;
     older.remove();view.days.push(...more.days);view.next=more.next??null;for(const day of more.days)dayBlock(day,false);if(view.next!=null)olderButton();
    }catch{if(alive(mine)){status.textContent=t('Meldungen konnten nicht geladen werden.','Reports could not be loaded.');older.disabled=false;}}
+   finally{loader.stop();}
   });
   older.className='gr-ma-jolder';list.append(older);
  }
@@ -184,9 +189,9 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  }
 
  async function reload(){
-  const mine=++generation;status.textContent=t('Wird geladen …','Loading …');list.replaceChildren();dialog.footer.replaceChildren();
-  try{const next=await port.journalDays(place.uid,dayQuery());if(!alive(mine))return;view=next;render();}
-  catch{if(alive(mine)){status.textContent=t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
+  const mine=++generation;status.textContent='';list.before(loader.element);loader.start(places.value?t('Häufige Einschlagorte werden gesucht …','Finding frequent strike places …'):t('Journal wird geladen …','Loading journal …'));list.replaceChildren();dialog.footer.replaceChildren();
+  try{const next=await port.journalDays(place.uid,dayQuery());if(!alive(mine))return;loader.stop();view=next;render();}
+  catch{if(alive(mine)){loader.stop();status.textContent=t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
  }
  distance.onchange=repeats.onchange=radius.onchange=()=>void reload();
  places.onchange=()=>{showRadius();void reload();};

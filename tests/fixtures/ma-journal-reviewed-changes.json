@@ -4,11 +4,11 @@
   "files": {
     "frontend/modules/ui/controls.js": {
       "before": "3beb6b93b23e3e253e3108c5174d34f373dbbdf961790f5c8ed7176932e28ee8",
-      "after": "2923c58bc0c4bb406886b7be297ecb716f5e56640732054b9885633b9f924a87"
+      "after": "544ad500e15aa9bffd3807d891b7f3a15484a8b384d39a31abaedfe7cec58ca7"
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",
-      "after": "7f8a129cd3ed7c572d6a1de2b1536b1fc8d16966ee2e1b973d1d286dd6fdd62c"
+      "after": "1c3cb42754127244e9ec633d5b27a9d00cf6011858968a4e3c6d15200aac4182"
     },
     "custom_components/gewitterradar/monitored_areas/runtime.py": {
       "before": "7230fd9246c001c3b85ea97d899c9f67fad3eb0bb3553e9c69e341eb7b12e2cd",

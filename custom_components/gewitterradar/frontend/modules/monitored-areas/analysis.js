@@ -1,6 +1,7 @@
 // MA evaluations over periods, with comparison of the profile's own places.
 // Read-only. Every server value is rendered as text, never as markup.
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
+import {createLoader,paint} from './loading.js?v=41464r1';
 import {navigationLink} from './journal.js?v=41464r1';
 import {kilometres,download,fileName} from './journal-export.js?v=41464r1';
 import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41464r1';
@@ -37,7 +38,8 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-afilters';const compare=el('fieldset');compare.append(el('legend',t('Vergleich mit weiteren Standorten','Compare with other places')));compare.hidden=true;
  const status=el('p');status.setAttribute('role','status');const note=el('p',caveat(en));note.className='gr-ma-anote';const out=el('div');
- dialog.body.append(filters,compare,status,note,out);
+ const loader=createLoader({en});
+ dialog.body.append(filters,compare,status,loader.element,note,out);
  const field=(label,control)=>{const wrap=el('label',label);wrap.append(control);filters.append(wrap);return wrap;};
  const choose=(label,options,selected)=>{const select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;field(label,select);return select;};
  const period=choose(t('Zeitraum','Period'),[['7',t('Letzte 7 Tage','Last 7 days')],['30',t('Letzte 30 Tage','Last 30 days')],['365',t('Letzte 365 Tage','Last 365 days')],['year',t('Dieses Jahr','This year')],['all',t('Alles','Everything')],['custom',t('Eigener Zeitraum','Custom period')]],'30');
@@ -87,19 +89,21 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
  }
  function actions(){
   dialog.footer.replaceChildren();
-  const save=(kind,type,build)=>button(t('Auswertung als ','Analysis as ')+kind.toUpperCase(),()=>{
+  const save=(kind,type,build)=>button(t('Auswertung als ','Analysis as ')+kind.toUpperCase(),async()=>{
+   loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!view||!dialog.overlay.isConnected||!verifyContext()){loader.stop();return;}
    try{const data={locations:view.locations,zone:timeZone,en,filterNote:filterNote()};download(fileName(t('Auswertung','Analysis')+'_'+place.name,today(),kind),[build(data)],type);status.textContent=t(`${kind.toUpperCase()} erstellt.`,`${kind.toUpperCase()} created.`);}
-   catch{status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}});
+   catch{status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
+   finally{loader.stop();}});
   if(view)dialog.footer.append(save('csv','text/csv;charset=utf-8',buildAnalysisCsv),save('pdf','application/pdf',buildAnalysisPdf));
   dialog.footer.append(button(t('Aktualisieren','Refresh'),()=>void reload()));
  }
  async function reload(){
-  const mine=++generation;view=null;out.replaceChildren();dialog.footer.replaceChildren();
+  const mine=++generation;loader.stop();view=null;out.replaceChildren();dialog.footer.replaceChildren();
   if(period.value==='custom'&&from.value&&to.value&&from.value>to.value){status.textContent=t('„Von“ liegt nach „Bis“.','"From" is after "To".');return;}
-  status.textContent=t('Wird berechnet …','Calculating …');
+  status.textContent='';loader.start(t('Auswertung wird berechnet …','Calculating analysis …'));
   const used=query();
-  try{const result=await port.analysis([...selected],used);if(!alive(mine))return;view={...result,query:used};status.textContent=t('Zeiten in ','Times in ')+timeZone+'.';render();actions();}
-  catch(error){if(!alive(mine))return;status.textContent=error?.code==='range_too_large'?t('Zu viele Meldungen. Bitte den Zeitraum verkürzen.','Too many reports. Please choose a shorter period.'):t('Die Auswertung kann momentan nicht berechnet werden. Die Daten bleiben unverändert.','The analysis cannot be calculated at the moment. The data stays unchanged.');actions();}
+  try{const result=await port.analysis([...selected],used);if(!alive(mine))return;loader.stop();view={...result,query:used};status.textContent=t('Zeiten in ','Times in ')+timeZone+'.';render();actions();}
+  catch(error){if(!alive(mine))return;loader.stop();status.textContent=error?.code==='range_too_large'?t('Zu viele Meldungen. Bitte den Zeitraum verkürzen.','Too many reports. Please choose a shorter period.'):t('Die Auswertung kann momentan nicht berechnet werden. Die Daten bleiben unverändert.','The analysis cannot be calculated at the moment. The data stays unchanged.');actions();}
  }
  async function places(){
   const found=[];
