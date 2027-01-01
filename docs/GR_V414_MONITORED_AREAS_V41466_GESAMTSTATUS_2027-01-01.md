@@ -7,7 +7,7 @@ Stand 01.01.2027. DEV-Installationskandidat, **kein FINAL**. Version 4.14.66, HA
 |---|---|
 | Implementiert | Funktionen unten |
 | Lokal getestet | 342 Python-Tests (1 übersprungen), 48 Node-Tests, Isolationsschutz, Handybreiten im Headless-Browser |
-| CI | siehe „CI“ |
+| CI | grün, siehe „CI“ |
 | Auf HA DEV (VM109) geprüft | **nichts** aus diesem Stand |
 | Vom Betreiber abgenommen | **nichts** aus diesem Stand |
 
@@ -81,4 +81,8 @@ Je Punkt PASS/FAIL/BLOCKED. Keine künstlichen Blitzmeldungen.
 7. Export: CSV, PDF, ZIP öffnen (enthalten Koordinaten, nicht veröffentlichen).
 
 ## CI
-Wird nach dem Push ergänzt.
+Installationskandidat: Commit `e84f947d373df22ad4a1f09a154360402da86638`.
+
+Auf diesem Commit 11 von 11 ausgelösten Läufen erfolgreich; MA-006, MA-007, MA-010, MA-GATE-P01 und P02 erfolgreich auf dem Vorgänger `ab60b0b9` (danach nur Kommentare in Testdateien). Nach dem ersten Push waren zwölf Läufe rot, weil alte Einzelprüfungen noch Schema 9 erwarteten; angepasst wurden nur diese Erwartungen.
+
+Nicht von diesen Läufen abgedeckt: `scripts/test-ma-003.py` und `scripts/test-ma-005-browser.cjs` schlagen lokal schon auf dem Stand vor diesem Auftrag bzw. ohne passende Umgebung fehl und wurden nicht geändert.
