@@ -1,5 +1,6 @@
 """Repeated reload leaves no listeners, timers or database threads behind."""
 import asyncio
+import json
 import threading
 from types import SimpleNamespace
 from unittest import mock
@@ -7,8 +8,10 @@ from unittest import mock
 from homeassistant.config_entries import ConfigEntryState
 
 from custom_components.gewitterradar.monitored_areas import async_setup_monitored_areas, async_unload_monitored_areas
+from custom_components.gewitterradar import diagnostics
 from custom_components.gewitterradar.monitored_areas import config
 from custom_components.gewitterradar.monitored_areas.capture import Capture
+from custom_components.gewitterradar.monitored_areas.maintenance import Maintenance
 
 from .test_ma_capture import A, add_location, add_source, confirm_cutover
 
@@ -85,3 +88,31 @@ async def test_failed_starts_and_a_flapping_source_leave_nothing_behind(hass, tm
     await async_unload_monitored_areas(runtime)
     await hass.async_block_till_done()
     assert snapshot(hass) == before
+
+
+async def test_the_ha_diagnostics_download_holds_no_private_data(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    add_source(hass, A)
+    entry = SimpleNamespace(options={config.CONF_MONITORED_AREAS_ENABLED: True,
+                                     config.CONF_MONITORED_AREAS_CAPTURE_ENABLED: True})
+    runtime = await async_setup_monitored_areas(hass, entry)
+    try:
+        await confirm_cutover(runtime.database)
+        await add_location(runtime.database, A, "Geheimort")
+        if runtime.maintenance is None:  # the test core has no settings vault, hence no API
+            async def nothing():
+                pass
+            runtime.maintenance = Maintenance(runtime.database, str(tmp_path), stop_writers=nothing,
+                                              start_writers=nothing)
+        found = await diagnostics.async_get_config_entry_diagnostics(
+            hass, SimpleNamespace(runtime_data=SimpleNamespace(monitored_areas=runtime)))
+        text = json.dumps(found)
+        report = found["monitored_areas"]["report"]
+        assert report["integrity"] == "ok" and len(report["backend_sha256"]) == 64
+        assert report["places"][0]["monitoring"] is True
+        for secret in ("Geheimort", "test-user", "test-profile", "-30.0"):
+            assert secret not in text
+    finally:
+        await async_unload_monitored_areas(runtime)
+    off = await diagnostics.async_get_config_entry_diagnostics(hass, SimpleNamespace(runtime_data=None))
+    assert off["monitored_areas"] is None

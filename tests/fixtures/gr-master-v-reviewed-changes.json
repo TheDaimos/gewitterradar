@@ -21,17 +21,273 @@
       "before": "b248df07b3f0aa013a3a4c4394aaef9e4342187427a3761ad2ac0787b797213b",
       "after": "5d56584494d082e683ec19ace0fe55a5636c20825241c99ddcfac2d109191c97"
     },
+    "frontend/modules/core/card-lifecycle.js": {
+      "before": "e3c618623867201254f159d76dd76ffd4c01abfc40b6c766ed264a7323f8c9c4",
+      "after": "e3c618623867201254f159d76dd76ffd4c01abfc40b6c766ed264a7323f8c9c4"
+    },
+    "frontend/modules/core/settings-vault.js": {
+      "before": "356a8285725f77f03508ec045d641a7839da31238bcc11a196659aee24bea202",
+      "after": "356a8285725f77f03508ec045d641a7839da31238bcc11a196659aee24bea202"
+    },
+    "frontend/modules/diagnostics/cockpit.js": {
+      "before": "4f0ded936333dd553d33c9c4a88a27f6eab0f3ef9fedd5b4f92f997e7b72fa58",
+      "after": "4f0ded936333dd553d33c9c4a88a27f6eab0f3ef9fedd5b4f92f997e7b72fa58"
+    },
+    "frontend/modules/diagnostics/raster-lab.js": {
+      "before": "51a2da46600034d7eed7d4816ada9b5146225922ef5a472ca588c69e54cc3cf4",
+      "after": "51a2da46600034d7eed7d4816ada9b5146225922ef5a472ca588c69e54cc3cf4"
+    },
+    "frontend/modules/fullscreen/map-display.js": {
+      "before": "349f591d2a92e48a5af1dc8e84c58fcb7e5ad937bafee36daff35956bb19ddf2",
+      "after": "349f591d2a92e48a5af1dc8e84c58fcb7e5ad937bafee36daff35956bb19ddf2"
+    },
+    "frontend/modules/instruments/compass-selector.js": {
+      "before": "4ead98215d864917bef951c2d7f6f0fed6e2be7fd6ea0f7d04993c3b3697fb52",
+      "after": "4ead98215d864917bef951c2d7f6f0fed6e2be7fd6ea0f7d04993c3b3697fb52"
+    },
+    "frontend/modules/location/radii-map.js": {
+      "before": "ff36e65a9dcce915b56c5c7857ac857bc7bdbc4db090bbca2ca287ebdc767618",
+      "after": "ff36e65a9dcce915b56c5c7857ac857bc7bdbc4db090bbca2ca287ebdc767618"
+    },
+    "frontend/modules/map/clusters-recent.js": {
+      "before": "14668ccdd7bcfd67c8dfa6ea38a1a576adca9fdba947154d71bbe3e4213eb17a",
+      "after": "14668ccdd7bcfd67c8dfa6ea38a1a576adca9fdba947154d71bbe3e4213eb17a"
+    },
+    "frontend/modules/map/map-engine.js": {
+      "before": "32ff2c8dd3b714f5949b61c6f0378deb139e35a367dfacbabd6e6194df5111a5",
+      "after": "32ff2c8dd3b714f5949b61c6f0378deb139e35a367dfacbabd6e6194df5111a5"
+    },
+    "frontend/modules/monitored-areas/activation-settings.js": {
+      "before": "a6b34bdd49c65d4e4f7d10f98b1ca85490cdad221d80ec809e2f6b10fd94a860",
+      "after": "a6b34bdd49c65d4e4f7d10f98b1ca85490cdad221d80ec809e2f6b10fd94a860"
+    },
+    "frontend/modules/monitored-areas/analysis-export.js": {
+      "before": "7c51e5299773884527c0d305ac24fa8f9fe48a2e252b1b669b9c299d2340eb06",
+      "after": "7c51e5299773884527c0d305ac24fa8f9fe48a2e252b1b669b9c299d2340eb06"
+    },
+    "frontend/modules/monitored-areas/analysis.js": {
+      "before": "6fba52f54d1c17cdc665023bb4ecf2b56ff32e710c4ad870123558c029be1dca",
+      "after": "6fba52f54d1c17cdc665023bb4ecf2b56ff32e710c4ad870123558c029be1dca"
+    },
+    "frontend/modules/monitored-areas/blitzortung-setup.js": {
+      "before": "37f80e6c739a0e435a28ddd4e57705abfc707ecf7f101681a07651577c6309bb",
+      "after": "37f80e6c739a0e435a28ddd4e57705abfc707ecf7f101681a07651577c6309bb"
+    },
+    "frontend/modules/monitored-areas/column-profile.js": {
+      "before": "50de74802ee6e8acfbf771c569f5ced2aa08545183e121f7b02fd18e67282cb1",
+      "after": "50de74802ee6e8acfbf771c569f5ced2aa08545183e121f7b02fd18e67282cb1"
+    },
+    "frontend/modules/monitored-areas/geopoint-window.js": {
+      "before": "0716703776185c964e15f5cc5f700a60aed360fdab4a94d4dd8ce2207e45eae9",
+      "after": "0716703776185c964e15f5cc5f700a60aed360fdab4a94d4dd8ce2207e45eae9"
+    },
+    "frontend/modules/monitored-areas/ha-entities.js": {
+      "before": "db2a54c3085ea37560a5e985dc01fdd607c855c1bac7902f3e044627ebf9628b",
+      "after": "db2a54c3085ea37560a5e985dc01fdd607c855c1bac7902f3e044627ebf9628b"
+    },
     "frontend/modules/monitored-areas/i18n.js": {
       "before": "ca41b59f747d112666c9e2216ed44a254ab7f83fd25a9597615aba278d41d08f",
       "after": "97d3188e01f0b762c7ea9ea80067ed0a200d8c6804d056844ad74fa8822ef150"
+    },
+    "frontend/modules/monitored-areas/index.js": {
+      "before": "ee1151e6cdfc9fb710b75aa630738518e569f30dcc10c377e23822bc926e62fb",
+      "after": "ee1151e6cdfc9fb710b75aa630738518e569f30dcc10c377e23822bc926e62fb"
+    },
+    "frontend/modules/monitored-areas/journal-export.js": {
+      "before": "5c489b2b57ba9fd95b6fa3b7a70a5f6be45003b468e0757a75b32779c95117ec",
+      "after": "5c489b2b57ba9fd95b6fa3b7a70a5f6be45003b468e0757a75b32779c95117ec"
+    },
+    "frontend/modules/monitored-areas/journal.js": {
+      "before": "f4743178f571c8bda174c3fb7776431bc37a2f40c259de44082255d592544291",
+      "after": "f4743178f571c8bda174c3fb7776431bc37a2f40c259de44082255d592544291"
+    },
+    "frontend/modules/monitored-areas/loading.js": {
+      "before": "7720ad0cf9fc5a3397855ee843b892c69321dd324f6e628a5b978b565cd83d3f",
+      "after": "7720ad0cf9fc5a3397855ee843b892c69321dd324f6e628a5b978b565cd83d3f"
+    },
+    "frontend/modules/monitored-areas/location-manager.js": {
+      "before": "41291488dd865acfb3717f6723ab8c6777a1f8ca606b0a2c0faf795826d042be",
+      "after": "41291488dd865acfb3717f6723ab8c6777a1f8ca606b0a2c0faf795826d042be"
+    },
+    "frontend/modules/monitored-areas/location-overview.js": {
+      "before": "3dd623b7d71215a3f2d5643f678c96329b5ce0483f933902b30b1cb79ccf2bff",
+      "after": "3dd623b7d71215a3f2d5643f678c96329b5ce0483f933902b30b1cb79ccf2bff"
     },
     "frontend/modules/monitored-areas/maintenance.js": {
       "before": "ac9969fe9e9a65fd1b29ef9a2ebdfaca6de54c4be1cfd047a3c3a49f14043e47",
       "after": "edff0859f7d3d6457766938a58c34941606a5a882d89d621abf2a2f2e11bb7d0"
     },
+    "frontend/modules/monitored-areas/migration-wizard.js": {
+      "before": "a99612cb4d9085d425a79f03f6796d47d3da021ce911e316a7b0cf336fcb4dd7",
+      "after": "a99612cb4d9085d425a79f03f6796d47d3da021ce911e316a7b0cf336fcb4dd7"
+    },
+    "frontend/modules/monitored-areas/mobile-workspace.js": {
+      "before": "ab188f7fe995baf1763d70f846a6c28a2f88297463a1acdb93c8932989f45f29",
+      "after": "ab188f7fe995baf1763d70f846a6c28a2f88297463a1acdb93c8932989f45f29"
+    },
+    "frontend/modules/monitored-areas/notification-settings.js": {
+      "before": "9e592efe46a15caae9a36312aa255e12919d7a829187461541120f671ff571c9",
+      "after": "9e592efe46a15caae9a36312aa255e12919d7a829187461541120f671ff571c9"
+    },
+    "frontend/modules/monitored-areas/premium-dialog.js": {
+      "before": "45177362dc0ba29450745eddaeca6223cd23b94d7f13cd616aa8a01f9cf0f5ac",
+      "after": "45177362dc0ba29450745eddaeca6223cd23b94d7f13cd616aa8a01f9cf0f5ac"
+    },
+    "frontend/modules/monitored-areas/profile-copy.js": {
+      "before": "413d13f73748ad88b4ef0eb0d2e87a91228ba00690865b2af4f3cea39b427e50",
+      "after": "413d13f73748ad88b4ef0eb0d2e87a91228ba00690865b2af4f3cea39b427e50"
+    },
+    "frontend/modules/monitored-areas/profile-sharing.js": {
+      "before": "f51b30c512c9a5cd3802808a89dd6ce8e3ad9803bd0885e9accf4e7c39877961",
+      "after": "f51b30c512c9a5cd3802808a89dd6ce8e3ad9803bd0885e9accf4e7c39877961"
+    },
+    "frontend/modules/monitored-areas/tracker-filter.js": {
+      "before": "ae9cc857f7b420739eef190866d1f4ffe4144e8828e047219647c4b7e000a11b",
+      "after": "ae9cc857f7b420739eef190866d1f4ffe4144e8828e047219647c4b7e000a11b"
+    },
+    "frontend/modules/monitored-areas/tracker-settings.js": {
+      "before": "780f21095d553527b6f9f795a989577b8f41a8a7af96a5b1fd6c72f3f204ac95",
+      "after": "780f21095d553527b6f9f795a989577b8f41a8a7af96a5b1fd6c72f3f204ac95"
+    },
+    "frontend/modules/monitored-areas/transfer.js": {
+      "before": "7fbaba4298074e225dab000dc15deceda314178335b253503be7668f23fa1477",
+      "after": "7fbaba4298074e225dab000dc15deceda314178335b253503be7668f23fa1477"
+    },
+    "frontend/modules/sources/blitzortung.js": {
+      "before": "a7c9615567e00dbf02ef37d7b730f988da8e9fab95fc15553cd29484127987c2",
+      "after": "a7c9615567e00dbf02ef37d7b730f988da8e9fab95fc15553cd29484127987c2"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "1e8025de7f7e35a00cf882a48fd367d6194dbbfc03223a4a2243507a46c403b0",
+      "after": "1e8025de7f7e35a00cf882a48fd367d6194dbbfc03223a4a2243507a46c403b0"
+    },
+    "frontend/modules/ui/first-steps.js": {
+      "before": "525420b05a9ff62e86cc05aafb75ee54d01e64233eb2599df1c2cd23c4bf45cf",
+      "after": "525420b05a9ff62e86cc05aafb75ee54d01e64233eb2599df1c2cd23c4bf45cf"
+    },
+    "frontend/modules/ui/gr-select.js": {
+      "before": "2aa8a273fd001eba6afa07c5957da4057bee122067c178e377e3ec0a744c5b25",
+      "after": "0facf7b43d20c48196299f6360b849ced8184fd4fa10a2262491c1432d8af62b"
+    },
+    "frontend/modules/ui/i18n-settings.js": {
+      "before": "766fcb51514d1bf9299aba157fee9b6971ddefa0c807b4849804bc860548bbe6",
+      "after": "766fcb51514d1bf9299aba157fee9b6971ddefa0c807b4849804bc860548bbe6"
+    },
+    "frontend/modules/ui/pro-welcome.js": {
+      "before": "123f9e35bcc68fcac8f0a10722d2a12ff55fbccfb185c93dbdde5cc2f0707c74",
+      "after": "123f9e35bcc68fcac8f0a10722d2a12ff55fbccfb185c93dbdde5cc2f0707c74"
+    },
+    "frontend/modules/ui/settings-vault-view.js": {
+      "before": "a2035a1ea182c49a8ed1052c7e9d240196235ed88b853cf2ee013e3a3737db2f",
+      "after": "a2035a1ea182c49a8ed1052c7e9d240196235ed88b853cf2ee013e3a3737db2f"
+    },
     "frontend/modules/ui/skeleton.js": {
       "before": "774b530f73c35f733f6456b4dfa444ea6e3c8da65fdf1095d2335cebd2ee3b98",
       "after": "23e6959ced62ea3c8e221b9e267a4c554aa43870bf89414a143a80da20caf201"
+    },
+    "frontend/modules/weather/clouds-control.js": {
+      "before": "f08c13606b8975b2893074a28c0c89b6383e7edae74c1b82e86614e91c1d509b",
+      "after": "f08c13606b8975b2893074a28c0c89b6383e7edae74c1b82e86614e91c1d509b"
+    },
+    "frontend/modules/weather/consumer-client.js": {
+      "before": "148885c4ff6a6494907e75bfed24f7381d3d1f5a301eccb6470c7f89f79fc6cb",
+      "after": "148885c4ff6a6494907e75bfed24f7381d3d1f5a301eccb6470c7f89f79fc6cb"
+    },
+    "frontend/modules/weather/display-menu.js": {
+      "before": "626e9033fe46ff3268002bd5ac28bca36ffa2b7cd10db415090d0182bd78fffb",
+      "after": "626e9033fe46ff3268002bd5ac28bca36ffa2b7cd10db415090d0182bd78fffb"
+    },
+    "frontend/modules/weather/display-quick.js": {
+      "before": "bdd5f2d1289b5410c0cc6c452154a3a8289b75d9c68191bb036039a1c4890ca3",
+      "after": "bdd5f2d1289b5410c0cc6c452154a3a8289b75d9c68191bb036039a1c4890ca3"
+    },
+    "frontend/modules/weather/eye-hub-locales.js": {
+      "before": "b5c3d0cc5ee4546971fd37cc68a8cd92383efe2c220e4705c63f92001331aa5c",
+      "after": "b5c3d0cc5ee4546971fd37cc68a8cd92383efe2c220e4705c63f92001331aa5c"
+    },
+    "frontend/modules/weather/eye-hub-view.js": {
+      "before": "de056ec6337f070a5bff0315c79ea2079c329d7a397fa47fea76a1c514899735",
+      "after": "de056ec6337f070a5bff0315c79ea2079c329d7a397fa47fea76a1c514899735"
+    },
+    "frontend/modules/weather/eye-hub.js": {
+      "before": "283f57c45ad2b66f75638ef666f88ded7abb11a4ca6b14a4de5320febee2291a",
+      "after": "283f57c45ad2b66f75638ef666f88ded7abb11a4ca6b14a4de5320febee2291a"
+    },
+    "frontend/modules/weather/layer-menu.js": {
+      "before": "77e29e03b4ef97575a8c32466e0f13059f3bf1180ca3bf1b5dc054fc0a692c80",
+      "after": "77e29e03b4ef97575a8c32466e0f13059f3bf1180ca3bf1b5dc054fc0a692c80"
+    },
+    "frontend/modules/weather/legend-hub-view.js": {
+      "before": "efdf861bc2c493f7358b05344ba8706f8a2854b5324381448efe18eba884601f",
+      "after": "efdf861bc2c493f7358b05344ba8706f8a2854b5324381448efe18eba884601f"
+    },
+    "frontend/modules/weather/legend-hub.js": {
+      "before": "0633e263023c1a33336e92fd84f809b356e972e0f4c4d70da6863beed1f48091",
+      "after": "0633e263023c1a33336e92fd84f809b356e972e0f4c4d70da6863beed1f48091"
+    },
+    "frontend/modules/weather/legend-instrument.js": {
+      "before": "36b4186e5665ef9bfe56b46eedcb8bbc74fdee7bf5fb84d6f43a228736f44dcb",
+      "after": "36b4186e5665ef9bfe56b46eedcb8bbc74fdee7bf5fb84d6f43a228736f44dcb"
+    },
+    "frontend/modules/weather/legend-overlay.js": {
+      "before": "bc34bc411a4e8e92b8290f598bc24d126249986938b275009e382186175b8e36",
+      "after": "bc34bc411a4e8e92b8290f598bc24d126249986938b275009e382186175b8e36"
+    },
+    "frontend/modules/weather/legend-preferences.js": {
+      "before": "e00431e90df1cba80e3d2605975d786c428eb37fa5313b285d6d8e14c0269fa8",
+      "after": "e00431e90df1cba80e3d2605975d786c428eb37fa5313b285d6d8e14c0269fa8"
+    },
+    "frontend/modules/weather/legend-registry.js": {
+      "before": "a5f17e920b5adfb0fbd7f0533b5bc080eb69ac39116523b6f5b94871ce330ad1",
+      "after": "a5f17e920b5adfb0fbd7f0533b5bc080eb69ac39116523b6f5b94871ce330ad1"
+    },
+    "frontend/modules/weather/moon-legend.js": {
+      "before": "22dfbbf3dad84590e76f14d04216795c18794b61941eec6ae83c21adcd5fca26",
+      "after": "22dfbbf3dad84590e76f14d04216795c18794b61941eec6ae83c21adcd5fca26"
+    },
+    "frontend/modules/weather/precipitation-control.js": {
+      "before": "b5572522c2e1371109fdcc4412e3abb14f3f34af0dc4cb998d31b6a6b8d1eb21",
+      "after": "b5572522c2e1371109fdcc4412e3abb14f3f34af0dc4cb998d31b6a6b8d1eb21"
+    },
+    "frontend/modules/weather/precipitation-layer.js": {
+      "before": "8b7243b4fb4a6072487de7d558e99cdafae7bb4308b9528c5efa04faa235a55a",
+      "after": "8b7243b4fb4a6072487de7d558e99cdafae7bb4308b9528c5efa04faa235a55a"
+    },
+    "frontend/modules/weather/premium-legend.js": {
+      "before": "a3afdad356788798e42b55bcd46771762525bb419503c03b6213d21d6f761ee6",
+      "after": "a3afdad356788798e42b55bcd46771762525bb419503c03b6213d21d6f761ee6"
+    },
+    "frontend/modules/weather/premium-ui.js": {
+      "before": "7bb98b19559f9e1339ee810f3356ca2ea334c8294edbac504331611487d6cf6a",
+      "after": "7bb98b19559f9e1339ee810f3356ca2ea334c8294edbac504331611487d6cf6a"
+    },
+    "frontend/modules/weather/storm-bubble.js": {
+      "before": "3d4e9de66e23d3ebbbfd72019b8381beb3905236e7832c29ed84fadf33814de5",
+      "after": "3d4e9de66e23d3ebbbfd72019b8381beb3905236e7832c29ed84fadf33814de5"
+    },
+    "frontend/modules/weather/synoptic-display.js": {
+      "before": "6e873a15eec8e6741a1f7c003ff5a5597c1eeb0e3bf88f43f53163d9c21ee43a",
+      "after": "6e873a15eec8e6741a1f7c003ff5a5597c1eeb0e3bf88f43f53163d9c21ee43a"
+    },
+    "frontend/modules/weather/temperature-display.js": {
+      "before": "eb5982108f2d52b052f99cbb4bfce7e46634444e789dd2d698c532655dca5b64",
+      "after": "eb5982108f2d52b052f99cbb4bfce7e46634444e789dd2d698c532655dca5b64"
+    },
+    "frontend/modules/weather/temperature-legend.js": {
+      "before": "354a8e7f104e7e9347b9d7a559993b42a787c0e339e6d67811788a2321c38ea2",
+      "after": "354a8e7f104e7e9347b9d7a559993b42a787c0e339e6d67811788a2321c38ea2"
+    },
+    "frontend/modules/weather/wind-display.js": {
+      "before": "4a7e342551bb460a775921971962060836d5968d82b6d68dd50ed6d888cdc514",
+      "after": "4a7e342551bb460a775921971962060836d5968d82b6d68dd50ed6d888cdc514"
+    },
+    "frontend/modules/weather/wind-legend.js": {
+      "before": "f4c95ee9d12e1242891feb45f3956a27bcfdbddc1b4853a68b1e1270c4d541c4",
+      "after": "f4c95ee9d12e1242891feb45f3956a27bcfdbddc1b4853a68b1e1270c4d541c4"
+    },
+    "frontend/modules/weather/wind-studio.js": {
+      "before": "cb1086697ca135b2fe27d661a512a1149fdc7232e89d0e092272707aa0c5df6e",
+      "after": "cb1086697ca135b2fe27d661a512a1149fdc7232e89d0e092272707aa0c5df6e"
     }
   }
 }

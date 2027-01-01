@@ -13,11 +13,13 @@ const STYLE=`
 `;
 
 // Full-screen window layers that must stay between status bar and navigation bar.
-const LAYERS=['.settings-backdrop','.radius-keypad-backdrop','.v407-location-search-backdrop','.compass-calibration-modal-backdrop','.medallion-calibration-modal-backdrop','.diagnostic-overlay','.diagnostic-performance-backdrop','.gr-vault-delete-overlay','#gr-ma-location-overview','#gr-ma-location-create','#gr-ma-geopoint-window','#gr-ma-tracker-settings','.gr-ma-rename-overlay','#gr-weather-source-popup','#weather-engine-diagnostic-backdrop','.gr-module-backdrop'];
+const LAYERS=['.settings-backdrop','.radius-keypad-backdrop','.v407-location-search-backdrop','.compass-calibration-modal-backdrop','.medallion-calibration-modal-backdrop','.diagnostic-overlay','.diagnostic-performance-backdrop','.gr-vault-delete-overlay','#gr-ma-location-overview','#gr-ma-location-create','#gr-ma-geopoint-window','#gr-ma-tracker-settings','.gr-ma-rename-overlay','#gr-weather-source-popup','#weather-engine-diagnostic-backdrop','.gr-module-backdrop','.gr-ma-topic-overlay'];
 const SAFE_STYLE=LAYERS.map(l=>':host([data-gr-insets]) '+l).join(',')+
  '{box-sizing:border-box!important;border-style:solid!important;border-color:transparent!important;border-width:var(--gr-safe-top,0px) 0 var(--gr-safe-bottom,0px)!important}'+
  LAYERS.map(l=>':host([data-gr-insets]) '+l+'>:not(style)').join(',')+
  '{max-height:calc(100dvh - var(--gr-safe-top,0px) - var(--gr-safe-bottom,0px) - 16px)!important}'+
+ // A centred native dialog stays symmetric: reserve the larger bar on both sides.
+ ':host([data-gr-insets]) dialog.gr-ma-wizard{height:auto!important;max-height:calc(100dvh - 2 * max(var(--gr-safe-top,0px),var(--gr-safe-bottom,0px)) - 16px)!important}'+
  '#weather-radar-preload-profile{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;font-size:14px!important;text-overflow:ellipsis}';
 
 /** Space the system bars cover when the web view is drawn edge to edge. */

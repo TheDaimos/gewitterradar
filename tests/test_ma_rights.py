@@ -65,7 +65,19 @@ class RightsTests(unittest.IsolatedAsyncioTestCase):
             ("import_events", {**one, "import_request_id": uid(), "reports": []}),
             ("import_commit", {"package": {}, "take": [0]}), ("history_reset_commit", {**one, "explicit_final": True}),
             ("backup_create", {}), ("backup_list", {}),
+            ("profile_access_list", {}), ("status", {}), ("share_targets", {}), ("tracker_name_check", one),
+            ("blitzortung_inventory", one), ("migration_preview", {}), ("migration_commit", {}),
+            ("migration_finalize_preview", {}), ("migration_finalize_commit", {}),
+            ("profile_copy_preview", {"source_user_id": "alice", "source_profile_id": "one",
+                                      "target_user_id": "bob", "target_profile_id": "two"}),
+            ("profile_copy_commit", {}), ("import_preview", {"package": {}}), ("maintenance_status", {}),
+            ("backup_check", {"name": "x"}), ("backup_restore", {"name": "x", "confirm": "x"}),
+            ("backup_auto_set", {"enabled": True}), ("backup_delete", {"name": "x", "confirm": "x"}),
+            ("replaced_delete", {"name": "x", "confirm": "x"}), ("diagnostics_report", {}),
         ]
+        # A new operation must be added here before it ships.
+        # location_create is open to everyone: it only adds an own location.
+        self.assertEqual(sorted(set(api_mod.OPS) - {op for op, _ in cases} - {"location_create"}), [])
         for op, payload in cases:
             answer = json.dumps(await self.attempt(op, payload, revision=1), default=str)
             with self.subTest(op=op):

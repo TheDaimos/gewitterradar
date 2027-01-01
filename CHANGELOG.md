@@ -1208,6 +1208,11 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Keine Änderung an Datenbank, Erfassung oder Versand.
 - Stand: implementiert und lokal getestet (pytest, Node-Vergleich ohne neue Fehler, Browser-Nachbildung eines Android-Telefons). Nicht auf HA DEV geprüft, nicht vom Betreiber abgenommen.
 
+## V4.14.78 DEV — 2027-01-02 (Master-Auftrag V, Paket 2) · HA 0.25.264
+- Fenster: auch Themenfenster der Standortverwaltung und Übernahme-Assistent halten die Systemleisten frei (nicht am Gerät geprüft).
+- Tests: Rechte-Durchlauf deckt jeden API-Befehl ab (mit Vollständigkeitsprüfung); „Diagnose herunterladen“ in HA-Testkern auf private Angaben geprüft; Dauerlauf `tests/soak_ma.py`.
+- Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
 ## V4.14.77 DEV — 2027-01-02 (Master-Auftrag V, Paket 1) · HA 0.25.263
 - Diagnose: Administratoren lesen Zustand, Sicherungsliste und Diagnosebericht auch ohne eigenes GR-Profil; zusätzlich Home Assistants „Diagnose herunterladen“ (ohne Namen, Koordinaten, Benutzer, Geräte). Bericht enthält einen Fingerabdruck des installierten Backends.
 - Prüfung: zur Schnellprüfung kommt die Fremdschlüsselprüfung.
