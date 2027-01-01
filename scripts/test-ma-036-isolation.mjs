@@ -47,7 +47,10 @@ const approvedPush=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-push-re
 const approvedRepeat=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-repeat-reviewed-changes.json',import.meta.url),'utf8'));
 // Operator-tasked Monitored Areas lightning journal (V4.14.74); exact hashes.
 const approvedJournal=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-journal-reviewed-changes.json',import.meta.url),'utf8'));
+// V4.14.74: operator-requested GR choice lists and system-bar spacing; exact hashes.
+const approvedSelect=JSON.parse(readFileSync(new URL('../tests/fixtures/gr-select41474-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const select=approvedSelect.files[path];if(select){const prior=git('show',approvedSelect.baseline+':'+path);assert.equal(hash(current),select.after,path+' GR-SELECT-41474 reviewed change');assert.equal(hash(prior),select.before,path+' GR-SELECT-41474 baseline');current=prior;}
  const journal=approvedJournal.files[path];if(journal){const prior=git('show',approvedJournal.baseline+':'+path);assert.equal(hash(current),journal.after,path+' GR-MA-JOURNAL reviewed change');assert.equal(hash(prior),journal.before,path+' GR-MA-JOURNAL baseline');current=prior;}
  const repeat=approvedRepeat.files[path];if(repeat){const prior=git('show',approvedRepeat.baseline+':'+path);assert.equal(hash(current),repeat.after,path+' GR-MA-REPEAT reviewed change');assert.equal(hash(prior),repeat.before,path+' GR-MA-REPEAT baseline');current=prior;}
  const push=approvedPush.files[path];if(push){const prior=git('show',approvedPush.baseline+':'+path);assert.equal(hash(current),push.after,path+' GR-MA-PUSH reviewed change');assert.equal(hash(prior),push.before,path+' GR-MA-PUSH baseline');current=prior;}

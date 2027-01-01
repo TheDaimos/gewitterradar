@@ -1,0 +1,17 @@
+{
+  "baseline": "f757ed3772ae40e41ad1ffbd5f762a1b282705c7",
+  "files": {
+    "frontend/modules/fullscreen/map-display.js": {
+      "before": "ecc3ff1bc284256bdee19ec5c1f809be94aad30bbcf4ee7391a11b533e0ae68a",
+      "after": "349f591d2a92e48a5af1dc8e84c58fcb7e5ad937bafee36daff35956bb19ddf2"
+    },
+    "frontend/modules/ui/controls.js": {
+      "before": "19818c22821f095c133b4afca2493052a0e28caea8da57ba7733886267afb3e8",
+      "after": "1e8025de7f7e35a00cf882a48fd367d6194dbbfc03223a4a2243507a46c403b0"
+    },
+    "frontend/modules/ui/skeleton.js": {
+      "before": "ba2f1a13580894f8f32c50e366a6b7c775776aec7392e772027c814c19d6b5ca",
+      "after": "774b530f73c35f733f6456b4dfa444ea6e3c8da65fdf1095d2335cebd2ee3b98"
+    }
+  }
+}
