@@ -113,7 +113,15 @@ class LifecycleTests(unittest.IsolatedAsyncioTestCase):
             "GewitterradarRuntimeData": runtime_data, "_async_remove_sidebar_panel": lambda h: calls.append("sidebar"),
             "async_setup_monitored_areas": ma.async_setup_monitored_areas,
             "async_unload_monitored_areas": ma.async_unload_monitored_areas,
+            # The hooks use relative imports, so the compiled code needs a package.
+            "__name__": parent.__name__, "__package__": parent.__name__,
         }
+        # The admin switch has its own HA tests; here only the hook wiring counts.
+        activation = types.ModuleType(parent.__name__ + ".monitored_areas.activation")
+        activation.register_activation_api = lambda hass: None
+        patcher = patch.dict(sys.modules, {activation.__name__: activation})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         exec(compile(ast.Module(body=hooks, type_ignores=[]), str(GR / "__init__.py"), "exec"), ns)
         hass = self.hass
         hass.config_entries = types.SimpleNamespace(
