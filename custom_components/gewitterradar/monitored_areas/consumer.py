@@ -5,13 +5,14 @@ added within a version. Missing knowledge is None, never a harmless default.
 """
 from __future__ import annotations
 
-from . import analysis, journal
+from . import analysis, journal, states
 
 CONTRACT = 1
 HOUR_US = 3600 * 1_000_000
 MAX_HOURS = 720
 # Capture states that mean the location is not being observed although it should be.
-_DISRUPTED = {"source_unavailable", "source_lost", "source_disconnected", "source_missing", "status_unknown"}
+_DISRUPTED = {"source_unavailable", "source_lost", "source_disconnected", "source_missing", "status_unknown",
+              "coverage_lost", "no_event_entities"}
 
 
 def arguments(payload):
@@ -34,8 +35,8 @@ def _own_window(c, link_id):
 
 
 def _one(c, location_id, link_id, hours, now, capture):
-    name, monitor, paused, recording = c.execute(
-        "SELECT name,monitor_enabled,paused,record_enabled FROM locations WHERE location_id=?",
+    name, monitor, paused, recording, events = c.execute(
+        "SELECT name,monitor_enabled,paused,record_enabled,events_enabled FROM locations WHERE location_id=?",
         (location_id,)).fetchone()
     monitoring = "off" if not monitor else "paused" if paused else "on"
     state = None if capture is None else capture["locations"].get(location_id)
@@ -47,6 +48,9 @@ def _one(c, location_id, link_id, hours, now, capture):
         covered = state == "covered"
     disrupted = None if monitoring != "on" else bool(
         capture is None or not capture["listening"] or capture["storage_failing"] or state in _DISRUPTED)
+    # Coverage and source are separate statements; without an observation both are unknown.
+    seen = monitoring == "on" and capture is not None and capture["listening"] and state is not None
+    cause = None if not seen or state == "covered" else state
     start = now - hours * HOUR_US
     gaps = c.execute(
         "SELECT count(*) FROM source_gaps WHERE (location_id=? OR location_id IS NULL) "
@@ -63,6 +67,10 @@ def _one(c, location_id, link_id, hours, now, capture):
         "coverage_state": state,
         "covered": covered,
         "source_disrupted": disrupted,
+        "paused": bool(paused),
+        "coverage": states.coverage_of(cause) if seen else "unknown",
+        "source_state": states.source_of(cause) if seen else "unknown",
+        "events_enabled": bool(events),
         "last_strike_at": None if last is None else last[0],
         "last_strike_distance_m": None if last is None else last[1],
         "storm_session_active": c.execute(

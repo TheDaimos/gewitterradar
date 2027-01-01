@@ -201,6 +201,13 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_ANALYSIS_INVALID_RESPONSE");
       return result;
     },
+    async consumerStatus(){
+      if(mode!=="db_active")throw new Error("MA_MONITORING_NOT_AVAILABLE");
+      const result=await request("consumer_status",{});
+      if(!Array.isArray(result?.locations)||result.locations.some(l=>!uuidV4(l?.location_id)||!["on","off","paused"].includes(l.monitoring)))
+        throw new Error("MA_STATUS_INVALID_RESPONSE");
+      return result.locations;
+    },
     async entitiesGet(locationId){
       safeLocation(mode,locationId);
       const result=await request("entities_get",{location_id:locationId});

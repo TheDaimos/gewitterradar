@@ -23,14 +23,15 @@ export function locationOverlapGroups(places=[],epsilon=0.00001){
   }
   return groups.filter(g=>g.length>1);
 }
-export function overviewInventory(places=[],query='',scope='active'){
+export function overviewInventory(places=[],query='',scope='active',monitored){
   const q=String(query).trim().toLocaleLowerCase();
   return places.filter(p=>projectLocation(p)!==null&&
-    (scope==='all'||scope==='archived'&&p.archived===true||scope==='active'&&p.archived!==true)&&
+    (scope==='all'||scope==='archived'&&p.archived===true||scope==='active'&&p.archived!==true||
+      scope==='monitored'&&monitored?.(p)===true)&&
     String(p.name||p.summary||'').toLocaleLowerCase().includes(q));
 }
 const overviewViewCache=new WeakMap();
-export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint,verifyContext,bindKeys,getPlaces,onSelection,initialLocationId}={}){
+export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint,verifyContext,bindKeys,getPlaces,onSelection,initialLocationId,monitoring}={}){
   if(!owner?.shadow||typeof verifyContext!=='function')return null;
   owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
   const identity=String(owner._hass?.user?.id)+'|'+String(owner._settingsVault?.profile?.id),previousView=overviewViewCache.get(owner);
@@ -116,6 +117,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const filter=node('input');filter.type='search';filter.placeholder=t.filter;filter.setAttribute('aria-label',t.filter);
   const scope=node('select');scope.setAttribute('aria-label',t.locations);
   for(const [key,title] of [['active',t.active],['archived',t.archived],['all',t.all]]){const option=node('option',title);option.value=key;scope.append(option);}
+  if(monitoring){const option=node('option',monitoring.option);option.value='monitored';scope.append(option);}
   filter.value=savedView?.filter||'';scope.value=savedView?.scope||'active';const filterRow=node('div');filterRow.className='ma-atlas-filter-row';filterRow.append(filter,scope);const mapRow=node('div');mapRow.className='ma-atlas-map-row';toolbar.append(filterRow,mapRow);
   const main=node('div');main.className='main';
   const plot=node('div');plot.className='plot';const svg=svgNode('svg',{viewBox:'0 0 1000 480',role:'group','aria-label':t.title});
@@ -132,7 +134,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const applyCamera=()=>{camera.width=Math.min(1000,Math.max(60,camera.width));camera.height=camera.width*.48;camera.x=((camera.x%1000)+1000)%1000;camera.y=Math.max(0,Math.min(480-camera.height,camera.y));svg.setAttribute('viewBox',[camera.x,camera.y,camera.width,camera.height].join(' '));for(const marker of markers.children)marker.setAttribute('r',(marker.dataset.selected==='true'?9:5)/(svg.getScreenCTM()?.a||1));updateHits();};
   const point=event=>{const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
   const zoom=(factor,anchor={x:camera.x+camera.width/2,y:camera.y+camera.height/2})=>{const next=Math.max(60,Math.min(1000,camera.width*factor)),ratio=next/camera.width;camera.x=anchor.x-(anchor.x-camera.x)*ratio;camera.y=anchor.y-(anchor.y-camera.y)*ratio;camera.width=next;applyCamera();};
-  const fit=()=>{const positions=overviewInventory(clean,filter.value,scope.value).map(projectLocationSafe);if(!positions.length){camera={x:0,y:0,width:1000,height:480};applyCamera();return;}
+  const fit=()=>{const positions=overviewInventory(clean,filter.value,scope.value,monitoring?.monitored).map(projectLocationSafe);if(!positions.length){camera={x:0,y:0,width:1000,height:480};applyCamera();return;}
     const xs=positions.map(p=>p.x).sort((a,b)=>a-b);let gap=-1,start=0;for(let i=0;i<xs.length;i++){const next=i===xs.length-1?xs[0]+1000:xs[i+1];if(next-xs[i]>gap){gap=next-xs[i];start=next%1000;}}
     const mapped=positions.map(p=>({...p,x:p.x<start?p.x+1000:p.x})),minY=Math.min(...mapped.map(p=>p.y)),maxY=Math.max(...mapped.map(p=>p.y)),width=Math.max(90,(1000-gap)*1.18,(maxY-minY)*2.4);camera={x:start-(width-(1000-gap))/2,y:(minY+maxY)/2-width*.24,width,height:width*.48};applyCamera();};
   function projectLocationSafe(place){return projectLocation(place);}
@@ -179,7 +181,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   }
   groupPicker.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();groupPicker.hidden=true;svg.focus({preventScroll:true});}});
   function updateHits(){
-    if(disposed||!root.isConnected)return;hits.replaceChildren();const visible=overviewInventory(clean,filter.value,scope.value),scale=svg.getScreenCTM()?.a||1;
+    if(disposed||!root.isConnected)return;hits.replaceChildren();const visible=overviewInventory(clean,filter.value,scope.value,monitoring?.monitored),scale=svg.getScreenCTM()?.a||1;
     hitGroups=[];const groups=[];
     for(const p of visible){const q=projectLocation(p);let x=q.x;while(x<camera.x)x+=1000;while(x>camera.x+1000)x-=1000;
       if(x<camera.x-22/scale||x>camera.x+camera.width+22/scale||q.y<camera.y-22/scale||q.y>camera.y+camera.height+22/scale)continue;
@@ -193,15 +195,15 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const render=()=>{
     if(!root.isConnected)return;
     if(typeof getPlaces==='function'){const fresh=getPlaces();if(Array.isArray(fresh))clean=fresh.filter(p=>p&&typeof p.uid==='string'&&projectLocation(p)!==null);}
-    const visible=overviewInventory(clean,filter.value,scope.value);
+    const visible=overviewInventory(clean,filter.value,scope.value,monitoring?.monitored);
     if(!visible.some(p=>p.uid===current))current=visible[0]?.uid||null;
     const duplicates=locationOverlapGroups(visible);
     const scroll=results.scrollTop;markers.replaceChildren();results.replaceChildren();detail.replaceChildren();
     for(let i=0;i<visible.length;i++){
       const p=visible[i],coord=projectLocation(p),coLocated=duplicates.some(group=>group.includes(p));
       for(const offset of [-1000,0,1000]){const circle=svgNode('circle',{cx:coord.x+offset,cy:coord.y,r:p.uid===current?9:coLocated?7:5,
-        fill:p.archived?'#a7acb4':'#e9b65a','vector-effect':'non-scaling-stroke','data-selected':String(p.uid===current),'data-location-id':p.uid,'pointer-events':'none','aria-hidden':'true'});
-      const tip=svgNode('title');tip.textContent=String(p.name||p.summary||'')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5);
+        fill:p.archived?'#a7acb4':monitoring?monitoring.marker(p):'#e9b65a','vector-effect':'non-scaling-stroke','data-selected':String(p.uid===current),'data-location-id':p.uid,'pointer-events':'none','aria-hidden':'true'});
+      const tip=svgNode('title');tip.textContent=String(p.name||p.summary||'')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+(monitoring?.text(p)?' · '+monitoring.text(p):'');
       circle.append(tip);markers.append(circle);}
       const label=button(String(p.name||p.summary||'')+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));
       label.setAttribute('aria-pressed',String(p.uid===current));results.append(label);
@@ -211,6 +213,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
     const detailToggle=button((selected.name||selected.summary||t.unselected)+' · '+(selected.archived?t.archived:t.active),()=>{detail.dataset.expanded=String(detail.dataset.expanded!=='true');detailToggle.setAttribute('aria-expanded',detail.dataset.expanded);});detailToggle.className='ma-atlas-detail-toggle';detailToggle.setAttribute('aria-expanded',String(detail.dataset.expanded==='true'));detail.append(detailToggle,node('strong',selected.name||selected.summary||t.unselected),
       node('p',t.coords+': '+selected.latitude.toFixed(6)+', '+selected.longitude.toFixed(6)),
       node('p',selected.archived?t.archived:t.active));
+    if(monitoring?.text(selected))detail.append(node('p',monitoring.text(selected)));
     if(duplicates.some(group=>group.includes(selected)))detail.append(node('p',t.doubles));
     const actions=node('div');actions.className='actions';
     if(typeof onDetails==='function')actions.append(button(t.details,()=>{

@@ -288,7 +288,43 @@ const bindPremiumModalKeys=(container,close)=>{
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,openTransfer,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
+/** Monitoring facts come from the server; nothing is kept as a second list. */
+export const MONITOR_FILTERS=Object.freeze([
+  ['all','Alle Standorte','All locations',()=>true],
+  ['monitored','Überwacht','Monitored',s=>s?.monitoring==='on'],
+  ['not_monitored','Nicht überwacht','Not monitored',s=>!s||s.monitoring==='off'],
+  ['paused','Pausiert','Paused',s=>s?.monitoring==='paused'],
+  ['not_covered','Nicht abgedeckt','Not covered',s=>s?.coverage==='not_covered'],
+  ['source_error','Quellenfehler','Source error',s=>s?.source_state==='disrupted'],
+  ['unknown','Status unbekannt','Status unknown',s=>s?.monitoring==='on'&&(s.coverage==='unknown'||s.source_state==='unknown')],
+  ['session','Gewitter aktiv','Storm active',s=>s?.storm_session_active===true],
+]);
+export const matchesMonitorFilter=(status,key)=>(MONITOR_FILTERS.find(f=>f[0]===key)||MONITOR_FILTERS[0])[3](status);
+/** Chips for one location: [kind, German, English]. Switched on alone is never "fine". */
+export function monitoringChips(status){
+  if(!status)return[];
+  const chips=[status.monitoring==='on'?['on','Überwacht','Monitored']:status.monitoring==='paused'?['paused','Pausiert','Paused']:['off','Nicht überwacht','Not monitored']];
+  if(status.monitoring==='on'){
+    chips.push(status.coverage==='covered'?['good','Abgedeckt','Covered']:status.coverage==='not_covered'?['warn','Nicht abgedeckt','Not covered']:['unknown','Abdeckung unbekannt','Coverage unknown']);
+    chips.push(status.source_state==='available'?['good','Quelle verfügbar','Source available']:status.source_state==='disrupted'?['bad','Quellenfehler','Source error']:['unknown','Quelle unbekannt','Source unknown']);
+  }
+  if(status.storm_session_active)chips.push(['storm','Gewitter aktiv','Storm active']);
+  return chips;
+}
+/** One colour for the map: the worst of the facts. */
+export function monitoringMarker(status){
+  const kinds=monitoringChips(status).map(c=>c[0]);
+  for(const [kind,colour] of [['bad','#ef6a5b'],['warn','#f2a23c'],['unknown','#c7b3ee'],['paused','#8fb8d6'],['good','#5fd38a']])
+    if(kinds.includes(kind))return colour;
+  return '#a7acb4';
+}
+const MONITOR_STYLES=`.gr-ma-panel .gr-ma-row>.gr-ma-row-status{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.gr-ma-row-status span{font:650 11px/1.5 system-ui;border:1px solid #75899a;border-radius:7px;padding:0 6px;color:#d4e1ea;background:#0b1a25}
+.gr-ma-row-status span[data-kind=good]{border-color:#4f9d6c;color:#bde5cb}.gr-ma-row-status span[data-kind=warn]{border-color:#c98a36;color:#ffd9a0}
+.gr-ma-row-status span[data-kind=bad]{border-color:#c45b50;color:#ffc2bb}.gr-ma-row-status span[data-kind=unknown]{border-color:#8f7fb8;color:#ddd0fa;border-style:dashed}
+.gr-ma-row-status span[data-kind=paused]{border-color:#5f8fb3;color:#c3dff2}.gr-ma-row-status span[data-kind=storm]{border-color:#c9b14a;color:#ffef9c}
+.gr-ma-monitor-filter{min-height:40px;max-width:100%}`;
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,readStatus,openTransfer,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -316,7 +352,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const panel=document.createElement('section');panel.className='gr-ma-panel gr-ma-premium-frame';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
   let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null,mobileWorkspace=null,closed=false;
-  const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES+MA_METAL_CONTROLS_STYLES;
+  const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES+MA_METAL_CONTROLS_STYLES;style.textContent+=MONITOR_STYLES;
   const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label','Ausgewählter Standort');
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
@@ -350,6 +386,28 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const option=node('option',label);option.value=key;sorter.append(option);
   }
   filterRow.append(filter,sorter);actionRow.append(reloadButton);
+  const language=owner._languageValue?.()||'Deutsch',say=(de,en)=>translate(language,de,en);
+  // location id -> server status of this profile's own locations; null until read.
+  let statuses=null;
+  const monitorFilter=document.createElement('select');monitorFilter.className='gr-ma-monitor-filter';
+  monitorFilter.setAttribute('aria-label',say('Überwachung filtern','Filter by monitoring'));monitorFilter.hidden=true;
+  for(const [key,de,en] of MONITOR_FILTERS){const option=node('option',say(de,en));option.value=key;monitorFilter.append(option);}
+  filterRow.append(monitorFilter);
+  const monitorMatches=place=>monitorFilter.value==='all'||!statuses||matchesMonitorFilter(statuses.get(place.uid),monitorFilter.value);
+  const readMonitoring=async()=>{
+    if(typeof readStatus!=='function')return;
+    try{statuses=new Map((await readStatus()).map(s=>[s.location_id,s]));}
+    catch{statuses=null;}
+    if(!root.isConnected)return;
+    monitorFilter.hidden=!statuses;
+    if(statuses){
+      for(const option of monitorFilter.options){
+        const [key,de,en]=MONITOR_FILTERS.find(f=>f[0]===option.value);
+        option.textContent=say(de,en)+(key==='all'?'':' ('+[...statuses.values()].filter(s=>matchesMonitorFilter(s,key)).length+')');
+      }
+    }else monitorFilter.value='all';
+    render();
+  };
   const alphabet=node('nav','', 'gr-ma-alphabet');
   alphabet.setAttribute('aria-label',t.filter+' · A–Z');tools.append(alphabet);
   let initial='';
@@ -411,7 +469,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const visibleRows=()=>{
     const p=planLocations(state),q=filter.value;
     return [...(expanded.active?p.active:[]),...(expanded.archived?p.archived:[])].filter(item=>
-      locationMatches(item,q,initial));
+      locationMatches(item,q,initial)&&monitorMatches(item));
   };
   const expanded={active:true,archived:false};
   const notice=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle('gr-ma-error',error);};
@@ -453,7 +511,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(!migrationButton.hidden&&!migrationButton.parentNode)actionRow.append(migrationButton);
     list.replaceChildren();
     const addGroup=(title,records)=>{
-      const filtered=sortedLocations(records.filter(p=>locationMatches(p,term,initial)),sorter.value);
+      const filtered=sortedLocations(records.filter(p=>locationMatches(p,term,initial)&&monitorMatches(p)),sorter.value);
       const key=records===plan.active?'active':'archived';
       const section=document.createElement('details');section.className='gr-ma-accordion';section.open=expanded[key];
       section.addEventListener('toggle',()=>{if(section.isConnected){expanded[key]=section.open;selectVisibleButton.disabled=state.busy||!visibleRows().length;}});
@@ -492,7 +550,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         const eyeIcon=document.createElement('img');eyeIcon.src=new URL('../../assets/gr-eye-open-master-1254.png',import.meta.url).href;eyeIcon.alt='';eye.append(eyeIcon);if(place.archived)eye.append(node('span','', 'gr-ma-eye-strike'));
         actions.append(menu,eye);
         row.addEventListener('click',event=>{if(!event.target.closest('button,input,summary,details'))showDetails(place);});
-        row.append(copy,actions);content.append(row);
+        row.append(copy,actions);
+        const chips=place.archived?[]:monitoringChips(statuses?.get(place.uid));
+        if(chips.length){const strip=node('div','', 'gr-ma-row-status');for(const [kind,de,en] of chips){const chip=node('span',say(de,en));chip.dataset.kind=kind;strip.append(chip);}row.append(strip);}
+        content.append(row);
       }
       section.append(content);list.append(section);
     };
@@ -512,6 +573,12 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       bindKeys:bindPremiumModalKeys,
       getPlaces:()=>{const current=planLocations(state);return [...current.active,...current.archived];},
       places:[...before.active,...before.archived],initialLocationId:activeLocation,
+      monitoring:statuses?{
+        option:say('Überwacht','Monitored'),
+        monitored:place=>!place.archived&&statuses.get(place.uid)?.monitoring!=null&&statuses.get(place.uid).monitoring!=='off',
+        marker:place=>place.archived?'#a7acb4':monitoringMarker(statuses.get(place.uid)),
+        text:place=>place.archived?'':monitoringChips(statuses.get(place.uid)).map(([,de,en])=>say(de,en)).join(' · '),
+      }:undefined,
       verifyContext:()=>root.isConnected&&verifyContext()&&String(owner._settingsVault?.profile?.id||'legacy')===profileAtOpen,
       onSelection:place=>{if(activeLocation!==place.uid)showDetails(place);},
       onDetails:place=>{owner.shadow.getElementById('gr-ma-location-overview')?.remove();showDetails(place);},
@@ -1108,10 +1175,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const reload=async()=>{
     if(state.busy)return;
     state.busy=true;reloadButton.disabled=true;notice(t.busy);
-    try{consume(await refresh());}
+    try{consume(await refresh());void readMonitoring();}
     catch(error){notice(t.error,true);}
     finally{state.busy=false;reloadButton.disabled=false;render();}
   };
   mobileWorkspace=installMobileWorkspace({root,panel,header,tools,filterRow,actionRow,alphabet,reloadButton,profileButton,selectVisibleButton,selectionToolbar,list,context,german:t===COPY.de,onDetails:()=>{if(!detailWindow){const plan=planLocations(state),place=[...plan.active,...plan.archived].find(p=>p.uid===activeLocation);if(place)showDetails(place);else context.replaceChildren(node('p',t.empty));}}});
-  filter.addEventListener('input',render);sorter.addEventListener('change',render);render();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first){activeLocation=first.uid;if((globalThis.visualViewport?.width||innerWidth)>600)showDetails(first);}filter.focus({preventScroll:true});return root;
+  filter.addEventListener('input',render);sorter.addEventListener('change',render);monitorFilter.addEventListener('change',render);render();void readMonitoring();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first){activeLocation=first.uid;if((globalThis.visualViewport?.width||innerWidth)>600)showDetails(first);}filter.focus({preventScroll:true});return root;
 }
