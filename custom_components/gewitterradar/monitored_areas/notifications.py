@@ -12,6 +12,8 @@ import json
 import logging
 from uuid import uuid4
 
+from .ha_events import LATE_US
+
 _LOGGER = logging.getLogger(__name__)
 
 # Sending limit only: the chosen mode is never changed and every strike stays recorded.
@@ -74,10 +76,12 @@ def strike_key(strike):
     return f"{strike['observed_at']}:{strike['strike_lat']:.5f}:{strike['strike_lon']:.5f}"
 
 
-def plan_strike(c, location_id, received, key, distance, limit=None):
+def plan_strike(c, location_id, received, key, distance, limit=None, *, age_us=0):
     """Call after the alarm windows were updated for this strike."""
     limit = STRIKE_LIMIT if limit is None else limit
     detail = {"distance_m": round(distance), "strike": key}
+    if age_us > LATE_US:
+        detail["age_min"] = round(age_us / 60_000_000)
     for pref in _rows(c.execute(_PREFS, (location_id,))):
         link_id, mode = pref["link_id"], pref["notification_mode"]
         window = c.execute("SELECT window_id FROM alarm_windows WHERE link_id=? AND status='open'",
@@ -177,6 +181,9 @@ def message_text(kind, name, detail, quiet_minutes):
     distance = detail.get("distance_m")
     where = "" if distance is None else f" Entfernung etwa {distance / 1000:.1f} km.".replace(".", ",", 1)
     held = detail.get("held_back")
+    age = detail.get("age_min")
+    if age is not None and kind in ("first", "strike"):
+        where += f" Achtung: verspätet eingetroffen, der Blitz ist etwa {age} Minuten alt."
     note = f" {held} weitere Blitzmeldungen wurden nicht gesendet (Überlast oder veraltet)." if held else ""
     return title, {
         "first": "Blitz im Alarmbereich registriert." + where,

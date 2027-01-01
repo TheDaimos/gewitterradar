@@ -7,6 +7,7 @@ docs/MA_EVENT_BUS_V1.md
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from uuid import uuid4
 
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_call_later
@@ -28,6 +29,9 @@ def _iso(us):
 class Emitter:
     def __init__(self, hass):
         self._hass = hass
+        # A new stream after every start: held counts of the old one may be missing.
+        self._stream = uuid4().hex[:12]
+        self._sequence = 0
         # location -> {"cancel": timer, "held": count, "data": latest held strike}
         self._windows: dict[str, dict] = {}
 
@@ -40,7 +44,12 @@ class Emitter:
             if event["type"] == STRIKE:
                 self._strike(data)
             else:
-                self._hass.bus.async_fire(PREFIX + event["type"], data)
+                self._emit(event["type"], data)
+
+    @callback
+    def _emit(self, kind, data):
+        self._sequence += 1
+        self._hass.bus.async_fire(PREFIX + kind, {**data, "stream": self._stream, "sequence": self._sequence})
 
     @callback
     def _strike(self, data):
@@ -59,7 +68,7 @@ class Emitter:
 
     @callback
     def _send(self, data, suppressed):
-        self._hass.bus.async_fire(PREFIX + STRIKE, {**data, "suppressed": suppressed})
+        self._emit(STRIKE, {**data, "suppressed": suppressed})
         location = data["location_id"]
 
         @callback
@@ -85,5 +94,4 @@ class Emitter:
         for window in windows.values():
             window["cancel"]()
             if window["held"]:
-                self._hass.bus.async_fire(PREFIX + STRIKE,
-                                          {**window["data"], "suppressed": window["held"] - 1})
+                self._emit(STRIKE, {**window["data"], "suppressed": window["held"] - 1})

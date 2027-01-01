@@ -42,7 +42,7 @@ async def test_events_only_when_switched_on_limited_and_counted(hass, db):  # no
         await hit(hass, capture, age=number)
     await hass.async_block_till_done()
     [first] = seen["strike"]
-    assert set(first.data) == FIELDS | {"distance_m", "suppressed"}
+    assert set(first.data) == FIELDS | {"distance_m", "suppressed", "stream", "sequence"}
     assert (first.data["version"], first.data["location_id"], first.data["suppressed"]) == (1, home, 0)
     assert len(seen["session_started"]) == 1
     later(hass, 11)
@@ -56,6 +56,10 @@ async def test_events_only_when_switched_on_limited_and_counted(hass, db):  # no
     await hass.async_block_till_done()
     assert [e.data["suppressed"] for e in seen["strike"]] == [0, 1, 0]
     assert not seen["monitoring_disrupted"]
+    # A consumer that saw every event of one stream sees consecutive numbers.
+    every = [e.data for events in seen.values() for e in events]
+    assert len({e["stream"] for e in every}) == 1
+    assert sorted(e["sequence"] for e in every) == list(range(1, len(every) + 1))
 
 
 async def test_late_delivery_is_stored_but_not_announced(hass, db):  # noqa: F811

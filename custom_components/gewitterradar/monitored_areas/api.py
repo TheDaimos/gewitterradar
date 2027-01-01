@@ -1115,6 +1115,10 @@ class Api:
                         raise ApiError("last_link_confirmation_required")
                     if reports or c.execute("SELECT 1 FROM tracker_refs WHERE location_id=?",(location_id,)).fetchone():
                         raise ApiError("history_exists")
+                    # Imported from the Local To-do list: its origin record is kept; archive instead.
+                    if c.execute("SELECT 1 FROM migration_finalization_items WHERE location_id=? LIMIT 1",
+                                 (location_id,)).fetchone():
+                        raise ApiError("migrated_location_keep")
                 c.execute("DELETE FROM archived_profile_links WHERE link_id=?",(link_id,))
                 c.execute("DELETE FROM notification_targets WHERE link_id=?",(link_id,))
                 c.execute("DELETE FROM profile_preferences WHERE link_id=?",(link_id,))

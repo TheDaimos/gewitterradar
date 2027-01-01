@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from concurrent.futures import Future
 from pathlib import Path
 from queue import Empty, Full, Queue
@@ -17,6 +18,8 @@ from .errors import (DatabaseUnavailable, DatabaseOverloaded, StorageError,
 
 T = TypeVar("T")
 
+
+_LOGGER = logging.getLogger(__name__)
 
 class Database:
     """One event-loop-owned controller and one SQLite-owning worker thread."""
@@ -73,6 +76,9 @@ class Database:
             if tuple(conn.execute("PRAGMA quick_check").fetchall()) != (("ok",),):
                 raise StorageIntegrityError("database integrity check failed")
             fresh = conn.execute("PRAGMA user_version").fetchone()[0] == 0
+            if fresh and any((expected.parent / "backups").glob("*.sqlite3")):
+                _LOGGER.warning("Monitored Areas starts with an empty database although backups exist; "
+                                "if this is unexpected, stop and restore a backup")
             initialize_schema(conn)
             upgrade_to_current(conn, expected, fresh=fresh)
             return conn

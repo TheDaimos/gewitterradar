@@ -93,11 +93,13 @@ def _session_events(c, names, before, at, *, late=False):
     found = []
     for location, session in before.items():
         if after.get(location) != session:
-            status, count, nearest = c.execute(
-                "SELECT status,event_count,min_distance_m FROM sessions WHERE session_id=?", (session,)).fetchone()
+            status, count, nearest, last, gap = c.execute(
+                "SELECT status,event_count,min_distance_m,last_event_at,gap_seen FROM sessions "
+                "WHERE session_id=?", (session,)).fetchone()
             found.append({"type": ha_events.SESSION_ENDED, "location_id": location,
                           "location_name": names[location], "at": at, "status": status,
-                          "event_count": count, "min_distance_m": nearest})
+                          "event_count": count, "min_distance_m": nearest, "gap_seen": bool(gap),
+                          "last_event_at": ha_events._iso(last)})
     if not late:
         found += [{"type": ha_events.SESSION_STARTED, "location_id": location,
                    "location_name": names[location], "at": at}
@@ -237,7 +239,8 @@ class EventStore:
                     sessions.record_alarm(c, loc, _links(c, loc), received)
                     if self.notify:
                         notifications.plan_strike(c, loc, received, notifications.strike_key(strike), distance,
-                                                  self.strike_limit)
+                                                  self.strike_limit,
+                                                  age_us=0 if observed is None else received - observed)
                 if not repeat and not late and loc in names:
                     announced.append({"type": ha_events.STRIKE, "location_id": loc, "location_name": names[loc],
                                       "at": received if observed is None else observed,

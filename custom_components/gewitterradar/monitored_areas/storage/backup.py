@@ -12,6 +12,7 @@ from uuid import uuid4
 
 BACKUP_DIR = "backups"
 RESERVE_BYTES = 8 * 1024 * 1024
+STALE_PARTIAL_S = 24 * 3600
 
 
 class MigrationBlocked(RuntimeError):
@@ -57,6 +58,17 @@ def required_bytes(db_path):
     return 2 * size + RESERVE_BYTES
 
 
+def _drop_stale_partials(directory):
+    """Only unfinished files of an aborted attempt; a complete backup is never touched."""
+    limit = datetime.now(timezone.utc).timestamp() - STALE_PARTIAL_S
+    for leftover in directory.glob("monitored_areas-v*.sqlite3.partial*"):
+        try:
+            if not leftover.is_symlink() and leftover.stat().st_mtime < limit:
+                leftover.unlink()
+        except OSError:
+            continue
+
+
 def create_backup(conn, db_path, *, free_bytes=None):
     """Write a new verified backup beside the database; never overwrite or delete one."""
     partial = None
@@ -66,6 +78,7 @@ def create_backup(conn, db_path, *, free_bytes=None):
         if directory.is_symlink():
             raise MigrationBlocked("backup_path_invalid")
         directory.mkdir(mode=0o700, exist_ok=True)
+        _drop_stale_partials(directory)
         free = free_bytes if free_bytes is not None else shutil.disk_usage(directory).free
         if free < required_bytes(db_path):
             raise MigrationBlocked("insufficient_space")
