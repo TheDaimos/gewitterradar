@@ -10,6 +10,13 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.68–73 DEV · 01.01.2027 · Langzeitbetrieb, Übersetzungen, PDF, Sicherungen, Import, Diagnose
+
+- **Stand:** implementiert und lokal getestet; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen. Kein Schemawechsel (V12).
+- **Commits:** `c8b9aa94` (.68), `fd18bcc4` (.69), `063b1c12` (.70), `e213ea0d` (.71), `11e40ee6` (.72), `adb1c144` (.73).
+- **Inhalt:** siehe CHANGELOG. Neue Dateien: `frontend/modules/monitored-areas/pdf-fonts.js`, `frontend/assets/gewitterradar-pdf-fonts-v1.bin`, `scripts/make-pdf-fonts.py`.
+- **Bericht:** [Abschlussbericht](GR_V414_MONITORED_AREAS_V41473_ABSCHLUSSBERICHT_2027-01-01.md).
+
 ## V4.14.66 DEV · 01.01.2027 · Schema V12, 100 km, Zustände, Events, Import
 
 - **Stand:** implementiert und lokal getestet; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen.
