@@ -1,0 +1,104 @@
+"""Writing import stage 1: new places only, atomic, backup first, imported history is inert."""
+import unittest
+
+import test_ma_analysis as base
+import test_ma_maintenance as maint
+
+uid, us, api_mod = base.uid, base.us, base.api_mod
+
+PLACE = {"record_radius_m": 80000, "alarm_radius_m": 80000, "monitor_enabled": 1, "record_enabled": 1,
+         "own_settings": {"push_enabled": 1, "closure_enabled": 1, "quiet_minutes": 20}, "own_notify_target_count": 2,
+         "tracker": {"display_name": "x", "entity_id": "device_tracker.x"}, "entities_enabled": 1, "events_enabled": 1}
+
+
+def package(*places):
+    return {"format": "gewitterradar-ma-export", "format_version": 1,
+            "locations": [{**PLACE, **p} for p in places]}
+
+
+def report(number, **extra):
+    at = us(2026, 6, 1) + number
+    return {"report_id": f"r{number}", "source_key": "ha.geo_location", "observed_at": at, "received_at": at,
+            "time_quality": "observed", "strike_lat": 40.0, "strike_lon": 5.0, "location_lat": 40.0,
+            "location_lon": 5.0, "distance_m": 100, "record_radius_m": 80000, "alarm_radius_m": 80000,
+            "provenance_json": "{}", **extra}
+
+
+class ImportTests(unittest.IsolatedAsyncioTestCase):
+    asyncSetUp = maint.MaintenanceTests.asyncSetUp
+    asyncTearDown = maint.MaintenanceTests.asyncTearDown
+    call = base.AnalysisTests.call
+    strike = base.AnalysisTests.strike
+
+    async def run_op(self, op, payload, *, request_id=None, admin=True, actor="alice", profile="one"):
+        return await self.api.dispatch(actor_user_id=actor, is_admin=admin, op=op, request={
+            "profile_id": profile, "request_id": request_id or uid(), "payload": payload})
+
+    async def rows(self, sql, *args):
+        return await self.db.async_execute(lambda c: c.execute(sql, args).fetchall(), kind="read")
+
+    async def backups(self):
+        return len((await self.api.dispatch(actor_user_id="alice", is_admin=True, op="backup_list",
+                                            request={"profile_id": "one", "payload": {}}))["backups"])
+
+    async def test_new_places_start_switched_off_and_existing_ones_stay(self):
+        old = await self.rows("SELECT * FROM locations")
+        data = package(
+            {"name": "Vorhanden", "lat": 26.0, "lon": -66.0},
+            {"name": "Neu", "lat": 40.0, "lon": 5.0,
+             "gaps": [{"started_at": 10, "ended_at": 20, "cause": "source_unavailable"},
+                      {"started_at": 30, "ended_at": None, "cause": "paused"}]})
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):   # existing place cannot be taken
+            await self.run_op("import_commit", {"package": data, "take": [0, 1]})
+        self.assertEqual((await self.rows("SELECT * FROM locations"), await self.backups()), (old, 0))
+        with self.assertRaisesRegex(api_mod.ApiError, "forbidden"):
+            await self.run_op("import_commit", {"package": data, "take": [1]}, admin=False)
+        request = uid()
+        made = await self.run_op("import_commit", {"package": data, "take": [1]}, request_id=request)
+        again = await self.run_op("import_commit", {"package": data, "take": [1]}, request_id=request)
+        self.assertEqual((made, await self.backups()), (again, 1))
+        [entry] = made["created"]
+        location = entry["location_id"]
+        self.assertEqual(await self.rows(
+            "SELECT monitor_enabled,paused,entities_enabled,events_enabled,record_enabled,record_radius_m "
+            "FROM locations WHERE location_id=?", location), [(0, 0, 0, 0, 1, 80000)])
+        self.assertEqual(await self.rows(
+            "SELECT push_enabled,closure_enabled,quiet_minutes FROM profile_preferences p JOIN profile_links l "
+            "USING(link_id) WHERE l.location_id=?", location), [(0, 1, 20)])
+        self.assertEqual(await self.rows("SELECT count(*) FROM notification_targets"), [(0,)])
+        self.assertEqual(await self.rows("SELECT started_at,ended_at,cause FROM source_gaps WHERE location_id=?",
+                                         location), [(10, 20, "source_unavailable")])
+        self.assertEqual([r for r in await self.rows("SELECT * FROM locations") if r[0] != location], old)
+
+        batch = {"import_request_id": request, "location_id": location, "reports": [report(1), report(2)]}
+        self.assertEqual((await self.run_op("import_events", batch))["added"], 2)
+        self.assertEqual((await self.run_op("import_events", batch))["added"], 0)    # repeated batch adds nothing
+        self.assertEqual(await self.rows("SELECT DISTINCT origin,replay_key FROM lightning_reports WHERE "
+                                         "location_id=?", location), [("imported", None)])
+        self.assertEqual(await self.rows("SELECT count(*) FROM sessions WHERE location_id=?", location), [(0,)])
+        status = (await self.run_op("consumer_status", {}))["locations"]
+        [row] = [r for r in status if r["location_id"] == location]
+        self.assertIsNone(row["last_strike_at"])
+        # never into an existing history, never for another user, no partial batch
+        with self.assertRaisesRegex(api_mod.ApiError, "not_found"):
+            await self.run_op("import_events", {**batch, "location_id": self.loc})
+        with self.assertRaisesRegex(api_mod.ApiError, "not_found"):
+            await self.run_op("import_events", batch, actor="bob", profile="two")
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await self.run_op("import_events", {**batch, "reports": [report(3), report(4, distance_m=-1)]})
+        self.assertEqual(await self.rows("SELECT count(*) FROM lightning_reports WHERE location_id=?",
+                                         location), [(2,)])
+
+    async def test_without_backup_nothing_is_written(self):
+        async def broken(automatic=False):
+            raise api_mod.maintenance.MaintenanceError("insufficient_space")
+        self.api.maintenance._create = broken
+        before = await self.rows("SELECT count(*) FROM locations")
+        with self.assertRaisesRegex(api_mod.ApiError, "backup_failed"):
+            await self.run_op("import_commit", {"package": package({"name": "Neu", "lat": 40.0, "lon": 5.0}),
+                                                "take": [0]})
+        self.assertEqual(await self.rows("SELECT count(*) FROM locations"), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

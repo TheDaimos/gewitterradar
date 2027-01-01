@@ -423,7 +423,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     actionRow.append(activationButton);
   }
   if(mode==='db_active'&&typeof openTransfer==='function'){
-    actionRow.append(button(translate(owner._languageValue?.()||'Deutsch','Export & Import-Vorschau','Export & import preview'),async()=>{
+    actionRow.append(button(translate(owner._languageValue?.()||'Deutsch','Export & Import','Export & import'),async()=>{
       try{await openTransfer();}catch{notice(t.error,true);}
     }));
   }

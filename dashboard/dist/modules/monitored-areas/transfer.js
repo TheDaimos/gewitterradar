@@ -1,4 +1,4 @@
-// Export of own locations as ZIP and a preview of such a file. Nothing is imported.
+// Export of own locations as ZIP, preview of such a file, and import as new locations.
 import {translate,usesGerman} from './i18n.js?v=41465r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41465r1';
 import {createLoader,paint} from './loading.js?v=41465r1';
@@ -35,20 +35,62 @@ export async function buildPackage({call,ids,withData,progress=()=>{}}){
  return {files,parts:writeZip(files),reports:loaded};
 }
 
+const NUMERIC=new Set(['observed_at','received_at','strike_lat','strike_lon','location_lat','location_lon','distance_m','record_radius_m','alarm_radius_m']);
+/** Reads the CSV written above (quoted fields, doubled quotes, formula guard). */
+export function parseEvents(text){
+ const rows=[];let row=[],field='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(quoted){if(ch==='"'){if(text[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=ch;}
+  else if(ch==='"')quoted=true;
+  else if(ch===','){row.push(field);field='';}
+  else if(ch==='\n'){row.push(field.replace(/\r$/,''));rows.push(row);row=[];field='';}
+  else field+=ch;
+ }
+ const head=rows.shift();
+ if(quoted||!head||head.join(',')!==EVENT_COLUMNS.join(',')||rows.some(r=>r.length!==EVENT_COLUMNS.length))throw new Error('MA_ZIP_INVALID');
+ return rows.map(r=>Object.fromEntries(EVENT_COLUMNS.map((name,i)=>{
+  const value=/^'[=+\-@\t\r]/.test(r[i])?r[i].slice(1):r[i];
+  return [name,value===''?null:NUMERIC.has(name)?Number(value):value];
+ })));
+}
+
+/** New locations first (one transaction), then their reports in batches. */
+export async function runImport({call,request,files,take,withData,newId,progress=()=>{}}){
+ const json=name=>JSON.parse(new TextDecoder().decode(files.get(name)??new TextEncoder().encode('[]')));
+ const locations=request.locations.map((entry,index)=>withData&&take.includes(index)?{...entry,gaps:json(`locations/${index+1}/gaps.json`)}:entry);
+ const reports=withData?take.map(index=>{const data=files.get(`locations/${index+1}/events.csv`);return [index,data?parseEvents(new TextDecoder().decode(data)):[]];}):[];
+ const total=reports.reduce((n,[,rows])=>n+rows.length,0);
+ const importId=newId();
+ const made=await call('import_commit',{package:{...request,locations},take},importId);
+ let added=0,sent=0;
+ try{
+  for(const [index,rows] of reports){
+   const location_id=made.created.find(c=>c.index===index).location_id;
+   for(let at=0;at<rows.length;at+=500){
+    const part=rows.slice(at,at+500);
+    added+=(await call('import_events',{import_request_id:importId,location_id,reports:part},newId())).added;
+    sent+=part.length;progress(sent,total);
+   }
+  }
+ }catch(error){throw Object.assign(new Error('MA_IMPORT_PARTIAL'),{code:'import_partial',created:made.created.length,added,total,cause:error});}
+ return {created:made.created.length,added,total};
+}
+
 export async function readPackage(bytes){
  const files=await readZip(bytes),json=name=>JSON.parse(new TextDecoder().decode(files.get(name)??(()=>{throw new Error('MA_ZIP_INVALID');})()));
  const head=json('manifest.json'),locations=json('locations.json');
  if(!Array.isArray(locations))throw new Error('MA_ZIP_INVALID');
- return {head,request:{format:head.format,format_version:head.format_version,locations}};
+ return {head,files,request:{format:head.format,format_version:head.format_version,locations}};
 }
 
 const STATES={new:['neu','new'],same_place:['vorhanden (gleiche Stelle)','exists (same place)'],nearby:['in der Nähe eines vorhandenen','close to an existing one'],invalid:['ungültig','invalid']};
 
-export function openTransfer(owner,{port,call,verifyContext=()=>true}={}){
+export function openTransfer(owner,{port,call,isAdmin=false,newId=()=>crypto.randomUUID(),verifyContext=()=>true}={}){
  if(!owner?.shadow||typeof call!=='function'||typeof port?.listPlaces!=='function')return null;
  const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  owner.shadow.getElementById('gr-ma-transfer')?.remove();
- const dialog=premiumDialog(owner,t('Export & Import-Vorschau','Export & import preview'),{valid:verifyContext});
+ const dialog=premiumDialog(owner,t('Export & Import','Export & import'),{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-transfer';
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
@@ -58,7 +100,7 @@ export function openTransfer(owner,{port,call,verifyContext=()=>true}={}){
  const data=checkbox(t('Mit Blitzdaten, Sitzungen und Datenlücken','Include reports, sessions and data gaps'),true);
  const go=el('button',t('ZIP herunterladen','Download ZIP'));go.type='button';go.disabled=true;
  const pick=el('input');pick.type='file';pick.accept='.zip,application/zip';
- const pickLabel=el('label',t('Datei prüfen (es wird nichts übernommen)','Check a file (nothing is imported)'));pickLabel.append(pick);
+ const pickLabel=el('label',t('Datei prüfen (beim Öffnen wird nichts verändert)','Check a file (opening it changes nothing)'));pickLabel.append(pick);
  dialog.body.append(places,data.wrap,el('p',t('Die Datei enthält Standortkoordinaten. Bitte nicht öffentlich teilen.','The file contains location coordinates. Do not share it publicly.')),go,loader.element,status,pickLabel,result);
  const boxes=[];
  const chosen=()=>boxes.filter(b=>b.box.checked).map(b=>b.uid);
@@ -88,14 +130,42 @@ export function openTransfer(owner,{port,call,verifyContext=()=>true}={}){
   loader.start(t('Datei wird geprüft …','Checking file …'));await paint();
   try{
    if(file.size>200*1048576)throw new Error('MA_ZIP_INVALID');
-   const {head,request}=await readPackage(new Uint8Array(await file.arrayBuffer()));
+   const {head,request,files}=await readPackage(new Uint8Array(await file.arrayBuffer()));
    const found=await call('import_preview',request);if(!alive())return;
    result.append(el('p',t(`Vorschau: Stand ${String(head.created_at).slice(0,10)}, ${found.locations.length} Standorte, ${head.with_data?head.reports+' Meldungen':'ohne Blitzdaten'}. Es wurde nichts übernommen.`,`Preview: state ${String(head.created_at).slice(0,10)}, ${found.locations.length} places, ${head.with_data?head.reports+' '+t('Meldungen','reports'):t('ohne Blitzdaten','without data')}. Nothing was imported.`)));
    const list=el('ul');
    for(const entry of found.locations)list.append(el('li',`${entry.name||'?'}: ${STATES[entry.state]?t(...STATES[entry.state]):entry.state}${entry.match_name?` – ${entry.match_name} (${entry.distance_m} m)`:''}`));
    result.append(list);status.textContent='';
+   offerImport({head,request,files,found:found.locations});
   }catch{if(alive())status.textContent=t('Die Datei ist kein lesbarer GewitterRadar-Export.','The file is not a readable GewitterRadar export.');}
   finally{loader.stop();pick.value='';}
  };
+ // Only new places can be created; existing ones are used as they are.
+ function offerImport({head,request,files,found}){
+  const open=found.map((entry,index)=>({entry,index})).filter(x=>x.entry.state==='new'||x.entry.state==='nearby');
+  if(!open.length){result.append(el('p',t('Nichts anzulegen: Die Standorte sind bereits vorhanden oder ungültig.','Nothing to create: the places already exist or are invalid.')));return;}
+  if(!isAdmin){result.append(el('p',t('Anlegen kann nur ein Administrator.','Only an administrator can create them.')));return;}
+  const set=el('fieldset');set.append(el('legend',t('Als neue Standorte anlegen','Create as new places')));
+  const picks=open.map(({entry,index})=>{const row=checkbox(entry.name+(entry.state==='nearby'?' – '+t('in der Nähe eines vorhandenen','close to an existing one'):''),entry.state==='new');set.append(row.wrap);return {index,box:row.box};});
+  const history=checkbox(t('Blitzdaten und Datenlücken mit übernehmen (als importiert markiert)','Take over reports and data gaps (marked as imported)'),head.with_data===true);
+  history.box.disabled=head.with_data!==true;
+  const start=el('button',t('Import prüfen und starten','Check and start import'));start.type='button';
+  const note=el('p',t('Neue Standorte starten ohne Überwachung, Push, HA-Events und Entitäten. Vorhandene Standorte bleiben unverändert. Vorher wird eine Sicherung angelegt.','New places start without monitoring, push, HA events and entities. Existing places stay unchanged. A backup is made first.'));
+  set.append(history.wrap,note,start);result.append(set);
+  let armed=false;
+  const take=()=>picks.filter(p=>p.box.checked).map(p=>p.index);
+  set.addEventListener('change',()=>{armed=false;start.textContent=t('Import prüfen und starten','Check and start import');});
+  start.onclick=async()=>{
+   const chosenIndexes=take();if(!chosenIndexes.length){status.textContent=t('Bitte mindestens einen Standort wählen.','Please choose at least one place.');return;}
+   // Two deliberate taps: the first states what will happen.
+   if(!armed){armed=true;start.textContent=t(`Jetzt ${chosenIndexes.length} Standorte anlegen`,`Create ${chosenIndexes.length} places now`);return;}
+   start.disabled=true;pick.disabled=true;status.textContent='';loader.start(t('Sicherung und Import laufen …','Backup and import running …'));
+   try{
+    const done=await runImport({call,request,files,take:chosenIndexes,withData:history.box.checked,newId,progress:(n,total)=>{if(alive())loader.progress(n,total,t(`${n} von ${total} Meldungen übernommen …`,`${n} of ${total} reports imported …`));}});
+    if(alive()){result.replaceChildren();status.textContent=t(`Import abgeschlossen: ${done.created} Standorte angelegt, ${done.added} Meldungen übernommen.`,`Import finished: ${done.created} places created, ${done.added} reports imported.`);}
+   }catch(error){if(alive())status.textContent=error?.code==='import_partial'?t(`Unvollständig: ${error.created} Standorte angelegt, ${error.added} von ${error.total} Meldungen übernommen. Vorhandene Daten sind unverändert; vor dem Import liegt eine Sicherung.`,`Incomplete: ${error.created} places created, ${error.added} of ${error.total} reports imported. Existing data is unchanged; a backup from before the import exists.`):t('Import nicht ausgeführt. Es wurde nichts verändert.','Import not performed. Nothing was changed.');}
+   finally{loader.stop();pick.disabled=false;start.disabled=false;}
+  };
+ }
  return dialog;
 }

@@ -1807,8 +1807,8 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               const port=await ensurePort();
               const {openTransfer}=await import('../monitored-areas/transfer.js?v=41465r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
-              openTransfer(this,{port,verifyContext:sameProfile,call:(op,payload={})=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
-                schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload}})});
+              openTransfer(this,{port,verifyContext:sameProfile,isAdmin:!!this._hass?.user?.is_admin,call:(op,payload={},requestId)=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
+                schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload,...(requestId?{request_id:requestId}:{})}})});
             } : undefined,
             openNotifications:enabled && mode==='db_active' ? async place=>{
               const ensurePort=async()=>{

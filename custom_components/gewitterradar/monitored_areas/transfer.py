@@ -1,12 +1,20 @@
-"""Read-only export of own locations and preview of an export file (MA-044/045).
+"""Export of own locations, preview and writing import of such a file (MA-044/045).
 
 Only locations linked to the asking profile are read or compared. Notification
-device keys, users and profile ids never leave the database. The preview reads
-nothing from disk and writes nothing; taking data over is not implemented.
+device keys, users and profile ids never leave the database, and none are taken
+from a file. The preview writes nothing.
+
+Writing import, stage 1: only new locations are created, always with monitoring,
+push, event bus and HA entities off. Existing locations are never changed or
+merged. Stored reports and closed gaps may be taken over into those new
+locations, marked as imported; they create no session, message or event.
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import math
+from uuid import UUID, uuid4
 
 FORMAT = "gewitterradar-ma-export"
 FORMAT_VERSION = 1
@@ -126,3 +134,123 @@ def preview(c, *, actor_user_id, profile_id, package):
                        "match_name": None if match is None else match["name"], "distance_m": distance,
                        "report_count": entry.get("report_count") if type(entry.get("report_count")) is int else None})
     return {"read_only": True, "changes_made": False, "locations": result}
+
+
+MODES = ("strikes", "storm", "both")
+MAX_GAPS = 5000
+EVENT_BATCH = 1000
+_TIME_QUALITY = ("observed", "received_only", "estimated", "unknown")
+
+
+def _flag(value, default=0):
+    return value if type(value) is int and value in (0, 1) else default
+
+
+def _time(value):
+    return type(value) is int and 0 <= value <= 2**62
+
+
+def apply(c, *, actor_user_id, profile_id, package, take, now):
+    """Create the chosen entries as new locations. All or nothing."""
+    entries = package.get("locations") if isinstance(package, dict) else None
+    gaps = [e.pop("gaps", None) if isinstance(e, dict) else None for e in entries or []]
+    found = preview(c, actor_user_id=actor_user_id, profile_id=profile_id, package=package)["locations"]
+    if (not isinstance(take, list) or not take or len(set(map(str, take))) != len(take)
+            or any(type(i) is not int or not 0 <= i < len(found) for i in take)):
+        raise ValueError("choice")
+    created, taken = [], []
+    for index in sorted(take):
+        entry, state = entries[index], found[index]["state"]
+        # The same coordinates mean "use the existing one": nothing is created or changed.
+        if state not in ("new", "nearby") or any(_metres(entry, other) <= SAME_PLACE_M for other in taken):
+            raise ValueError("choice")
+        taken.append(entry)
+        location_id, link_id = str(uuid4()), str(uuid4())
+        record, alarm = round(entry["record_radius_m"]), round(entry["alarm_radius_m"])
+        linked = _flag(entry.get("alarm_radius_linked"), 1) and record == alarm
+        c.execute("INSERT INTO locations (location_id,name,location_origin,lat,lon,created_at,updated_at,"
+                  "record_enabled,mode,record_radius_m,alarm_radius_linked,alarm_radius_m) "
+                  "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (location_id, entry["name"].strip(), "gr_manual", entry["lat"], entry["lon"], now, now,
+                   _flag(entry.get("record_enabled")), entry.get("mode") if entry.get("mode") in MODES else "both",
+                   record, int(linked), alarm))
+        c.execute("INSERT INTO profile_links (link_id,location_id,ha_user_id,vault_profile_id) VALUES(?,?,?,?)",
+                  (link_id, location_id, actor_user_id, profile_id))
+        own = entry.get("own_settings") if isinstance(entry.get("own_settings"), dict) else {}
+        quiet = own.get("quiet_minutes")
+        c.execute("INSERT INTO profile_preferences (link_id,critical_enabled,closure_enabled,status_push,"
+                  "notification_mode,quiet_minutes) VALUES(?,?,?,?,?,?)",
+                  (link_id, _flag(own.get("critical_enabled")), _flag(own.get("closure_enabled")),
+                   _flag(own.get("status_push")),
+                   own.get("notification_mode") if own.get("notification_mode") in MODES else "both",
+                   quiet if type(quiet) is int and quiet in range(15, 61, 5) else 15))
+        _gaps(c, location_id, gaps[index])
+        created.append({"index": index, "location_id": location_id})
+    return {"created": created}
+
+
+def _gaps(c, location_id, gaps):
+    """Recorded gaps of the file. An open one stays unknown and is not imported."""
+    if gaps is None:
+        return
+    if not isinstance(gaps, list) or len(gaps) > MAX_GAPS:
+        raise ValueError("gaps")
+    for gap in gaps:
+        if not isinstance(gap, dict) or not _time(gap.get("started_at")):
+            raise ValueError("gaps")
+        ended, cause = gap.get("ended_at"), gap.get("cause")
+        if ended is None:
+            continue
+        if not _time(ended) or ended < gap["started_at"] or not isinstance(cause, str) or not 0 < len(cause) <= 60:
+            raise ValueError("gaps")
+        c.execute("INSERT INTO source_gaps (gap_id,source_key,location_id,started_at,ended_at,cause,"
+                  "coverage_confidence,start_quality,evidence_json) VALUES(?,?,?,?,?,?,?,?,?)",
+                  (str(uuid4()), "ha.geo_location", location_id, gap["started_at"], ended, cause,
+                   "unknown", "unrecorded", '{"imported":true}'))
+
+
+def _report_id(location_id, original):
+    """Stable per location and original report, so a repeated batch adds nothing."""
+    digest = hashlib.sha256(f"{location_id}|{original}".encode()).digest()[:16]
+    return str(UUID(bytes=digest, version=4))
+
+
+def add_reports(c, *, location_id, reports):
+    """Insert one batch of stored reports into a location created by an import."""
+    if not isinstance(reports, list) or not 1 <= len(reports) <= EVENT_BATCH:
+        raise ValueError("reports")
+    added = 0
+    for row in reports:
+        if not isinstance(row, dict) or set(row) != {"report_id", *_EVENT}:
+            raise ValueError("reports")
+
+        def number(key, low, high, kinds=(int, float)):
+            value = row[key]
+            if type(value) not in kinds or not math.isfinite(value) or not low <= value <= high:
+                raise ValueError("reports")
+            return value
+
+        original, source = row["report_id"], row["source_key"]
+        if (not isinstance(original, str) or not 0 < len(original) <= 60 or not isinstance(source, str)
+                or not 0 < len(source.strip()) <= 100 or row["time_quality"] not in _TIME_QUALITY
+                or not _time(row["received_at"])
+                or row["observed_at"] is not None and not _time(row["observed_at"])):
+            raise ValueError("reports")
+        try:
+            provenance = json.loads(row["provenance_json"])
+        except (TypeError, ValueError) as exc:
+            raise ValueError("reports") from exc
+        if not isinstance(provenance, dict) or len(row["provenance_json"]) > 4000:
+            raise ValueError("reports")
+        provenance["imported_from"] = original
+        added += c.execute(
+            "INSERT OR IGNORE INTO lightning_reports (report_id,location_id,source_key,observed_at,received_at,"
+            "time_quality,strike_lat,strike_lon,location_lat,location_lon,distance_m,record_radius_m,"
+            "alarm_radius_m,location_revision,provenance_json,origin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?,'imported')",
+            (_report_id(location_id, original), location_id, source, row["observed_at"], row["received_at"],
+             row["time_quality"], number("strike_lat", -90, 90), number("strike_lon", -180, 180),
+             number("location_lat", -90, 90), number("location_lon", -180, 180),
+             number("distance_m", 0, 50_000_000), number("record_radius_m", 0, 100_000, (int,)),
+             number("alarm_radius_m", 0, 100_000, (int,)),
+             json.dumps(provenance, separators=(",", ":")))).rowcount
+    return {"added": added, "received": len(reports)}

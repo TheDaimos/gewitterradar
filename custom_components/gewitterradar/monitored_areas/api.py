@@ -27,14 +27,15 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "entities_get", "entities_set", "events_get", "events_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "import_commit", "import_events", "entities_get", "entities_set", "events_get", "events_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
              "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant",
-             "notification_settings_set", "entities_set", "events_set"}
+             "notification_settings_set", "entities_set", "events_set",
+             "import_commit", "import_events"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 
 
@@ -141,6 +142,8 @@ def _authorize_cached_result(c, actor, profile, op, request, result, is_admin):
             if location_id is not None:
                 _actor_link(c, location_id, actor, profile)
         return
+    if op == "import_commit":
+        return  # receipts are per actor; the result names only what that actor created
     if op == "location_create":
         location_id = result.get("location", {}).get("location_id")
     elif op in ("preferences_update", "notification_settings_set", "notification_test"):
@@ -221,6 +224,57 @@ class Api:
                                      op, request, prior, is_admin)
             return prior
         return await self._repo._db.async_execute(read,kind="read")
+
+    async def _import(self, actor, profile, op, request, is_admin):
+        raw=request.get("payload",{})
+        if not isinstance(raw,dict):
+            raise ApiError("invalid_request")
+        prior=await self._existing_receipt(actor,op,request,is_admin=is_admin)
+        if prior is not None:
+            return prior
+        if op=="import_commit":
+            if set(raw)!={"package","take"}:
+                raise ApiError("invalid_request")
+            if self.maintenance is None:
+                raise ApiError("unavailable")
+            def mutate(c):
+                # A fresh copy: apply() consumes the gap lists.
+                package=json.loads(json.dumps(raw["package"]))
+                return transfer.apply(c,actor_user_id=actor,profile_id=profile,package=package,
+                                      take=raw["take"],now=time.time_ns()//1000)
+            try:
+                # Check everything first, then secure the data, then write.
+                def dry_run(c):
+                    c.execute("SAVEPOINT ma_import_check")
+                    try:
+                        mutate(c)
+                    finally:
+                        c.execute("ROLLBACK TO ma_import_check")
+                        c.execute("RELEASE ma_import_check")
+                await self._repo._write(dry_run)
+                try:
+                    await self.maintenance._create()
+                except maintenance.MaintenanceError as exc:
+                    raise ApiError("backup_failed") from exc
+                return await self._write(actor,op,request,mutate,is_admin=is_admin)
+            except ValueError as exc:
+                raise ApiError("invalid_request") from exc
+        if set(raw)!={"import_request_id","location_id","reports"}:
+            raise ApiError("invalid_request")
+        location_id=_uuid(raw["location_id"])
+        source=_uuid(raw["import_request_id"])
+        def add(c):
+            _actor_link(c,location_id,actor,profile)
+            row=c.execute("SELECT result_json FROM request_receipts WHERE actor_user_id=? AND request_id=? "
+                          "AND operation='import_commit'",(actor,source)).fetchone()
+            # Only into a location this import created: never into an existing history.
+            if row is None or location_id not in {i["location_id"] for i in json.loads(row[0])["created"]}:
+                raise ApiError("not_found")
+            return transfer.add_reports(c,location_id=location_id,reports=raw["reports"])
+        try:
+            return await self._write(actor,op,request,add,is_admin=is_admin)
+        except ValueError as exc:
+            raise ApiError("invalid_request") from exc
 
     async def dispatch(self, *, actor_user_id, is_admin, op, request):
         if not actor_user_id:
@@ -361,6 +415,13 @@ class Api:
                 raise ApiError("not_found") from exc
             except ValueError as exc:
                 raise ApiError("invalid_request") from exc
+        if op in {"import_commit","import_events"}:
+            # Bulk writing and a forced backup: administrators only.
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            return await self._import(actor_user_id,profile,op,request,is_admin)
         if op=="consumer_status":
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")

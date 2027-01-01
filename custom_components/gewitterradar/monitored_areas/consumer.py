@@ -55,10 +55,14 @@ def _one(c, location_id, link_id, hours, now, capture):
     gaps = c.execute(
         "SELECT count(*) FROM source_gaps WHERE (location_id=? OR location_id IS NULL) "
         "AND started_at<? AND (ended_at IS NULL OR ended_at>?)", (location_id, now + 1, start)).fetchone()[0]
-    counted = [e for e in analysis._load(c, location_id, start, now + 1) if not e["repeat"]]
+    # Imported history is no statement about current monitoring.
+    imported = {r[0] for r in c.execute("SELECT report_id FROM lightning_reports WHERE location_id=? "
+                                        "AND origin='imported'", (location_id,))}
+    counted = [e for e in analysis._load(c, location_id, start, now + 1)
+               if not e["repeat"] and e["report_id"] not in imported]
     last = c.execute(
         f"SELECT COALESCE(observed_at,received_at),distance_m FROM lightning_reports "
-        f"WHERE location_id=? AND NOT ({journal._REPEAT}) ORDER BY received_at DESC LIMIT 1",
+        f"WHERE location_id=? AND origin='live' AND NOT ({journal._REPEAT}) ORDER BY received_at DESC LIMIT 1",
         (location_id,)).fetchone()
     return {
         "location_id": location_id, "name": name,
