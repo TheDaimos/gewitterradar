@@ -45,7 +45,7 @@ const approvedNotify=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-notif
 const approvedPush=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-push-reviewed-changes.json',import.meta.url),'utf8'));
 // Operator-released Monitored Areas repeat protection (V4.14.60); exact hashes.
 const approvedRepeat=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-repeat-reviewed-changes.json',import.meta.url),'utf8'));
-// Operator-tasked Monitored Areas lightning journal (V4.14.65); exact hashes.
+// Operator-tasked Monitored Areas lightning journal (V4.14.66); exact hashes.
 const approvedJournal=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-journal-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
  const journal=approvedJournal.files[path];if(journal){const prior=git('show',approvedJournal.baseline+':'+path);assert.equal(hash(current),journal.after,path+' GR-MA-JOURNAL reviewed change');assert.equal(hash(prior),journal.before,path+' GR-MA-JOURNAL baseline');current=prior;}

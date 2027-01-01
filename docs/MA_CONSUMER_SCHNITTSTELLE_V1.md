@@ -1,6 +1,6 @@
 # Monitored Areas – Consumer-Schnittstelle, Vertrag 1
 
-Nur lesend. Für spätere Nutzer im Frontend (z. B. Weather Station Premium). Ab V4.14.63 DEV, lokal getestet, nicht auf HA DEV geprüft.
+Nur lesend. Für spätere Nutzer im Frontend (z. B. Weather Station Premium). Ab V4.14.63 DEV, erweitert in V4.14.66 DEV; lokal getestet, nicht auf HA DEV geprüft.
 
 ## Aufruf
 WebSocket `gewitterradar/monitored_areas/consumer_status` mit `schema: 1` und `request: {profile_id, payload: {hours}}`; `hours` 1–720, Standard 24. Geliefert werden nur die eigenen, nicht archivierten Standorte des angemeldeten Benutzers und seines Vault-Profils.
@@ -12,6 +12,10 @@ WebSocket `gewitterradar/monitored_areas/consumer_status` mit `schema: 1` und `r
 |---|---|
 | `location_id`, `name` | Standort |
 | `monitoring` | `on`, `paused`, `off` |
+| `paused` | manuell pausiert |
+| `coverage` | `covered`, `not_covered`, `unknown` (geografische Abdeckung); `null`, wenn nicht überwacht |
+| `source_state` | `available`, `disrupted`, `unknown` (Verfügbarkeit der Quelle); `null`, wenn nicht überwacht |
+| `events_enabled` | HA-Events für den Standort eingeschaltet |
 | `recording` | Historie wird gespeichert |
 | `covered` | von der Blitzortung-Quelle abgedeckt; `null`, wenn nicht überwacht |
 | `coverage_state` | Zustand der laufenden Erfassung oder `null` |
@@ -24,6 +28,17 @@ WebSocket `gewitterradar/monitored_areas/consumer_status` mit `schema: 1` und `r
 
 ## Regeln
 - `null` heißt „unbekannt“, nie „ruhig“.
+- Abdeckung und Quellenverfügbarkeit sind getrennt: „nicht abgedeckt“ ist keine Störung, Stille kein Ausfallnachweis.
+- Importierte Meldungen zählen weder bei `last_strike_at` noch bei `period_strikes`.
 - `period_has_gap: false` beweist keine Vollständigkeit; `covered` ist eine Geometrieprüfung, kein Empfangsnachweis.
 - Innerhalb von Vertrag 1 kommen nur Felder hinzu.
 - Persönliche Alarmfenster werden nicht als HA-Entität veröffentlicht, weil Entitäten für alle HA-Benutzer sichtbar sind.
+
+## HA-Entitäten (optional, Standard aus)
+`sensor.gr_monitor_status_*` hat die Werte `covered`, `paused`, `off`, `disrupted`, `not_covered` oder „unbekannt“, dazu die Attribute `coverage`, `source_state`, `coverage_state`, `recording`, `period_has_gap`, `events_enabled`. `binary_sensor.gr_lightning_active_*` ist nur dann `off`, wenn der Standort nachweislich abgedeckt ist und aufzeichnet, sonst „unbekannt“.
+
+## Sichere Nutzung (z. B. Weather Station Premium)
+- „Kein Gewitter“ nur anzeigen, wenn `monitoring: on`, `coverage: covered`, `source_state: available` und `recording: true`.
+- In allen anderen Fällen den Zustand benennen, nie als ruhig darstellen.
+- Kein Wert ist eine Entwarnung.
+- Nach einem Neustart den Zustand hier lesen; Events werden nicht nachgeliefert ([Event-Bus V1](MA_EVENT_BUS_V1.md)).

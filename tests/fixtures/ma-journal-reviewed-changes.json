@@ -4,15 +4,15 @@
   "files": {
     "frontend/modules/ui/controls.js": {
       "before": "3beb6b93b23e3e253e3108c5174d34f373dbbdf961790f5c8ed7176932e28ee8",
-      "after": "544ad500e15aa9bffd3807d891b7f3a15484a8b384d39a31abaedfe7cec58ca7"
+      "after": "19818c22821f095c133b4afca2493052a0e28caea8da57ba7733886267afb3e8"
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",
-      "after": "1c3cb42754127244e9ec633d5b27a9d00cf6011858968a4e3c6d15200aac4182"
+      "after": "6692ec3ec5b3b461c8304cb147cc32318fc8490ac4dde5d4c151c0359f388f81"
     },
     "custom_components/gewitterradar/monitored_areas/runtime.py": {
       "before": "7230fd9246c001c3b85ea97d899c9f67fad3eb0bb3553e9c69e341eb7b12e2cd",
-      "after": "88303d90a83ccee80f85c35aba18070d6798b3186c42b8a9e8a271159e8d126b"
+      "after": "2710a19c95d1135dfb90bcb865b14fe9c6795e5f66e03069924550b262e4d10c"
     },
     "custom_components/gewitterradar/__init__.py": {
       "before": "3c1989c0434df4f4d55b0e890c7b8a813792352918ade3f77376d9c1bd939581",
@@ -20,7 +20,19 @@
     },
     "custom_components/gewitterradar/monitored_areas/storage/database.py": {
       "before": "1f443e02c32bfa11de6586b71df8da0a8b78c02f8c7d0f7c2dc67934cd163887",
-      "after": "03f7090910ec628730e6ee88e3e6c35e9ad980b4c70716a00e0aebabc67b276b"
+      "after": "b4a4ac3fc0b2d741b7f29b88dca804645e9e2df2c649c06a280a1dc34d819e86"
+    },
+    "custom_components/gewitterradar/monitored_areas/permissions.py": {
+      "before": "d887ba915df074ba3de5f810c34f3ae61b2061972739566be28750a4d2d3a36c",
+      "after": "b5493e9586c90deba49d680545d6258cfac09361d6de4697f87951e775f69f4f"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/repositories.py": {
+      "before": "8ad6db7a220c72e3a6033a10e058cb860770346b437b5d1210da38bb8e60b33e",
+      "after": "b0164a42c1c654e29bf6ecdde7c449cc652ec5b471774d6cd1780523256d8d80"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/schema.py": {
+      "before": "6c3e6021d2548e430b7f8933a587acfea82c306922dab58a69d6812e30bde126",
+      "after": "a58d8d146211bc2980230d9b34709786eab45ce2394cb241d1b9729d6c8d4bff"
     }
   }
 }

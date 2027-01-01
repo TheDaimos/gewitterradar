@@ -10,6 +10,12 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.66 DEV · 01.01.2027 · Schema V12, 100 km, Zustände, Events, Import
+
+- **Stand:** implementiert und lokal getestet; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen.
+- **Inhaltlich geändert:** `monitored_areas/` (`storage/schema.py`, `capture_schema.py`, `storage/database.py`, `storage/repositories.py`, `runtime.py`, `states.py` neu, `event_store.py`, `ha_events.py` neu, `capture.py`, `api.py`, `permissions.py`, `transfer.py`, `analysis.py`, `consumer.py`, `entities.py`, `notifications.py`, `journal.py`), `sensor.py`; Frontend `monitored-areas/`, `ui/controls.js`.
+- **Bericht:** [Gesamtstatus](GR_V414_MONITORED_AREAS_V41466_GESAMTSTATUS_2027-01-01.md).
+
 ## V4.14.59 DEV · 31.12.2026 · B3: Push, Probealarm, Aktivierungsschalter
 
 - **Stand:** implementiert, lokal getestet, committet und gepusht (`eb73abd3`, Bot `909d3316`), öffentliche CI 24/24 ausgelöste Läufe grün; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen.

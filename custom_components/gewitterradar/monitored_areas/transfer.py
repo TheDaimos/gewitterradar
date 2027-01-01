@@ -99,7 +99,7 @@ def _problems(entry):
 
     found = []
     name = entry.get("name")
-    if not isinstance(name, str) or not 0 < len(name.strip()) <= 200:
+    if not isinstance(name, str) or not 0 < len(name.strip()) <= 120:
         found.append("name")
     if not number("lat", -90, 90) or not number("lon", -180, 180):
         found.append("coordinates")

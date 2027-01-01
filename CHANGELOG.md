@@ -1135,3 +1135,13 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Ladeanimation mit Fortschritt in Prozent, wo er messbar ist.
 - Journal, Auswertungen, Sicherung, Export und Entitäten in 19 Sprachen (Dialekte ergänzen teilweise Deutsch; PDF bei Polnisch, Tschechisch, Griechisch und Ungarisch auf Englisch).
 - Keine Schemaänderung (weiterhin 11). Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen.
+
+## V4.14.66 DEV — 2027-01-01 (Monitored Areas: Schema V12, 100 km, Events, Import) · HA 0.25.252
+
+- **Datenbankschema V12** (vorher 11). Beim ersten Start wird automatisch gesichert, geprüft und migriert. Ältere Versionen können die Datenbank danach nicht mehr öffnen.
+- Erfassungs- und Alarmradius 0–100 km; vorhandene Einstellungen und Standardwerte unverändert.
+- Abdeckung, Quellenverfügbarkeit, Pause, Ausschalten und „unbekannt“ werden getrennt erfasst und angezeigt.
+- Standortverwaltung: Überwachungsfilter, Statusmarken, Kartenmarkierung.
+- Optionale HA-Events je Standort (Standard aus, nur Admin), Vertrag Version 1.
+- Schreibender Import: nur neue Standorte, zunächst ausgeschaltet, mit Pflichtsicherung; vorhandene werden nie ersetzt.
+- Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen.

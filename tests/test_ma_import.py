@@ -89,6 +89,22 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.rows("SELECT count(*) FROM lightning_reports WHERE location_id=?",
                                          location), [(2,)])
 
+    async def test_a_place_with_gaps_but_no_reports_can_still_be_deleted(self):
+        data = package({"name": "Neu", "lat": 40.0, "lon": 5.0,
+                        "gaps": [{"started_at": 10, "ended_at": 20, "cause": "source_unavailable"}]})
+        [entry] = (await self.run_op("import_commit", {"package": data, "take": [0]}))["created"]
+        location = entry["location_id"]
+        [(link, revision)] = await self.rows(
+            "SELECT l.link_id,p.revision FROM profile_links l JOIN locations p USING(location_id) "
+            "WHERE location_id=?", location)
+        proof = await self.run_op("links_remove_preview", {"location_id": location, "link_id": link})
+        gone = await self.api.dispatch(actor_user_id="alice", is_admin=True, op="links_remove", request={
+            "profile_id": "one", "request_id": uid(), "expected_revision": revision,
+            "payload": {"location_id": location, "link_id": link, "explicit_final": True,
+                        "confirmation_nonce": proof["nonce"]}})
+        self.assertTrue(gone["location_deleted"])
+        self.assertEqual(await self.rows("SELECT count(*) FROM source_gaps WHERE location_id=?", location), [(0,)])
+
     async def test_without_backup_nothing_is_written(self):
         async def broken(automatic=False):
             raise api_mod.maintenance.MaintenanceError("insufficient_space")

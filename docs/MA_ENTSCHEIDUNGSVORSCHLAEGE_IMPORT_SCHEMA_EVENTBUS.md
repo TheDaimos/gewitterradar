@@ -4,6 +4,8 @@ Stand 01.01.2027. **Nichts davon ist implementiert oder aktiviert.** Schema V12 
 
 ## 0. Verbindliche Entscheidungen des Betreibers (01.01.2027)
 
+> **Umsetzungsstand:** in V4.14.66 DEV umgesetzt und lokal getestet; nicht installiert, nicht auf VM109 migriert. Die Abschnitte 1–3 sind der frühere Vorschlagsstand. Details: [Gesamtstatus V4.14.66](GR_V414_MONITORED_AREAS_V41466_GESAMTSTATUS_2027-01-01.md).
+
 Für den nächsten Großauftrag. V4.14.65 bleibt unverändert. Entwicklung und Prüfung zuerst lokal mit Testdatenbanken; Migration auf der DEV-Instanz erst nach gesonderter Freigabe.
 
 ### Umfang Schema V12
@@ -31,12 +33,23 @@ Die eingestellte Obergrenze sagt nichts über die tatsächliche Blitzortung-Abde
 3. Höchstens ein Blitzereignis je Standort in 10 s, mit Zähler der zurückgehaltenen.
 4. Nutzlast mit Standortname und ID, ohne Blitzkoordinaten und Benutzerdaten.
 
+### Abdeckung, Quelle und Datenlücken (verbindlich)
+- Fehlende Abdeckung von Anfang an heißt „Nicht abgedeckt“ und ist kein technischer Alarm.
+- Geht eine bestehende Abdeckung während aktiver Überwachung verloren, ist das eine technische Unterbrechung (Event „Unterbrochen“, falls eingeschaltet). Die Wiederherstellung schließt die Lücke („Wiederaufgenommen“).
+- Stille ist kein Nachweis. Ein Neustart macht aus „nicht abgedeckt“ keinen neuen Ausfall.
+- Abdeckung und Quellenverfügbarkeit sind verschiedene Zustände; Wechsel werden mit Ursache, Zeit und Nachweis festgehalten. Wiederherstellung nur bei nachgewiesener Verfügbarkeit.
+- Datenlücken werden sofort ab dem belegbaren Beginn erfasst; entprellt werden nur Events. Ist der Beginn unbekannt, gilt der früheste belegbare Zeitpunkt mit Unsicherheitsvermerk.
+- Diese Zustände gelten auch ohne Event-Bus für Journal, Diagnose, Entitäten und Consumer.
+
+### Weiterhin offen
+- „Vorhandenen Standort ersetzen“ beim Import ist **nicht** freigegeben und nicht umgesetzt.
+
 ### Technische Hinweise zur Umsetzung
 - 50-km-Grenzen u. a. in `storage/schema.py` (`locations` **und** `lightning_reports`), `transfer.py` (Importvorschau), `location-manager.js` (Regler), `location-port.js` (Validierung). `analysis.py` braucht ein Entfernungsband 50–100 km. Vor Beginn erneut vollständig suchen.
-- `lightning_reports` muss samt Indizes neu aufgebaut werden.
+- Umgesetzt ohne Neuaufbau der Tabellen: nur die CHECK-Grenzen werden im Schema angepasst.
 - `source_gaps.cause` nimmt neue Ursachen ohne Schemaänderung an; Aufwand liegt in Journal, Auswertung, Entitäten und Consumer-Schnittstelle.
 - Vorhandene Meldungen erhalten `live` (bisher gibt es keinen schreibenden Import).
-- Bei der Umsetzung zu klären: Zählt „fehlende Abdeckung“ als technische Ursache im Sinne von Detail 1?
+- Geklärt: nur der **Verlust** bestehender Abdeckung ist eine technische Ursache.
 
 ## 1. Datenverändernder Import (MA-045)
 
