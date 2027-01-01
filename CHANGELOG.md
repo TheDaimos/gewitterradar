@@ -1108,3 +1108,12 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Mess-, Fit- und Kalibrierungslogik aus R19 bleibt unverändert; keine automatische Produkt-Skalierung.
 - Build `V4.10.02-MODULAR-DEV-R20-2026-09-28`, Modul-Set `D31A-5E90`.
 - Finaler Kandidat `372ae36d27b5ac503fd9ab37c7542d4284575ac9` vollständig geprüft und über `deploy/dev` bereitgestellt.
+
+## V4.14.63 DEV — 2027-01-01 (Monitored Areas: Auswertungen)
+
+- Neues Fenster „Auswertungen“ (Knopf im Blitzjournal): Zeitraum frei oder vorgegeben, Einteilung nach Tag, Woche, Monat oder Jahr, Filter nach Entfernung, Vergleich von bis zu 10 eigenen Standorten.
+- Kennzahlen: gezählte Blitze, doppelte und mehrfache Einschläge, mögliche Wiederholungen, Gewittersitzungen mit Dauer, vermerkte Datenlücken, Verteilung nach Entfernung und Tageszeit, häufige Einschlagorte mit Kartenlink.
+- Jeder Zeitraum ist markiert: „Datenlücke“, „teilweise erfasst“ oder „keine Lücke vermerkt“. Vollständigkeit ist nicht nachweisbar: Zeiten mit ausgeschalteter oder pausierter Überwachung werden nicht als Lücke gespeichert.
+- CSV- und PDF-Export der Auswertung. Grenze je Standort: 200 000 Meldungen pro Berechnung, darüber Hinweis „Zeitraum verkürzen“.
+- Nur lesend, keine Schemaänderung. Lokal getestet (inkl. Headless-Browser mit synthetischen Daten), nicht auf HA DEV geprüft, nicht abgenommen.
+- Ausgeblendete Filterfelder werden jetzt wirklich ausgeblendet.

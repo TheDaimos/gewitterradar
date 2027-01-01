@@ -1,7 +1,7 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41462r1';
-import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41462r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41463r1';
+import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41463r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
 const SVG='http://www.w3.org/2000/svg';
@@ -9,6 +9,7 @@ const STYLE=`
 .gr-ma-journal.gr-ma039-panel{width:min(880px,100%);height:min(820px,calc(100dvh - 24px))}
 .gr-ma-journal .gr-ma-jfilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 12px}
 .gr-ma-journal .gr-ma-jfilters label{margin:2px 0;font-size:12px}
+.gr-ma-journal .gr-ma-jfilters label[hidden]{display:none}
 .gr-ma-journal details.gr-ma-jday{margin:10px 0;border:1px solid #997749;border-radius:11px;background:#0d1a26;overflow:hidden}
 .gr-ma-journal details.gr-ma-jday>summary{padding:10px 12px;color:#f5dc9c;font-weight:700;background:linear-gradient(#2b3540,#11222f)}
 .gr-ma-journal .gr-ma-jscroll{overflow-x:auto}
@@ -29,7 +30,7 @@ const STYLE=`
 .gr-ma-journal a.gr-ma-jmap:focus-visible{outline:2px solid #ffe3a0;outline-offset:2px}
 .gr-ma-journal .gr-ma-jactions{display:flex;flex-wrap:wrap;gap:8px;padding:8px}
 `;
-function navigationLink(entry,label){
+export function navigationLink(entry,label){
  const a=el('a');a.className='gr-ma-jmap';a.href=mapsUrl(entry.strike_lat,entry.strike_lon);a.target='_blank';a.rel='noopener noreferrer';
  a.title=label;a.setAttribute('aria-label',label);
  const svg=document.createElementNS(SVG,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','20');svg.setAttribute('height','20');svg.setAttribute('aria-hidden','true');
@@ -150,7 +151,11 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   days.forEach((day,i)=>dayBlock(day,i===0));
   const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(shownDays(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(shownDays(),'pdf',pdf));
   csv.disabled=pdf.disabled=!days.length;
-  dialog.footer.append(csv,pdf,button(t('Aktualisieren','Refresh'),()=>void reload()));
+  const evaluate=button(t('Auswertungen','Analysis'),async()=>{
+   try{const {openAnalysis}=await import('./analysis.js?v=41463r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
+   catch{status.textContent=t('Die Auswertungen konnten nicht geöffnet werden.','The analysis could not be opened.');}});
+  evaluate.hidden=typeof port.analysis!=='function';
+  dialog.footer.append(evaluate,csv,pdf,button(t('Aktualisieren','Refresh'),()=>void reload()));
  }
 
  async function reload(){

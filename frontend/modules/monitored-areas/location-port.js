@@ -186,6 +186,21 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         throw new Error("MA_JOURNAL_INVALID_RESPONSE");
       return result;
     },
+    async analysis(locationIds,query){
+      if(!Array.isArray(locationIds)||!locationIds.length||locationIds.length>10)throw new TypeError("MA_INVALID_REQUEST");
+      for(const id of locationIds)safeLocation(mode,id);
+      const result=await request("analysis",{location_ids:locationIds,...query});
+      const numbers=(row,names)=>Boolean(row)&&names.every(name=>Number.isFinite(row[name]));
+      if(result?.read_only!==true||!Array.isArray(result.locations)||result.locations.length!==locationIds.length||
+        result.locations.some(l=>!l||typeof l.name!=="string"||
+          !numbers(l.totals,["reports","counted","repeats","double","multiple"])||
+          !Array.isArray(l.periods)||l.periods.some(p=>typeof p?.key!=="string"||!numbers(p,["start","end","counted","repeats","double","multiple","gap_us","sessions"]))||
+          !Array.isArray(l.hours)||l.hours.length!==24||!Array.isArray(l.distances)||!Array.isArray(l.hotspots)||
+          !numbers(l.sessions,["total","duration_us","longest_us"])||!Array.isArray(l.sessions.recent)||
+          !numbers(l.gaps,["count","total_us"])))
+        throw new Error("MA_ANALYSIS_INVALID_RESPONSE");
+      return result;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});

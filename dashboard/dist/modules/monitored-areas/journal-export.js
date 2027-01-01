@@ -21,7 +21,7 @@ const GAPS={restart:['Neustart','restart'],unclean_stop:['unerwarteter Stopp','u
 export const gapText=(cause,en=false)=>GAPS[cause]?.[en?1:0]??String(cause??'');
 
 // Spreadsheet programs run cells that start like a formula; names are user text.
-const cell=(value,separator)=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text)&&!/^-?\d+(,\d+)?$/.test(text))text="'"+text;return text.includes(separator)||/["\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
+export const cell=(value,separator)=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text)&&!/^-?\d+(,\d+)?$/.test(text))text="'"+text;return text.includes(separator)||/["\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
 
 export function buildCsv({location,entries,gaps=[],zone,en=false}){
  const t=pick(en),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=(v,d)=>decimal(v,d,en),km=v=>kilometres(v,en);
@@ -37,10 +37,27 @@ export function buildCsv({location,entries,gaps=[],zone,en=false}){
 const winAnsi=text=>Array.from(String(text),ch=>{const code=ch.codePointAt(0);
  if(ch==='–'||ch==='—')return '\x96';if(ch==='„')return '\x84';if(ch==='“')return '\x93';if(ch==='’')return '\x92';if(ch==='€')return '\x80';
  return code>=32&&code<256?ch:'?';}).join('');
-const literal=text=>'('+winAnsi(text).replace(/[\\()]/g,'\\$&')+')';
+export const literal=text=>'('+winAnsi(text).replace(/[\\()]/g,'\\$&')+')';
 const W=595,H=842,M=36;
 // Navigation arrow, the same shape as the dialog button.
 const icon=(x,y)=>`q 0.07 0.36 0.62 rg ${x+5} ${y+11} m ${x+10} ${y} l ${x+5} ${y+3} l ${x} ${y} l h f Q\n`;
+
+// Shared object assembly; page.o holds the drawing operators, page.links the URI annotations.
+export function assemblePdf(pages,logo=null,linkLabel=''){
+ const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>'];
+ const kids=[];let image='';
+ if(logo){objects.push(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${Array.from(logo.bytes,byte=>String.fromCharCode(byte)).join('')}\nendstream`);image=` /XObject << /Logo ${objects.length} 0 R >>`;}
+ for(const page of pages){
+  const annots=page.links.map(l=>{objects.push(`<< /Type /Annot /Subtype /Link /Rect [${l.rect.join(' ')}] /Border [0 0 0] /Contents ${literal(linkLabel)} /A << /S /URI /URI (${l.url}) >> >>`);return objects.length+' 0 R';});
+  objects.push(`<< /Length ${page.o.length} >>\nstream\n${page.o}endstream`);const content=objects.length;
+  objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${image} >> /Contents ${content} 0 R /Annots [${annots.join(' ')}] >>`);kids.push(objects.length+' 0 R');}
+ objects[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
+ let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offsets=[];
+ objects.forEach((body,i)=>{offsets.push(out.length);out+=`${i+1} 0 obj\n${body}\nendobj\n`;});
+ const xref=out.length;
+ out+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`+offsets.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+ return Uint8Array.from(out,ch=>ch.charCodeAt(0)&255);
+}
 
 export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',created=Date.now(),en=false,logo=null}){
  const t=pick(en),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=v=>decimal(v,5,en),km=v=>kilometres(v,en);
@@ -107,19 +124,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
   text(M,17,`${t('Erstellt','Created')} ${day(created*1000)} ${time(created*1000)}`,{size:7.5,color:MUTED});
   text(W-M-52,17,`${t('Seite','Page')} ${i+1} ${t('von','of')} ${pages.length}`,{size:7.5,color:MUTED});
   page.o+=ops;});
- const objects=['<< /Type /Catalog /Pages 2 0 R >>','', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>'];
- const kids=[];let image='';
- if(logo){objects.push(`<< /Type /XObject /Subtype /Image /Width ${logo.width} /Height ${logo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.bytes.length} >>\nstream\n${Array.from(logo.bytes,byte=>String.fromCharCode(byte)).join('')}\nendstream`);image=` /XObject << /Logo ${objects.length} 0 R >>`;}
- for(const page of pages){
-  const annots=page.links.map(l=>{objects.push(`<< /Type /Annot /Subtype /Link /Rect [${l.rect.join(' ')}] /Border [0 0 0] /Contents ${literal(t('In Google Maps öffnen','Open in Google Maps'))} /A << /S /URI /URI (${l.url}) >> >>`);return objects.length+' 0 R';});
-  objects.push(`<< /Length ${page.o.length} >>\nstream\n${page.o}endstream`);const content=objects.length;
-  objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>${image} >> /Contents ${content} 0 R /Annots [${annots.join(' ')}] >>`);kids.push(objects.length+' 0 R');}
- objects[1]=`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>`;
- let out='%PDF-1.4\n%\xe2\xe3\xcf\xd3\n';const offsets=[];
- objects.forEach((body,i)=>{offsets.push(out.length);out+=`${i+1} 0 obj\n${body}\nendobj\n`;});
- const xref=out.length;
- out+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`+offsets.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objects.length+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
- return Uint8Array.from(out,ch=>ch.charCodeAt(0)&255);
+ return assemblePdf(pages,logo,t('In Google Maps öffnen','Open in Google Maps'));
 }
 
 // The wordmark has white lettering, so it is drawn on the app's dark blue and embedded as JPEG.

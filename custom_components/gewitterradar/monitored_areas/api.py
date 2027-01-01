@@ -11,7 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
-from . import journal
+from . import analysis, journal
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -27,7 +27,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
@@ -322,6 +322,23 @@ class Api:
                     return journal.days(c,location_id,**args)
                 return journal.page(c,location_id,**args)
             return await self._repo._db.async_execute(read_view,kind="read")
+        if op=="analysis":
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            try:
+                args=analysis.arguments(request.get("payload",{}))
+            except ValueError as exc:
+                raise ApiError("invalid_request") from exc
+            args["location_ids"]=[_uuid(value) for value in args["location_ids"]]
+            def read_analysis(c):
+                # Every requested location must be linked to this profile.
+                for location_id in args["location_ids"]:
+                    _actor_link(c,location_id,actor_user_id,profile)
+                try:
+                    return analysis.evaluate(c,now=time.time_ns()//1000,**args)
+                except analysis.RangeTooLarge as exc:
+                    raise ApiError("range_too_large") from exc
+            return await self._repo._db.async_execute(read_analysis,kind="read")
         payload=_payload(request, {
             "location_id","link_id","name","lat","lon","monitor_enabled","paused",
             "record_enabled","mode","record_radius_m","alarm_radius_linked",

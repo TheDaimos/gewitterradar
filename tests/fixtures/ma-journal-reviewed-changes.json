@@ -8,7 +8,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",
-      "after": "190482d6ec76f30be71cd31483221785561ab272da624108001539e3383b63d5"
+      "after": "4edc864f897ba8b104d762d8746ac01f8e72169d134b80dfbee05cf619f7b315"
     }
   }
 }

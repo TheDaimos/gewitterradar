@@ -179,3 +179,10 @@ Ausführliche Übergabe: `docs/GR_V414_MONITORED_AREAS_V41461_UEBERGABE_2027-01-
 ## 2027-01-01 — V4.14.62 DEV: 24-h-Wiederholschutz, Status, häufige Einschlagorte
 
 Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe: `docs/GR_V414_MONITORED_AREAS_V41462_UEBERGABE_2027-01-01.md`.
+
+## V4.14.63 DEV – Paket A des Master-Folgeauftrags (01.01.2027)
+
+- Neu: `monitored_areas/analysis.py` (nur lesend), WS-Operation `analysis` (1–10 Standorte, jeder gegen das Profil geprüft), `frontend/modules/monitored-areas/analysis.js` und `analysis-export.js`; PDF-Objektaufbau in `journal-export.js` als `assemblePdf` gemeinsam genutzt.
+- Implementiert und lokal getestet: ja. HA DEV geprüft: nein. Betreiberabnahme: nein.
+- Bekannte Grenze: Pausen/ausgeschaltete Überwachung hinterlassen keine Lückeneinträge; Zeiträume heißen deshalb nie „vollständig“.
+- Das Journal selbst lädt je Standort weiterhin alle Meldungen in den Speicher (1-Eintrag-Cache); bei sehr großen Beständen noch zu prüfen.
