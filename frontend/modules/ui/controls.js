@@ -1,6 +1,7 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41473r1';
-import {createLocationPort} from '../monitored-areas/location-port.js?v=41473r1';
-import {openLocationManager} from '../monitored-areas/location-manager.js?v=41473r1';
+import { viewportInsets } from './gr-select.js?v=41474r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41474r1';
+import {createLocationPort} from '../monitored-areas/location-port.js?v=41474r1';
+import {openLocationManager} from '../monitored-areas/location-manager.js?v=41474r1';
 import {migrationRequestUUID} from '../monitored-areas/migration-wizard.js?v=41440r1';
 import { defineModule } from "../core/runtime.js?v=41132r1";
 // One menu tree drives both presentations. Existing controls remain single DOM instances.
@@ -509,10 +510,13 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
         clusterResolutionDropdown.style.left = `${clamp(Math.round(rightAlignedLeft),margin,Math.max(margin,window.innerWidth-width-margin))}px`;
         clusterResolutionDropdown.style.visibility = 'hidden';
         clusterResolutionDropdown.classList.add('open');
+        const insets = viewportInsets(this.shadow);
+        const first = insets.top + margin, last = window.innerHeight - insets.bottom - margin;
+        clusterResolutionDropdown.style.maxHeight = `${Math.max(120,Math.min(520,last-first))}px`;
         const menuRect = clusterResolutionDropdown.getBoundingClientRect();
         const below = rect.bottom + 6;
         const above = rect.top - menuRect.height - 6;
-        const top = below + menuRect.height <= window.innerHeight - margin ? below : Math.max(margin,above);
+        const top = below + menuRect.height <= last ? below : Math.max(first,Math.min(above,last-menuRect.height));
         clusterResolutionDropdown.style.top = `${top}px`;
         clusterResolutionDropdown.style.visibility = '';
       };
@@ -558,10 +562,13 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
         languageDropdown.style.left = `${clamp(Math.round(centeredLeft),margin,Math.max(margin,window.innerWidth-width-margin))}px`;
         languageDropdown.style.visibility = 'hidden';
         languageDropdown.classList.add('open');
+        const insets = viewportInsets(this.shadow);
+        const first = insets.top + margin, last = window.innerHeight - insets.bottom - margin;
+        languageDropdown.style.maxHeight = `${Math.max(120,Math.min(520,last-first))}px`;
         const menuRect = languageDropdown.getBoundingClientRect();
         const below = rect.bottom + 6;
         const above = rect.top - menuRect.height - 6;
-        const top = below + menuRect.height <= window.innerHeight - margin ? below : Math.max(margin,above);
+        const top = below + menuRect.height <= last ? below : Math.max(first,Math.min(above,last-menuRect.height));
         languageDropdown.style.top = `${top}px`;
         languageDropdown.style.visibility = '';
       };
@@ -698,9 +705,10 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
         const columnGap = 8;
         const viewport = window.visualViewport;
         const viewportLeft = Number(viewport?.offsetLeft) || 0;
-        const viewportTop = Number(viewport?.offsetTop) || 0;
+        const insets = viewportInsets(this.shadow);
+        const viewportTop = (Number(viewport?.offsetTop) || 0) + insets.top;
         const viewportWidth = Number(viewport?.width) || window.innerWidth;
-        const viewportHeight = Number(viewport?.height) || window.innerHeight;
+        const viewportHeight = (Number(viewport?.height) || window.innerHeight) - insets.top - insets.bottom;
         const viewportRight = viewportLeft + viewportWidth;
         const viewportBottom = viewportTop + viewportHeight;
         const portraitCompact = !!window.matchMedia?.('(max-width:720px) and (orientation:portrait)')?.matches;
@@ -1784,7 +1792,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
             // Every mutation still requires explicit confirmation and HA ACL.
             isAdmin:!!this._hass?.user?.is_admin,
             openActivation:enabled && mode==='db_active' && this._hass?.user?.is_admin ? async()=>{
-              const {openActivationSettings}=await import('../monitored-areas/activation-settings.js?v=41473r1');
+              const {openActivationSettings}=await import('../monitored-areas/activation-settings.js?v=41474r1');
               const admin=()=>sameProfile()&&!!this._hass?.user?.is_admin;
               if(!admin())return;
               openActivationSettings(this,{verifyContext:admin,
@@ -1792,7 +1800,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 set:(name,value)=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation_set',function:name,enabled:value}),
                 setLimit:value=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation_limit',value}),
                 openMaintenance:async()=>{
-                  const {openMaintenance}=await import('../monitored-areas/maintenance.js?v=41473r1');
+                  const {openMaintenance}=await import('../monitored-areas/maintenance.js?v=41474r1');
                   if(!admin())return;
                   openMaintenance(this,{verifyContext:admin,call:(op,payload={})=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
                     schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload}})});
@@ -1805,7 +1813,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 return port;
               };
               const port=await ensurePort();
-              const {openTransfer}=await import('../monitored-areas/transfer.js?v=41473r1');
+              const {openTransfer}=await import('../monitored-areas/transfer.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               openTransfer(this,{port,verifyContext:sameProfile,isAdmin:!!this._hass?.user?.is_admin,call:(op,payload={},requestId)=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
                 schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload,...(requestId?{request_id:requestId}:{})}})});
@@ -1817,7 +1825,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(port?.mode!=='db_active')throw new Error('MA_PLACE_DB_NOT_ACTIVE');
                 return port;
               };
-              const module=await import('../monitored-areas/notification-settings.js?v=41473r1');
+              const module=await import('../monitored-areas/notification-settings.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               module.openNotificationSettings(this,{
                 placeName:place.name||place.summary||'',verifyContext:sameProfile,
@@ -1846,7 +1854,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
                 if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
                 return response;
               };
-              const module=await import('../monitored-areas/profile-sharing.js?v=41473r1');
+              const module=await import('../monitored-areas/profile-sharing.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return module.openProfileSharing(this,{
                 mode:profileMode,places,initialLocationIds,admin,
@@ -1880,7 +1888,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               // occluded by an MA dialog or its fullscreen host on mobile.
               // Present those *real* provider results in the MA window layer.
               const inspector=this.shadow.getElementById('weather-temperature-point');
-              const popup=await import('../monitored-areas/geopoint-window.js?v=41473r1');
+              const popup=await import('../monitored-areas/geopoint-window.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const dialog=popup.openGeoPointWindow(this,{
                 source:inspector,verifyContext:sameProfile
@@ -1902,7 +1910,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const port=await v407MonitoredAreasPort();
               if(port?.mode!=='db_active'||!sameProfile())throw new Error('MA_PLACE_DB_NOT_ACTIVE');
-              const {openHaEntities}=await import('../monitored-areas/ha-entities.js?v=41473r1');
+              const {openHaEntities}=await import('../monitored-areas/ha-entities.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               if(!openHaEntities(this,{place,port,verifyContext:sameProfile}))throw new Error('MA_ENTITIES_UNAVAILABLE');
             } : undefined,
@@ -1918,7 +1926,7 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const port=await v407MonitoredAreasPort();
               if(port?.mode!=='db_active'||!sameProfile())throw new Error('MA_PLACE_DB_NOT_ACTIVE');
-              const {openJournal}=await import('../monitored-areas/journal.js?v=41473r1');
+              const {openJournal}=await import('../monitored-areas/journal.js?v=41474r1');
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               if(!openJournal(this,{place,port,verifyContext:sameProfile}))throw new Error('MA_JOURNAL_UNAVAILABLE');
             } : undefined,
@@ -2624,18 +2632,20 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
           const margin=8,gap=6;
           const viewport=window.visualViewport;
           const leftOffset=Number(viewport?.offsetLeft)||0;
-          const topOffset=Number(viewport?.offsetTop)||0;
+          const insets=viewportInsets(this.shadow);
+          const topOffset=(Number(viewport?.offsetTop)||0)+insets.top;
           const viewportWidth=Number(viewport?.width)||window.innerWidth;
-          const viewportHeight=Number(viewport?.height)||window.innerHeight;
+          const viewportHeight=(Number(viewport?.height)||window.innerHeight)-insets.top-insets.bottom;
           const width=Math.min(290,Math.max(190,Math.round(rect.width)));
           dropdown.style.width=width+'px';
           dropdown.style.left=clamp(Math.round(rect.left+rect.width-width),leftOffset+margin,Math.max(leftOffset+margin,leftOffset+viewportWidth-width-margin))+'px';
           dropdown.style.visibility='hidden';
           dropdown.classList.add('open');
+          dropdown.style.maxHeight=Math.max(120,viewportHeight-2*margin)+'px';
           const height=dropdown.getBoundingClientRect().height;
           const below=rect.bottom+gap;
           const above=rect.top-height-gap;
-          dropdown.style.top=(below+height<=topOffset+viewportHeight-margin?below:Math.max(topOffset+margin,above))+'px';
+          dropdown.style.top=(below+height<=topOffset+viewportHeight-margin?below:Math.max(topOffset+margin,Math.min(above,topOffset+viewportHeight-margin-height)))+'px';
           dropdown.style.visibility='';
           button.setAttribute('aria-expanded','true');
         };

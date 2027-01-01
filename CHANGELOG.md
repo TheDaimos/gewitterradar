@@ -1199,3 +1199,11 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Administratoren können im Dialog „Sicherung & Wiederherstellung“ einen Diagnosebericht herunterladen (JSON): Versionen, Zustände, Zähler, UTC-Zeiten, Größen, Sicherungen. Standorte sind nur nummeriert; keine Namen, Koordinaten, Benutzer, Profile, Geräte oder Kennungen. Nichts wird automatisch versendet.
 - Neue Tests: fehlgeschlagene Starts und wiederholte Quellenausfälle hinterlassen keine Listener, Threads oder Aufgaben; bei wirklich voller Datenbank (SQLite-Seitenlimit) geht keine wartende Meldung verloren.
 - Lokal getestet. Nicht auf Home Assistant geprüft.
+
+## V4.14.74 DEV — 2027-01-01 (Bedienung am Telefon) · HA 0.25.260
+
+- Alle Auswahlfelder der Karte öffnen eine eigene Liste im GewitterRadar-Stil statt der Systemliste. Das native Feld bleibt die Datenquelle.
+- Listen und Fenster halten Abstand zu Statusleiste und Navigationsleiste.
+- Standortverwaltung: Das Feld „Alle Standorte“ ist breiter.
+- Keine Änderung an Datenbank, Erfassung oder Versand.
+- Stand: implementiert und lokal getestet (pytest, Node-Vergleich ohne neue Fehler, Browser-Nachbildung eines Android-Telefons). Nicht auf HA DEV geprüft, nicht vom Betreiber abgenommen.

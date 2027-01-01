@@ -4,7 +4,7 @@
   "files": {
     "frontend/modules/ui/controls.js": {
       "before": "3beb6b93b23e3e253e3108c5174d34f373dbbdf961790f5c8ed7176932e28ee8",
-      "after": "19818c22821f095c133b4afca2493052a0e28caea8da57ba7733886267afb3e8"
+      "after": "1e8025de7f7e35a00cf882a48fd367d6194dbbfc03223a4a2243507a46c403b0"
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",

@@ -1,4 +1,5 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41473r1';
+import {viewportInsets} from '../ui/gr-select.js?v=41474r1';
+import {settingsStorage} from '../core/settings-vault.js?v=41474r1';
 import {compassPreviewHalo,compassDialogSurface} from './compass-preview-style.js?v=4132r1';
 import { defineModule } from "../core/runtime.js?v=41108r1";
 import COMPASS_PICKER_LEFT_BRASS from "./compass-picker-chevron-left-brass.js?v=41108r1";
@@ -1272,9 +1273,10 @@ export const installMapDisplay=defineModule(MODULE_META,(deps)=>{const { CARD_VE
         const rect = startupButton.getBoundingClientRect();
         const viewport = window.visualViewport;
         const viewportLeft = Number(viewport?.offsetLeft) || 0;
-        const viewportTop = Number(viewport?.offsetTop) || 0;
+        const insets = viewportInsets(this.shadow);
+        const viewportTop = (Number(viewport?.offsetTop) || 0) + insets.top;
         const viewportWidth = Number(viewport?.width) || window.innerWidth;
-        const viewportHeight = Number(viewport?.height) || window.innerHeight;
+        const viewportHeight = (Number(viewport?.height) || window.innerHeight) - insets.top - insets.bottom;
         const margin = 8;
         const gap = 6;
         const width = Math.min(Math.max(190,Math.round(rect.width)),Math.max(1,viewportWidth-(margin*2)));

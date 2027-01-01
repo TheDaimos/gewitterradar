@@ -1,5 +1,5 @@
-import {translate} from './i18n.js?v=41473r1';
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41473r1';
+import {translate} from './i18n.js?v=41474r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41474r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 // Every MA level shares its active native/modal host. Equal stack levels plus
@@ -77,8 +77,8 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  const back=element('button');back.type='button';back.className='gr-ma039-back';const chevron=element('span');chevron.className='gr-ma039-chevron';chevron.setAttribute('aria-hidden','true');back.append(chevron,element('span',translate(owner?._languageValue?.()||'Deutsch','Zurück','Back')));header.append(heading,exit,back);
  const body=element('div');body.className='gr-ma039-body';const footer=element('footer');panel.append(header,body,footer);
  const style=element('style');style.textContent=`
- .gr-ma039-overlay{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:#02080de0;backdrop-filter:blur(7px)}
- .gr-ma039-panel{width:min(640px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #d8b66e;border-radius:19px;background:linear-gradient(155deg,#203542,#091722);color:#eddfc1;font:14px/1.5 system-ui;box-shadow:0 24px 70px #000c,inset 0 1px #fff4}
+ .gr-ma039-overlay{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;padding:max(12px,var(--gr-safe-top,0px)) 12px max(12px,var(--gr-safe-bottom,0px));box-sizing:border-box;background:#02080de0;backdrop-filter:blur(7px)}
+ .gr-ma039-panel{width:min(640px,100%);max-height:calc(100dvh - max(12px,var(--gr-safe-top,0px)) - max(12px,var(--gr-safe-bottom,0px)));display:flex;flex-direction:column;overflow:hidden;border:1px solid #d8b66e;border-radius:19px;background:linear-gradient(155deg,#203542,#091722);color:#eddfc1;font:14px/1.5 system-ui;box-shadow:0 24px 70px #000c,inset 0 1px #fff4}
  .gr-ma039-panel header{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:3px 12px;align-items:center;padding:10px 18px 5px;border-bottom:1px solid #b89a5b77;flex-shrink:0}.gr-ma039-panel header strong{grid-column:1;grid-row:1;font:clamp(19px,3vw,24px) Georgia,serif}.gr-ma039-panel header>.gr-ma-topic-close{grid-column:2;grid-row:1}
  .gr-ma039-panel .gr-ma-topic-close{display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;cursor:pointer}.gr-ma039-panel .gr-ma-topic-close img{width:34px;height:34px;object-fit:contain;pointer-events:none}
  .gr-ma039-body{padding:16px 20px;overflow:auto;min-height:0;overscroll-behavior:contain}.gr-ma039-panel footer{display:flex;flex-wrap:wrap;gap:10px;padding:12px 20px;border-top:1px solid #b89a5b66;flex-shrink:0}

@@ -1,7 +1,7 @@
-import {translate,localize} from './i18n.js?v=41473r1';
+import {translate,localize} from './i18n.js?v=41474r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41473r1';
-import {openProfileCopy} from './profile-copy.js?v=41473r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41474r1';
+import {openProfileCopy} from './profile-copy.js?v=41474r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -332,7 +332,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  `+MA_PREMIUM_FRAME_STYLES+MA_PROFILE_CHEVRON_STYLES+MA_METAL_CONTROLS_STYLES+`
  .gr-ma041-tabs{padding:9px 16px 0;margin:0}.gr-ma-tab-short{display:none}
  @media(max-width:600px){
- .gr-ma022-overlay{padding:max(6px,env(safe-area-inset-top)) 6px max(6px,env(safe-area-inset-bottom))!important;box-sizing:border-box}.gr-ma022-panel{width:100%!important;height:100%!important;max-height:100%!important;min-height:0}
+ .gr-ma022-overlay{padding:max(6px,env(safe-area-inset-top),var(--gr-safe-top,0px)) 6px max(6px,env(safe-area-inset-bottom),var(--gr-safe-bottom,0px))!important;box-sizing:border-box}.gr-ma022-panel{width:100%!important;height:100%!important;max-height:100%!important;min-height:0}
  .gr-ma022-panel .gr-ma041-tabs{display:flex;flex-wrap:nowrap;gap:5px;padding:6px 8px 0;margin:0}.gr-ma022-panel .gr-ma041-tabs button{flex:1;min-width:0;white-space:nowrap;min-height:38px!important;padding:5px!important;font-size:12px!important}.gr-ma-tab-full{display:none}.gr-ma-tab-short{display:inline}
  .gr-ma022-grid{grid-template-rows:auto minmax(0,1fr);gap:7px!important}.gr-ma022-place-list{overscroll-behavior:contain}.gr-ma022-card h3{padding:7px 10px!important}.gr-ma022-card>p{margin:5px 0;font-size:11px}.gr-ma022-place{padding:7px!important}.gr-ma022-foot{padding:6px 8px max(6px,env(safe-area-inset-bottom))!important}.gr-ma022-foot .gr-ma022-row{margin:0}.gr-ma022-foot button{width:100%}.gr-ma022-status:empty{display:none}.gr-ma022-status{max-height:44px;overflow:auto}
  }

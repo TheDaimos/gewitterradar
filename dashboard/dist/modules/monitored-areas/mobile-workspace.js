@@ -1,9 +1,9 @@
-import {translate} from './i18n.js?v=41473r1';
+import {translate} from './i18n.js?v=41474r1';
 /** Smartphone presentation only. Existing controls, records and mutation ports stay authoritative. */
 export const MOBILE_WORKSPACE_STYLES=`
 .gr-ma-mobile-tabs,.gr-ma-more>summary{display:none}.gr-ma-more,.gr-ma-more-body{display:contents}.gr-ma-batch-count{display:none;font:650 12px system-ui;color:#d9e8f4}
 @media(max-width:600px){
- .gr-ma-manager{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))!important;box-sizing:border-box}
+ .gr-ma-manager{padding:max(6px,env(safe-area-inset-top),var(--gr-safe-top,0px)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom),var(--gr-safe-bottom,0px)) max(6px,env(safe-area-inset-left))!important;box-sizing:border-box}
  .gr-ma-manager .gr-ma-panel{width:100%!important;height:100%!important;max-height:100%!important;padding:0!important;min-height:0}
  .gr-ma-panel>header{padding:7px 10px!important;flex:none}.gr-ma-panel>header h2{font-size:18px!important}.gr-ma-panel>header small{display:none}
  .gr-ma-mobile-tabs{display:flex;gap:4px;padding:5px 8px;flex:none}.gr-ma-mobile-tabs button{flex:1;min-width:0}.gr-ma-mobile-tabs button[aria-selected=true]{border-color:#59b7f4!important;background:#153b58!important}

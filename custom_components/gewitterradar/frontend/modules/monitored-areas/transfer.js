@@ -1,8 +1,8 @@
 // Export of own locations as ZIP, preview of such a file, and import as new locations.
-import {translate,usesGerman} from './i18n.js?v=41473r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41473r1';
-import {createLoader,paint} from './loading.js?v=41473r1';
-import {writeZip,readZip} from './zip.js?v=41473r1';
+import {translate,usesGerman} from './i18n.js?v=41474r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41474r1';
+import {createLoader,paint} from './loading.js?v=41474r1';
+import {writeZip,readZip} from './zip.js?v=41474r1';
 
 export const EVENT_COLUMNS=['report_id','source_key','observed_at','received_at','time_quality','strike_lat','strike_lon','location_lat','location_lon','distance_m','record_radius_m','alarm_radius_m','provenance_json'];
 export const EXPORT_MAX_EVENTS=100000;

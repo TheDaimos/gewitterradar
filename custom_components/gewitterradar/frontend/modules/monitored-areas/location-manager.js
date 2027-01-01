@@ -1,6 +1,6 @@
-import {translate,localize} from './i18n.js?v=41473r1';
+import {translate,localize} from './i18n.js?v=41474r1';
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41473r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41474r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -381,14 +381,14 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   tools.append(filterRow,actionRow);
   const filter=document.createElement('input');filter.type='search';filter.placeholder=t.filter;filter.setAttribute('aria-label',t.filter);
   const reloadButton=button(t.refresh,()=>{void reload();});
-  const sorter=document.createElement('select');sorter.setAttribute('aria-label',t.sort);
+  const sorter=document.createElement('select');sorter.setAttribute('aria-label',t.sort);sorter.style.cssText='width:100px!important;flex:0 0 100px!important';
   for(const [key,label] of [['name',t.sortName],['name_desc',t.sortReverse],['recent',t.sortRecent]]){
     const option=node('option',label);option.value=key;sorter.append(option);
   }
   filterRow.append(filter,sorter);actionRow.append(reloadButton);
   // location id -> server status of this profile's own locations; null until read.
   let statuses=null;
-  const monitorFilter=document.createElement('select');monitorFilter.className='gr-ma-monitor-filter';
+  const monitorFilter=document.createElement('select');monitorFilter.className='gr-ma-monitor-filter';monitorFilter.style.cssText='width:146px!important;flex:0 0 146px!important;padding-left:8px!important;padding-right:22px!important;text-overflow:ellipsis;font-size:12px';
   monitorFilter.setAttribute('aria-label',say('Überwachung filtern','Filter by monitoring'));monitorFilter.hidden=true;
   for(const [key,de,en] of MONITOR_FILTERS){const option=node('option',say(de,en));option.value=key;monitorFilter.append(option);}
   filterRow.append(monitorFilter);
@@ -566,7 +566,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41473r1');
+    const module=await import('./location-overview.js?v=41474r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
