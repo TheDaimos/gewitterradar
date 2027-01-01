@@ -1,5 +1,5 @@
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41461r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41462r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -123,6 +123,7 @@ const COPY={
   themeJournal:'Blitzjournal',themeJournalNote:'Ereignisse & Verlauf',
   themeAdvanced:'Weitere Angaben',themeAdvancedNote:'Herkunft & Revision',
   mapUnavailable:'Kartenkacheln nicht verfügbar',journalUnavailable:'Für diesen Standort liegen noch keine freigegebenen Journaldaten vor.',
+  journalOpenError:'Das Blitzjournal konnte nicht geöffnet werden. Bitte die Seite neu laden (Strg+F5 bzw. App neu starten).',
   journalHint:'Das Journal kann momentan nicht geladen werden. Die Standortdaten bleiben unverändert.',journalLatest:'letzte Blitze',
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
   saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
@@ -147,6 +148,7 @@ const COPY={
   themeJournal:'Lightning journal',themeJournalNote:'Events & history',
   themeAdvanced:'Further details',themeAdvancedNote:'Origin & revision',
   mapUnavailable:'Map tiles unavailable',journalUnavailable:'No authorized journal data available for this location yet.',
+  journalOpenError:'The lightning journal could not be opened. Please reload the page or restart the app.',
   journalHint:'The journal is temporarily unavailable. Location data remains unchanged.',journalLatest:'latest strikes',
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
   saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
@@ -498,7 +500,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41461r1');
+    const module=await import('./location-overview.js?v=41462r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -776,7 +778,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             latestLocation=received;
         }catch{/* retained read-only fallback */}
       }
-      if(kind==='journal'&&state.mode==='db_active'&&typeof openJournal==='function'){closeTopic();openJournal(place);return;}
+      if(kind==='journal'&&state.mode==='db_active'&&typeof openJournal==='function'){closeTopic();notice('');Promise.resolve().then(()=>openJournal(place)).catch(()=>notice(t.journalOpenError,true));return;}
       let journalRows=null;
       if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
         try{journalRows=await listJournal(place);}catch{journalRows=null;}

@@ -15,6 +15,14 @@
 - Titel „Blitzjournal · Standortname“, Übergabe: `docs/GR_V414_MONITORED_AREAS_V41461_UEBERGABE_2027-01-01.md`.
 - Stand: lokal implementiert und mit Test-Daten im Headless-Browser geprüft. Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen. Speichern der Dateien in der Handy-App ist ungeprüft.
 
+## V4.14.62 DEV — 2027-01-01 (Monitored Areas: Wiederholungen, Status, häufige Einschlagorte) · HA 0.25.248
+
+- Wiederholschutz gilt 24 h statt 120 s: identische Einschlagzeit (Mikrosekunde) und Position derselben Quelle zählen nur einmal. Anlass: im Realtest kamen Nachlieferungen erst nach mehreren Minuten.
+- Vier Status in Journal, CSV und PDF: „gezählt“, „Wiederholung“, „Doppelter Einschlag“ (zwei getrennte Einschläge innerhalb 1 s und 1 km), „Mehrfacher Einschlag“ (drei oder mehr). Berechnung bei der Anzeige; gespeicherte Daten und bereits gezählte Sitzungswerte bleiben unverändert.
+- Neuer Filter „Häufige Einschlagorte“ über das ganze Journal (Aus/ab 2, 3, 5, 10 Treffern; Umkreis 500 m, 1 km, 2 km) mit Anzahl, Tagen und Kartenlink. Einschläge innerhalb 1 s zählen als ein Treffer. Positionen sind Näherungen.
+- Behoben: veraltete Cache-Kennung beim Import von `location-port.js`; Fehlermeldung, wenn sich das Journal nicht öffnen lässt; deutsche Texte für Datenlücken.
+- Stand: lokal implementiert und getestet. Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen.
+
 ## V4.14.59 DEV · 2026/12 · Monitored Areas: Push-Versand und Probealarm (standardmäßig aus) · HA 0.25.245
 
 - **Neu (B3):** Blitz-, Abschluss- und Ausfallmeldungen an eigene Geräte der Home-Assistant-App, Probealarm nur auf Knopfdruck. Keine Meldung ist eine Entwarnung.

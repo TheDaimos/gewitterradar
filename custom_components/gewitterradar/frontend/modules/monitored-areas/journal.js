@@ -1,7 +1,7 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41461r1';
-import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo} from './journal-export.js?v=41461r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41462r1';
+import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41462r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
 const SVG='http://www.w3.org/2000/svg';
@@ -19,6 +19,11 @@ const STYLE=`
 .gr-ma-journal thead th:last-child,.gr-ma-journal tr.gr-ma-jrow td:last-child{position:sticky;right:0;background:#0d1a26}
 .gr-ma-journal .gr-ma-jtext{position:sticky;left:8px;max-width:min(100%,calc(100vw - 90px))}
 .gr-ma-journal tr.gr-ma-jrepeat td{color:#93a6b4}
+.gr-ma-journal .gr-ma-jspots{margin:10px 0;border:1px solid #b79a5f;border-radius:11px;background:#0d1a26;overflow:hidden}
+.gr-ma-journal .gr-ma-jspots h4{margin:0;padding:10px 12px;color:#f5dc9c;font:700 14px system-ui}
+.gr-ma-journal .gr-ma-jspots tbody td:last-child{position:sticky;right:0;background:#0d1a26}
+.gr-ma-journal .gr-ma-jspots>small{display:block;padding:6px 12px 10px}
+.gr-ma-journal .gr-ma-jspots td small{display:block;white-space:normal;color:#93a6b4}
 .gr-ma-journal tr.gr-ma-jdetail td{white-space:normal;color:#cbd9e6}
 .gr-ma-journal a.gr-ma-jmap{display:inline-grid;place-items:center;width:36px;height:36px;border:1px solid #b79a5f;border-radius:9px;background:#14303f;color:#f3dfb0}
 .gr-ma-journal a.gr-ma-jmap:focus-visible{outline:2px solid #ffe3a0;outline-offset:2px}
@@ -50,9 +55,12 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  const upTo=n=>[String(n*1000),t('bis ','up to ')+n+' km'];
  const distance=choose(t('Entfernung','Distance'),[['',t('Alle','All')],upTo(5),upTo(10),upTo(20),upTo(50)],'');
  const repeats=choose(t('Wiederholungen','Repeats'),[['show',t('anzeigen','show')],['hide',t('ausblenden','hide')]],'show');
+ const places=choose(t('Häufige Einschlagorte','Frequent strike places'),[['',t('Aus','Off')],...[2,3,5,10].map(n=>[String(n),t(`ab ${n} Treffern`,`${n} hits or more`)])],'');
+ const radius=choose(t('Umkreis je Ort','Radius per place'),[['500','500 m'],['1000','1 km'],['2000','2 km']],'1000');
+ const showRadius=()=>{radius.closest('label').hidden=!places.value;};showRadius();
  let view=null,generation=0;
  const alive=mine=>mine===generation&&dialog.overlay.isConnected&&verifyContext();
- const query=()=>({hide_repeats:repeats.value==='hide',...(distance.value?{max_distance_m:Number(distance.value)}:{})});
+ const query=()=>({hide_repeats:repeats.value==='hide',...(distance.value?{max_distance_m:Number(distance.value)}:{}),...(places.value?{hotspot_min:Number(places.value),hotspot_radius_m:Number(radius.value)}:{})});
  const shownDays=()=>range.value==='all'?view.days:view.days.slice(0,Number(range.value));
  const fetchPage=(day,extra)=>port.journalPage(place.uid,{...query(),start:day.start,end:day.end,until:view.until,sort:sort.value,...extra});
  const dayLabel=day=>en?day.day.split('-').reverse().join('/'):day.day.split('-').reverse().join('.');
@@ -70,7 +78,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
    const start=Math.min(...days.map(d=>d.start)),end=Math.max(...days.map(d=>d.end));
    const gaps=view.gaps.filter(g=>g.started_at<end&&(g.ended_at??Number.MAX_SAFE_INTEGER)>=start);
    const period=days.length===1?dayLabel(days[0]):dayLabel(days.at(-1))+t(' bis ',' to ')+dayLabel(days[0]);
-   const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):''].filter(Boolean).join(', ');
+   const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):'',places.value?t(`nur häufige Einschlagorte (ab ${places.value} Treffern, Umkreis ${radius.value} m)`,`frequent places only (${places.value} hits or more, radius ${radius.value} m)`):''].filter(Boolean).join(', ');
    const data={location:view.location,entries,gaps,zone:timeZone,en};
    if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv(data)],'text/csv;charset=utf-8');
    else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
@@ -82,7 +90,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  function row(entry,body){
   const tr=el('tr');tr.className='gr-ma-jrow'+(entry.repeat?' gr-ma-jrepeat':'');tr.tabIndex=0;tr.setAttribute('aria-expanded','false');
   const moment=momentOf(entry)*1000;
-  for(const value of [time_(moment),km(entry.distance_m)+' km',bearing(entry,en),entry.strike_lat.toFixed(4)+', '+entry.strike_lon.toFixed(4),entry.repeat?t('Wiederholung','repeat'):t('gezählt','counted')])tr.append(el('td',value));
+  for(const value of [time_(moment),km(entry.distance_m)+' km',bearing(entry,en),entry.strike_lat.toFixed(4)+', '+entry.strike_lon.toFixed(4),statusText(entry,en)])tr.append(el('td',value));
   const map=el('td');map.append(navigationLink(entry,t('In Google Maps öffnen','Open in Google Maps')));tr.append(map);
   let detail=null;
   const toggle=()=>{if(detail){detail.remove();detail=null;}else{detail=el('tr');detail.className='gr-ma-jdetail';const cell=el('td');cell.colSpan=6;
@@ -119,10 +127,26 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   list.append(block);
  }
 
+ // Where lightning struck on several separate occasions, across all days.
+ function hotspotBlock(){
+  const block=el('section');block.className='gr-ma-jspots';
+  const found=view.hotspots||[],total=view.hotspot_total??found.length;
+  block.append(el('h4',`${total} ${total===1?t('häufiger Einschlagort','frequent strike place'):t('häufige Einschlagorte','frequent strike places')}`));
+  if(found.length){const scroll=el('div');scroll.className='gr-ma-jscroll';const table=el('table'),head=el('thead'),titles=el('tr'),body=el('tbody');
+   for(const title of [t('Ort','Place'),t('Treffer','Hits'),t('Karte','Map')])titles.append(el('th',title));head.append(titles);table.append(head,body);
+   for(const spot of found){const tr=el('tr'),place=el('td',spot.lat.toFixed(4)+', '+spot.lon.toFixed(4));
+    place.append(el('small',`${spot.days} ${spot.days===1?t('Tag','day'):t('Tage','days')} · ${t('zuletzt','last')} ${day_(spot.last_at)} ${time_(spot.last_at)}`));tr.append(place,el('td',String(spot.hits)));
+    const map=el('td');map.append(navigationLink({strike_lat:spot.lat,strike_lon:spot.lon},t('In Google Maps öffnen','Open in Google Maps')));tr.append(map);body.append(tr);}
+   scroll.append(table);block.append(scroll);}
+  block.append(el('small',t('Über alle Tage berechnet. Einschläge innerhalb 1 Sekunde zählen als ein Treffer. Positionen sind Näherungen.','Calculated across all days. Strikes within 1 second count as one hit. Positions are approximate.')+(total>found.length?t(` Angezeigt: die ${found.length} häufigsten.`,` Showing the ${found.length} most frequent.`):'')));
+  list.append(block);
+ }
+
  function render(){
   list.replaceChildren();dialog.footer.replaceChildren();
   const days=shownDays();
   status.textContent=days.length?t('Zeile antippen für Details. Zeiten in ','Tap a row for details. Times in ')+timeZone+'.':t('Keine Meldungen für diese Auswahl.','No reports for this selection.');
+  if(places.value)hotspotBlock();
   days.forEach((day,i)=>dayBlock(day,i===0));
   const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(shownDays(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(shownDays(),'pdf',pdf));
   csv.disabled=pdf.disabled=!days.length;
@@ -134,7 +158,8 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   try{const next=await port.journalDays(place.uid,{...query(),time_zone:timeZone});if(!alive(mine))return;view=next;render();}
   catch{if(alive(mine)){status.textContent=t('Das Journal kann momentan nicht geladen werden. Die Daten bleiben unverändert.','The journal cannot be loaded at the moment. The data stays unchanged.');dialog.footer.append(button(t('Erneut versuchen','Try again'),()=>void reload()));}}
  }
- distance.onchange=repeats.onchange=()=>void reload();
+ distance.onchange=repeats.onchange=radius.onchange=()=>void reload();
+ places.onchange=()=>{showRadius();void reload();};
  sort.onchange=range.onchange=()=>{if(view){generation++;render();}};
  void reload();
  return dialog;

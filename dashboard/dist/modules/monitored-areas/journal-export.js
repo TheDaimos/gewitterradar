@@ -14,6 +14,11 @@ const stamp=(micros,zone,en,options)=>new Intl.DateTimeFormat(en?'en-GB':'de-DE'
 export const dateText=(micros,zone,en=false)=>stamp(micros,zone,en,{day:'2-digit',month:'2-digit',year:'numeric'});
 export const timeText=(micros,zone,en=false)=>stamp(micros,zone,en,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const moment=entry=>entry.observed_at??entry.received_at;
+const STATUS={counted:['gezählt','counted'],repeat:['Wiederholung','repeat'],double:['Doppelter Einschlag','double strike'],multiple:['Mehrfacher Einschlag','multiple strike']};
+export const statusText=(entry,en=false)=>(STATUS[entry.status]||STATUS[entry.repeat?'repeat':'counted'])[en?1:0];
+const GAPS={restart:['Neustart','restart'],unclean_stop:['unerwarteter Stopp','unclean stop'],source_unavailable:['Quelle nicht verfügbar','source unavailable'],source_lost:['Quelle verloren','source lost'],
+ source_disconnected:['Quelle getrennt','source disconnected'],source_missing:['Quelle fehlt','source missing'],not_covered:['Standort nicht abgedeckt','place not covered'],storage_failing:['Speicherfehler','storage failure'],storage_unavailable:['Speicher nicht verfügbar','storage unavailable']};
+export const gapText=(cause,en=false)=>GAPS[cause]?.[en?1:0]??String(cause??'');
 
 // Spreadsheet programs run cells that start like a formula; names are user text.
 const cell=(value,separator)=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text)&&!/^-?\d+(,\d+)?$/.test(text))text="'"+text;return text.includes(separator)||/["\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
@@ -23,8 +28,8 @@ export function buildCsv({location,entries,gaps=[],zone,en=false}){
  const rows=[en?['Type','Date','Time','Time zone','Place','Place latitude','Place longitude','Radius km','Strike latitude','Strike longitude','Distance km','Direction','Delay s','Status','Source','Google Maps','End date','End time']
   :['Art','Datum','Uhrzeit','Zeitzone','Standort','Standort Breite','Standort Länge','Radius km','Blitz Breite','Blitz Länge','Entfernung km','Richtung','Verzögerung s','Status','Quelle','Google Maps','Ende Datum','Ende Uhrzeit']];
  for(const e of entries){const delay=delaySeconds(e);
-  rows.push([t('Blitz','Strike'),day(moment(e)),time(moment(e)),zone,location.name,num(e.location_lat,5),num(e.location_lon,5),km(e.record_radius_m),num(e.strike_lat,5),num(e.strike_lon,5),km(e.distance_m),bearing(e,en),delay==null?'':num(delay,1),e.repeat?t('Wiederholung','repeat'):t('gezählt','counted'),e.source_key,mapsUrl(e.strike_lat,e.strike_lon),'','']);}
- for(const g of gaps)rows.push([t('Datenlücke','Data gap'),day(g.started_at),time(g.started_at),zone,location.name,'','','','','','','','',g.cause,'','',g.ended_at==null?t('offen','open'):day(g.ended_at),g.ended_at==null?'':time(g.ended_at)]);
+  rows.push([t('Blitz','Strike'),day(moment(e)),time(moment(e)),zone,location.name,num(e.location_lat,5),num(e.location_lon,5),km(e.record_radius_m),num(e.strike_lat,5),num(e.strike_lon,5),km(e.distance_m),bearing(e,en),delay==null?'':num(delay,1),statusText(e,en),e.source_key,mapsUrl(e.strike_lat,e.strike_lon),'','']);}
+ for(const g of gaps)rows.push([t('Datenlücke','Data gap'),day(g.started_at),time(g.started_at),zone,location.name,'','','','','','','','',gapText(g.cause,en),'','',g.ended_at==null?t('offen','open'):day(g.ended_at),g.ended_at==null?'':time(g.ended_at)]);
  return '\ufeff'+rows.map(r=>r.map(value=>cell(value,en?',':';')).join(en?',':';')).join('\r\n')+'\r\n';
 }
 
@@ -84,7 +89,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
   else if(y<66){followPage();dayRow(label,true);}
   if(row++%2)box(M,y-6,W-2*M,19,PALE);
   const color=e.repeat?MUTED:INK;
-  [time(moment(e)),km(e.distance_m)+' km',bearing(e,en),`${num(e.strike_lat)} / ${num(e.strike_lon)}`,e.repeat?t('Wiederholung','repeat'):t('gezählt','counted')]
+  [time(moment(e)),km(e.distance_m)+' km',bearing(e,en),`${num(e.strike_lat)} / ${num(e.strike_lon)}`,statusText(e,en)]
    .forEach((value,i)=>text(columns[i][0],y,value,{color,bold:i===1&&e.distance_m===near}));
   ops+=icon(M+491,y-2);links.push({rect:[M+484,y-5,M+508,y+13],url:mapsUrl(e.strike_lat,e.strike_lon)});y-=19;
  }
@@ -93,7 +98,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
  if(y<96)followPage();else y-=18;
  text(M,y,t('Datenlücken (Quelle nicht beobachtet)','Data gaps (source not observed)'),{size:11,bold:true});y-=18;
  if(!gaps.length){text(M,y,t('Für diesen Zeitraum ist keine Datenlücke vermerkt.','No data gap is recorded for this period.'),{color:MUTED});}
- for(const g of gaps){if(y<60)followPage();text(M,y,`${day(g.started_at)} ${time(g.started_at)}  ${t('bis','to')}  ${g.ended_at==null?t('offen','open'):day(g.ended_at)+' '+time(g.ended_at)}`);text(M+300,y,g.cause,{size:8.5,color:MUTED});y-=16;}
+ for(const g of gaps){if(y<60)followPage();text(M,y,`${day(g.started_at)} ${time(g.started_at)}  ${t('bis','to')}  ${g.ended_at==null?t('offen','open'):day(g.ended_at)+' '+time(g.ended_at)}`);text(M+300,y,gapText(g.cause,en),{size:8.5,color:MUTED});y-=16;}
  flush();
 
  pages.forEach((page,i)=>{ops='';

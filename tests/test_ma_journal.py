@@ -47,7 +47,7 @@ class JournalViewTests(unittest.IsolatedAsyncioTestCase):
     async def asyncTearDown(self):
         await self.db.async_stop()
 
-    async def add(self, moment, distance, repeat):
+    async def add(self, moment, distance, repeat, *, received=None, point=(26.1, -66.1)):
         provenance = '{"repeat_status":"same_normalized_event"}' if repeat else "{}"
 
         def write(c):
@@ -55,7 +55,7 @@ class JournalViewTests(unittest.IsolatedAsyncioTestCase):
                 time_quality,strike_lat,strike_lon,location_lat,location_lon,distance_m,record_radius_m,
                 alarm_radius_m,location_revision,provenance_json)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                      (uid(), self.loc, "blitzortung", moment, moment, "observed", 26.1, -66.1, 26.0, -66.0,
+                      (uid(), self.loc, "blitzortung", moment, received or moment, "observed", *point, 26.0, -66.0,
                        distance, 50000, 50000, 1, provenance))
         await self.api._repo._write(write)
 
@@ -100,6 +100,52 @@ class JournalViewTests(unittest.IsolatedAsyncioTestCase):
                 await self.call("journal_days", {"location_id": self.loc, **bad})
         with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
             await self.page({"start": 0, "end": 1}, 1, sort="distance_m; DROP TABLE locations")
+
+    async def entries(self, result, **extra):
+        found = []
+        for day in result["days"]:
+            found += (await self.page(day, result["until"], limit=500, **extra))["entries"]
+        return found
+
+    async def test_status_is_derived_without_changing_rows(self):
+        base = us(2027, 1, 2, 12)
+        await self.add(base, 100, False, point=(27.0, -66.0))
+        await self.add(base, 100, False, received=base + 250_000_000, point=(27.0, -66.0))  # redelivery
+        for offset, point in ((60, (27.5, -66.0)), (60.4, (27.505, -66.0))):               # two strikes
+            await self.add(base + int(offset * 1e6), 200, False, point=point)
+        for offset in (120, 120.1, 120.2):                                                # three strikes
+            await self.add(base + int(offset * 1e6), 300, False, point=(28.0, -66.0))
+        await self.add(base + 120_300_000, 400, False, point=(28.5, -66.0))                # far away
+
+        def stored(c):
+            return c.execute("SELECT count(*) FROM lightning_reports "
+                             "WHERE provenance_json LIKE '%same_normalized%'").fetchone()[0]
+        before = await self.db.async_execute(stored, kind="read")
+        result = await self.days()
+        day = result["days"][0]
+        self.assertEqual((day["day"], day["count"], day["repeats"]), ("2027-01-02", 8, 1))
+        found = (await self.page(day, result["until"], limit=500, sort="time_asc"))["entries"]
+        self.assertEqual([e["status"] for e in found],
+                         ["counted", "repeat", "double", "double", "multiple", "multiple", "multiple", "counted"])
+        self.assertEqual(await self.db.async_execute(stored, kind="read"), before)
+
+    async def test_frequent_strike_places(self):
+        for day in (2, 3, 4):                                  # three separate occasions
+            await self.add(us(2027, 1, day, 12), 500, False, point=(27.0, -66.0))
+            await self.add(us(2027, 1, day, 12, 0, 0, 200_000), 500, False, point=(27.001, -66.0))
+        for fraction in (0, 100_000, 200_000):                 # one flash, three strikes
+            await self.add(us(2027, 1, 5, 12, 0, 0, fraction), 600, False, point=(28.0, -66.0))
+        result = await self.days(hotspot_min=3, hotspot_radius_m=1000)
+        # the three separate strikes from setUp form a second place; the single flash does not
+        self.assertEqual(result["hotspot_total"], 2)
+        spot = result["hotspots"][0]
+        self.assertEqual((spot["hits"], spot["strikes"], spot["days"]), (3, 6, 3))
+        self.assertAlmostEqual(spot["lat"], 27.0005, places=4)
+        self.assertEqual(len(await self.entries(result, hotspot_min=3, hotspot_radius_m=1000)), 9)
+        self.assertEqual((await self.days(hotspot_min=4))["days"], [])
+        for bad in ({"hotspot_min": 1}, {"hotspot_radius_m": 500}, {"hotspot_min": 3, "hotspot_radius_m": 9}):
+            with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+                await self.days(**bad)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,10 @@
-import {settingsStorage} from '../core/settings-vault.js?v=41461r1';
-import {precipitationLegendScales} from "./legend-overlay.js?v=41461r1";
+import {settingsStorage} from '../core/settings-vault.js?v=41462r1';
+import {precipitationLegendScales} from "./legend-overlay.js?v=41462r1";
 import { defineModule } from "../core/runtime.js?v=41113r1";
 import {prepareRasterMosaicV2,BoundedMosaicRequests} from "./p7-010/raster-mosaic-consumer.js?v=41453r1";
 import {measureRasterViewportCoverage,measureV1RasterCoverage,decideV1RasterSwap} from "./p7-010/raster-mosaic-coverage.js?v=411229r1";
 import {rasterTilePixelCrops} from "./p7-010/raster-tile-clip.js?v=41188r1";
-import {mapEngineView} from "../map/map-engine.js?v=41461r1";
+import {mapEngineView} from "../map/map-engine.js?v=41462r1";
 
 export const MODULE_META=Object.freeze({
   id:"weather.precipitation-layer",

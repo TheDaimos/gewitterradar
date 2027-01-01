@@ -74,8 +74,8 @@ async def test_alarm_only_location_is_protected_across_restart(db, store):  # no
     fresh = EventStore(Repositories(db))                       # survives a restart
     assert await fresh.store_strike(message("e3", at=T0 + 90 * SEC), near(A)) == (0, 0, 0, 1)
     assert (await state(db))["windows"] == [(0, 1)]
-    assert await fresh.store_strike(message("e4", at=T0 + 121 * SEC), near(A)) == (0, 0, 0, 0)
-    assert (await state(db))["windows"] == [(121 * SEC, 2)]
+    assert await fresh.store_strike(message("e4", at=T0 + 349 * SEC), near(A)) == (0, 0, 0, 1)
+    assert (await state(db))["windows"] == [(0, 1)]
 
 
 @pytest.mark.parametrize("second", [
@@ -172,15 +172,22 @@ async def test_recording_switched_on_between_deliveries(db, store):  # noqa: F81
     assert result["raw"] == 1 and result["sessions"] == [] and result["windows"] == [(0, 1)]
 
 
-async def test_identical_data_after_the_window_is_counted_and_only_suspected(db, store):  # noqa: F811
+async def test_redelivery_minutes_later_is_still_a_repeat(db, store):  # noqa: F811
     await add_location(db, A)
     await store.store_strike(message("e1"), near(A))
-    assert await store.store_strike(message("e2", at=T0 + 121 * SEC), near(A)) == (1, 0, 1, 0)
-    assert (await state(db))["sessions"] == [(2, 121 * SEC, 2)]
+    for entity, delay in (("e2", 121), ("e3", 349), ("e4", 23 * 3600)):
+        assert await store.store_strike(message(entity, at=T0 + delay * SEC), near(A)) == (1, 0, 0, 1)
+    assert len((await state(db))["sessions"]) == 1
+    assert (await state(db))["sessions"][0][0] == 1
+    # a second strike at the same place has its own time and counts
+    assert await store.store_strike(message("e5", at=T0 + 400 * SEC, observed=T0 - 4 * SEC + 1), near(A)) == (1, 0, 0, 0)
+
+
+async def test_identical_data_after_a_day_is_counted_and_only_suspected(db, store):  # noqa: F811
+    await add_location(db, A)
+    await store.store_strike(message("e1"), near(A))
+    assert await store.store_strike(message("e2", at=T0 + 86401 * SEC), near(A)) == (1, 0, 1, 0)
     assert await sql(db, "SELECT reason FROM possible_duplicates") == [("identical_publication_time_and_position",)]
-    # the window starts at the counted strike and is not extended by repeats
-    assert await store.store_strike(message("e3", at=T0 + 230 * SEC), near(A)) == (1, 0, 0, 1)
-    assert await store.store_strike(message("e4", at=T0 + 242 * SEC), near(A)) == (1, 0, 1, 0)
 
 
 async def test_marks_status_and_leaves_history_untouched(db, store):  # noqa: F811
@@ -201,6 +208,8 @@ async def test_guard_holds_no_strike_data_and_expires(db, store):  # noqa: F811
     rows = await sql(db, "SELECT operation,result_json FROM request_receipts")
     assert rows == [("repeat_guard", "{}")]
     await store.store_strike(message("e2", at=T0 + 300 * SEC, observed=T0 + 296 * SEC), near(A))
+    assert len(await sql(db, "SELECT 1 FROM request_receipts")) == 2
+    await store.store_strike(message("e3", at=T0 + 90000 * SEC, observed=T0 + 89996 * SEC), near(A))
     assert len(await sql(db, "SELECT 1 FROM request_receipts")) == 1
 
 

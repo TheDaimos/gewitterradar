@@ -1,10 +1,10 @@
 {
-  "scope": "Operator-tasked Monitored Areas lightning journal (V4.14.61): one lazy-loaded read-only hook.",
+  "scope": "Operator-tasked Monitored Areas lightning journal (V4.14.62): lazy-loaded read-only hook with a visible failure path.",
   "baseline": "5a1ee0f362d3954cb756a91ae4617dc9afe46adb",
   "files": {
     "frontend/modules/ui/controls.js": {
       "before": "3beb6b93b23e3e253e3108c5174d34f373dbbdf961790f5c8ed7176932e28ee8",
-      "after": "fe8d4a69712c27c00885c681590daed62d9ff24f085dcd337a2612e43720bedb"
+      "after": "311ee41018083bd677964641329d749d271f5a730a6ea9f6638c1d483167e9e9"
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",

@@ -175,3 +175,7 @@ Stand: **nur vorbereitet**. Testplan, Sicherungsbedingungen, Abfrage und Risiken
 - Offen: Radius bis 100 km (braucht Schemaänderung).
 
 Ausführliche Übergabe: `docs/GR_V414_MONITORED_AREAS_V41461_UEBERGABE_2027-01-01.md`. PDF-Gestaltung am Beispiel vom Betreiber für gut befunden.
+
+## 2027-01-01 — V4.14.62 DEV: 24-h-Wiederholschutz, Status, häufige Einschlagorte
+
+Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe: `docs/GR_V414_MONITORED_AREAS_V41462_UEBERGABE_2027-01-01.md`.

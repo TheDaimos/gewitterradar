@@ -31,3 +31,13 @@ test('direction and file name',()=>{
  assert.equal(bearing({...entry,strike_lat:10,strike_lon:20.1}),'O');
  assert.equal(fileName('Süd / Ort','01.01.2027','pdf'),'Blitzjournal_Sued_Ort_01.01.2027.pdf');
 });
+
+test('status names, gap causes and the cache key of the changed port',async()=>{
+ const {statusText,gapText}=await import('../frontend/modules/monitored-areas/journal-export.js');
+ assert.deepEqual(['counted','repeat','double','multiple'].map(status=>statusText({status})),['gezählt','Wiederholung','Doppelter Einschlag','Mehrfacher Einschlag']);
+ assert.equal(statusText({repeat:true}),'Wiederholung');
+ assert.equal(gapText('unclean_stop'),'unerwarteter Stopp');assert.equal(gapText('restart'),'Neustart');assert.equal(gapText('other'),'other');
+ const fs=await import('node:fs'),read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
+ const revision=read('version.js').match(/runtimeRevision:"([^"]+)"/)[1];
+ assert.ok(read('modules/ui/controls.js').includes('location-port.js?v='+revision));
+});

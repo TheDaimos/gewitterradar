@@ -7,7 +7,7 @@ import logging
 from collections import OrderedDict
 from uuid import UUID, uuid4
 
-from . import notifications, sessions
+from . import journal, notifications, sessions
 from .storage.capture_schema import upgrade_capture_schema
 from .storage.repositories import Repositories, _insert
 
@@ -17,6 +17,10 @@ SAME_EVENT = "same_normalized_event"
 # time per counted strike and location, no strike data. It survives a restart also
 # for locations without raw recording.
 _GUARD_ACTOR = "gewitterradar:repeat-guard"      # never a Home Assistant user id
+# The source redelivers a strike minutes later. Identical strike time (microseconds)
+# and position cannot be a second strike, so the protection lasts a day.
+REPEAT_GUARD_US = journal.REPEAT_SPAN_US
+_PURGE_EVERY_US = 3600 * 1_000_000
 _LOGGER = logging.getLogger(__name__)
 
 # Mirrors the finalization mode(): a location counts only if one of its active
@@ -81,14 +85,14 @@ def _guard_id(content):
 
 def _purge_guards(c, now):
     c.execute("DELETE FROM request_receipts WHERE actor_user_id=? AND created_at<?",
-              (_GUARD_ACTOR, now - notifications.REPEAT_WINDOW_US))
+              (_GUARD_ACTOR, now - REPEAT_GUARD_US))
 
 
 def _counted_at(c, content, now):
     """Time the same normalised strike was last counted, if still protected."""
     row = c.execute("SELECT created_at FROM request_receipts WHERE actor_user_id=? AND request_id=?",
                     (_GUARD_ACTOR, _guard_id(content)[0])).fetchone()
-    if row is None or abs(now - row[0]) > notifications.REPEAT_WINDOW_US:
+    if row is None or abs(now - row[0]) > REPEAT_GUARD_US:
         return None
     return row[0]
 
@@ -105,6 +109,7 @@ class EventStore:
         self._repo = repositories
         # Replay keys of strikes that only moved alarm windows and were not stored.
         self._alarm_only: OrderedDict = OrderedDict()
+        self._purged_at = 0
         self.notify = False  # plan push messages together with their cause
         self.strike_limit = None
 
@@ -149,7 +154,7 @@ class EventStore:
         entity processed twice adds nothing.
 
         same_normalized_event: another entity with identical publication time and
-        position within REPEAT_WINDOW_US of the counted strike. This compares
+        position within REPEAT_GUARD_US of the counted strike. This compares
         normalised entity data, not the source payload, and there is no source
         event id, so it is no proof of an identical message or physical strike.
         Such a delivery is kept as a raw report and marked, but it is not counted,
@@ -189,7 +194,9 @@ class EventStore:
                 anchor = None
                 if strike["observed_at"] is not None:
                     if not guards_purged:
-                        _purge_guards(c, received)
+                        if abs(received - self._purged_at) >= _PURGE_EVERY_US:
+                            _purge_guards(c, received)
+                            self._purged_at = received
                         guards_purged = True
                     content = f"{loc}|{strike['observed_at']}|{strike['strike_lat']:.5f}|{strike['strike_lon']:.5f}"
                     anchor = _counted_at(c, content, received)
@@ -237,7 +244,7 @@ class EventStore:
                 else:
                     possible += 1
                 a, b = sorted((report_id, earlier[0]))
-                evidence = {"payload_compared": False, "repeat_window_s": notifications.REPEAT_WINDOW_US // 1_000_000}
+                evidence = {"payload_compared": False, "repeat_window_s": REPEAT_GUARD_US // 1_000_000}
                 if repeat:
                     evidence.update(counted=earlier[0], not_counted=report_id)
                 _insert(c, "possible_duplicates", {

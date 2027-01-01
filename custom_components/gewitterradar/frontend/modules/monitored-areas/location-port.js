@@ -171,7 +171,8 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       safeLocation(mode,locationId);
       const result=await request("journal_days",{location_id:locationId,...query});
       if(result?.read_only!==true||!Array.isArray(result.days)||!Array.isArray(result.gaps)||
-        !Number.isFinite(result.until)||!result.location||typeof result.location.name!=="string"||
+        !Number.isFinite(result.until)||!Array.isArray(result.hotspots)||!result.location||typeof result.location.name!=="string"||
+        result.hotspots.some(h=>!h||![h.lat,h.lon,h.hits,h.days,h.last_at].every(Number.isFinite))||
         result.days.some(d=>!d||!/^\d{4}-\d\d-\d\d$/.test(d.day)||![d.start,d.end,d.count,d.min_distance_m].every(Number.isFinite)))
         throw new Error("MA_JOURNAL_INVALID_RESPONSE");
       return result;
