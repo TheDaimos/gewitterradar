@@ -15,6 +15,12 @@ Für die Weiterarbeit (ChatGPT / Claude). Branch `feature/v4.14-monitored-areas`
 
 Auf HA DEV läuft V4.14.60 DEV (Schema V11).
 
+## Installationskandidat
+- **Commit `8cffee7c`** auf `feature/v4.14-monitored-areas`: V4.14.61 DEV, Integration 0.25.247. Produktcode wie `579f0fb7`, dazu CI-Spiegel `94c74323` und eine Testkorrektur (Baujahr).
+- CI: auf `579f0fb7` 18 von 19 Läufen grün, der eine Fehler war der Jahreswechsel-Test; auf `8cffee7c` alle 3 ausgelösten Läufe grün.
+- Keine Schemaänderung gegenüber V4.14.60. Rückweg: V4.14.60 (`5a1ee0f3`) erneut ausrollen.
+- Installation noch nicht freigegeben.
+
 ## Dateien
 - `custom_components/gewitterradar/monitored_areas/journal.py` – lesende Abfragen; API `journal_days`, `journal_page` in `api.py`. `journal_list` bleibt unverändert.
 - `frontend/modules/monitored-areas/journal.js` – Fenster: Tagesblöcke, Sortieren, Filtern, Nachladen, Maps-Symbol.
