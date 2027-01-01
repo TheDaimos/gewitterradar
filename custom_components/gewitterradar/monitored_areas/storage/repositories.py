@@ -1,5 +1,4 @@
 """MA-010: internal transactional repositories; no HA authorization or live ingestion."""
-from collections.abc import Mapping
 import sqlite3
 
 from .database import Database

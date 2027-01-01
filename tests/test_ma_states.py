@@ -79,6 +79,9 @@ async def test_events_are_debounced_but_the_history_is_not(hass, db):  # noqa: F
     add_source(hass, A)
     home = await add_location(db, A)
     capture = await started(hass, db)
+    # The store is driven with artificial times below; the running health check
+    # would write real ones in between.
+    await capture.async_stop()
     await sql(db, "DELETE FROM source_gaps")
     await sql(db, "DELETE FROM location_state")
     await sql(db, "UPDATE locations SET events_enabled=1")
@@ -96,7 +99,6 @@ async def test_events_are_debounced_but_the_history_is_not(hass, db):  # noqa: F
     assert await apply(capture, home, "coverage_unknown", t + 10 * MINUTE) == []   # not a recovery
     [event] = await apply(capture, home, "covered", t + 11 * MINUTE)
     assert event["type"] == "monitoring_restored"
-    await capture.async_stop()
 
 
 async def test_never_covered_and_intentional_states_announce_nothing(hass, db):  # noqa: F811
@@ -104,6 +106,9 @@ async def test_never_covered_and_intentional_states_announce_nothing(hass, db): 
     add_source(hass, A)
     home = await add_location(db, A)
     capture = await started(hass, db)
+    # The store is driven with artificial times below; the running health check
+    # would write real ones in between.
+    await capture.async_stop()
     await sql(db, "DELETE FROM source_gaps")
     await sql(db, "DELETE FROM location_state")
     await sql(db, "UPDATE locations SET events_enabled=1")
@@ -113,7 +118,6 @@ async def test_never_covered_and_intentional_states_announce_nothing(hass, db): 
             t += minute * MINUTE
             assert await apply(capture, home, status, t) == [], status
     assert (await gaps(db, home))[0][0] == "not_covered"
-    await capture.async_stop()
 
 
 async def test_unloaded_source_keeps_coverage_unknown_instead_of_lost(hass, db):  # noqa: F811

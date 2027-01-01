@@ -251,7 +251,8 @@ class EventStore:
                 if strike["observed_at"] is not None:
                     # A repeat points at the counted report, anything else at the latest one.
                     earlier = c.execute(
-                        "SELECT report_id FROM lightning_reports WHERE location_id=? AND observed_at=? "
+                        "SELECT report_id FROM lightning_reports INDEXED BY idx_reports_observed "
+                        "WHERE location_id=? AND observed_at=? "
                         "AND strike_lat=? AND strike_lon=? AND source_key=? AND received_at>=? "
                         f"ORDER BY received_at {'ASC' if repeat else 'DESC'}, report_id LIMIT 1",
                         (loc, strike["observed_at"], strike["strike_lat"], strike["strike_lon"], SOURCE_KEY,

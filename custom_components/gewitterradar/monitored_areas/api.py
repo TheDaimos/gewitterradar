@@ -15,7 +15,7 @@ from . import analysis, consumer, journal, maintenance, transfer
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
-from .permissions import Protection, ConfirmationRequired, ProtectionDenied, _snapshot_digest
+from .permissions import Protection, _snapshot_digest
 from .storage import repositories as sql
 from .storage.database import DatabaseUnavailable
 from .storage.errors import StorageError

@@ -20,7 +20,7 @@ async def upgrade(database, **kwargs):
 
 @pytest.fixture
 async def old(db, monkeypatch):  # noqa: F811
-    """A database as V4.14.66 left it (V9): the open does not upgrade it."""
+    """A database as V4.14.67 left it (V9): the open does not upgrade it."""
     from custom_components.gewitterradar.monitored_areas.storage import database as database_module
 
     await db.async_stop()

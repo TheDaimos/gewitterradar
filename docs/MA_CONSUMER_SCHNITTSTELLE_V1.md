@@ -42,3 +42,9 @@ WebSocket `gewitterradar/monitored_areas/consumer_status` mit `schema: 1` und `r
 - In allen anderen Fällen den Zustand benennen, nie als ruhig darstellen.
 - Kein Wert ist eine Entwarnung.
 - Nach einem Neustart den Zustand hier lesen; Events werden nicht nachgeliefert ([Event-Bus V1](MA_EVENT_BUS_V1.md)).
+
+## Lokaler Beispiel-Consumer
+
+`docs/examples/ma_consumer_example.py` wertet die Antwort ohne Weather Station Premium aus
+(`describe`: Gewitter, ruhig, aus, pausiert, nicht abgedeckt, gestört, unbekannt). „Ruhig“ gilt nur bei
+eingeschalteter, abgedeckter und aufzeichnender Überwachung und ist keine Entwarnung.

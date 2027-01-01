@@ -57,7 +57,7 @@ def _one(c, location_id, link_id, hours, now, capture):
         "AND started_at<? AND (ended_at IS NULL OR ended_at>?)", (location_id, now + 1, start)).fetchone()[0]
     # Imported history is no statement about current monitoring.
     imported = {r[0] for r in c.execute("SELECT report_id FROM lightning_reports WHERE location_id=? "
-                                        "AND origin='imported'", (location_id,))}
+                                        "AND origin='imported' AND received_at>=?", (location_id, start - 60_000_000))}
     counted = [e for e in analysis._load(c, location_id, start, now + 1)
                if not e["repeat"] and e["report_id"] not in imported]
     last = c.execute(

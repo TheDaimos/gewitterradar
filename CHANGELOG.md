@@ -1145,3 +1145,16 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Optionale HA-Events je Standort (Standard aus, nur Admin), Vertrag Version 1.
 - Schreibender Import: nur neue Standorte, zunächst ausgeschaltet, mit Pflichtsicherung; vorhandene werden nie ersetzt.
 - Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen.
+
+## V4.14.67 DEV — 2027-01-01 (Monitored Areas: Härtung nach Codeaudit) · HA 0.25.253
+
+- Abgebrochener Import bleibt sichtbar als unvollständig markiert (Lücke „Import unvollständig“), unsinnige Zeitwerte und doppelte ZIP-Einträge werden abgelehnt.
+- Push zu verspätet eingetroffenen Blitzen nennt das Alter; Zählung unverändert.
+- Events tragen `stream` und `sequence`; `session_ended` zusätzlich `last_event_at` und `gap_seen`.
+- Liegengebliebene Teilsicherungen werden nach einem Tag entfernt; leere Neuanlage trotz vorhandener Sicherungen wird protokolliert.
+- Tagesübersicht bei langer Historie deutlich schneller (300.000 Meldungen: 2,7 s → 0,2–0,4 s, lokal gemessen).
+- Klare Meldung `migrated_location_keep` beim Löschversuch eines übernommenen Standorts; höchstens zwei Sendeaufgaben gleichzeitig.
+- Keine Schemaänderung (weiterhin V12). Neue Tests: Migration/Abbruch/Rückspielen, mehrere Standorte, Rechte-Negativtest, Neuladen.
+- Nur DEV, nicht auf HA installiert oder geprüft, kein FINAL.
+- Behoben: Das Speichern eines Blitzes durchsuchte die gesamte Historie des Standorts. Lokal mit 10 Standorten und 35.000 Meldungen: 18 → 360 Blitze je Sekunde; der Durchsatz hängt nicht mehr spürbar von der Datenmenge ab.
+- Consumer-/Entitätenstatus liest importierte Meldungen nur noch für das betrachtete Zeitfenster.

@@ -213,3 +213,9 @@ Implementiert, lokal getestet, CI grün; nicht auf HA DEV geprüft, nicht abgeno
 
 ## 2027-01-01 — Entscheidungen zu Schema V12 und Event-Bus (nur Dokumentation)
 Vom Betreiber freigegeben, nicht implementiert. Verbindlich: Abschnitt 0 in `docs/MA_ENTSCHEIDUNGSVORSCHLAEGE_IMPORT_SCHEMA_EVENTBUS.md`. Ältere Angaben, diese Punkte seien offen, sind damit überholt. V4.14.65 unverändert.
+
+## 01.01.2027 – V4.14.67 DEV: Codeaudit und Stabilisierung
+
+Vollständig in `GR_V414_MONITORED_AREAS_V41467_PRUEFBERICHT_2027-01-01.md` (Fehler, Verträge, Messwerte, Matrix,
+Abnahmeplan). Wichtig: Abfragen auf `lightning_reports` mit `INDEXED BY idx_reports_observed` nicht entfernen
+(`tests/test_ma_query_plans.py`). Implementiert und lokal getestet; nicht auf HA DEV geprüft, nicht abgenommen.

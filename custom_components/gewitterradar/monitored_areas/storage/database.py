@@ -5,7 +5,7 @@ import asyncio
 import logging
 from concurrent.futures import Future
 from pathlib import Path
-from queue import Empty, Full, Queue
+from queue import Empty, Queue
 import sqlite3
 from threading import Lock, Thread
 from typing import Callable, TypeVar

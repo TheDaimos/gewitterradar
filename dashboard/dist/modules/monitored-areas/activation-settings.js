@@ -1,5 +1,5 @@
 // MA B3: the two administrator switches for server-side capture and push.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41466r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41467r1';
 
 const words={
  de:{title:'Erfassung und Versand',maintenance:'Sicherung & Wiederherstellung',busy:'Wird geladen …',load:'Status nicht verfügbar.',capture:'Erfassung',push:'Push-Versand',
