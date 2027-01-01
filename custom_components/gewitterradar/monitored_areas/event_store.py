@@ -7,7 +7,7 @@ import logging
 from collections import OrderedDict
 from uuid import UUID, uuid4
 
-from . import journal, notifications, sessions, states
+from . import ha_events, journal, notifications, sessions, states
 from .storage.repositories import Repositories, _insert
 
 SOURCE_KEY = "blitzortung"
@@ -77,6 +77,34 @@ def recordable(location) -> bool:
     return bool(monitored(location) and location["record_enabled"])
 
 
+def _announcing(c):
+    """location_id -> name for locations whose events are switched on."""
+    return dict(c.execute("SELECT location_id,name FROM locations WHERE events_enabled=1"))
+
+
+def _open_sessions(c, names):
+    return {location: session for location, session in c.execute(
+        "SELECT location_id,session_id FROM sessions WHERE status='open'") if location in names}
+
+
+def _session_events(c, names, before, at, *, late=False):
+    """Compare the open history sessions with those before this transaction."""
+    after = _open_sessions(c, names)
+    found = []
+    for location, session in before.items():
+        if after.get(location) != session:
+            status, count, nearest = c.execute(
+                "SELECT status,event_count,min_distance_m FROM sessions WHERE session_id=?", (session,)).fetchone()
+            found.append({"type": ha_events.SESSION_ENDED, "location_id": location,
+                          "location_name": names[location], "at": at, "status": status,
+                          "event_count": count, "min_distance_m": nearest})
+    if not late:
+        found += [{"type": ha_events.SESSION_STARTED, "location_id": location,
+                   "location_name": names[location], "at": at}
+                  for location, session in after.items() if before.get(location) != session]
+    return found
+
+
 def _guard_id(content):
     digest = hashlib.sha256(content.encode()).hexdigest()
     return str(UUID(hex=digest[:32], version=4)), digest
@@ -110,6 +138,8 @@ class EventStore:
         self._alarm_only: OrderedDict = OrderedDict()
         self._purged_at = 0
         self.notify = False  # plan push messages together with their cause
+        # Event bus messages of committed transactions; fired by the caller.
+        self.pending_events: list = []
         self.strike_limit = None
 
     async def watch_changes(self, changed):
@@ -163,6 +193,11 @@ class EventStore:
             unstored.clear()
             received = strike["received_at"]
             guards_purged = False
+            announced.clear()
+            names = _announcing(c)
+            before = _open_sessions(c, names)
+            observed = strike["observed_at"]
+            late = observed is not None and received - observed > ha_events.LATE_US
             for location in _locations(c):
                 if not monitored(location):
                     continue
@@ -203,6 +238,10 @@ class EventStore:
                     if self.notify:
                         notifications.plan_strike(c, loc, received, notifications.strike_key(strike), distance,
                                                   self.strike_limit)
+                if not repeat and not late and loc in names:
+                    announced.append({"type": ha_events.STRIKE, "location_id": loc, "location_name": names[loc],
+                                      "at": received if observed is None else observed,
+                                      "distance_m": round(distance)})
                 if not in_record:
                     continue
                 earlier = None
@@ -245,9 +284,12 @@ class EventStore:
                     "reason": SAME_EVENT if repeat else "identical_publication_time_and_position",
                     "evidence_json": json.dumps(evidence, separators=(",", ":")),
                     "rule_version": 2})
+            announced[:0] = _session_events(c, names, before, received, late=late)
             return inserted, replayed, possible, repeated
         unstored: list = []
+        announced: list = []
         result = await self._repo._write(op)
+        self.pending_events += announced
         for key in unstored:
             self._alarm_only[key] = None
         while len(self._alarm_only) > 4000:
@@ -258,6 +300,8 @@ class EventStore:
         """Close history sessions and alarm windows after fully observed quiet."""
         def op(c):
             rows = _locations(c)
+            names = _announcing(c)
+            before = _open_sessions(c, names)
             closed = sessions.evaluate(
                 c, {r["location_id"] for r in rows if recordable(r)},
                 {r["location_id"] for r in rows if monitored(r)},
@@ -266,8 +310,12 @@ class EventStore:
                 notifications.plan_closures(c, now)
                 notifications.plan_source(c, down_since or {}, observed, now)
                 notifications.cleanup(c, now)
+            announced[:] = _session_events(c, names, before, now)
             return closed
-        return await self._repo._write(op)
+        announced: list = []
+        closed = await self._repo._write(op)
+        self.pending_events += announced
+        return closed
 
     async def apply_states(self, observations, *, now, last_healthy):
         """Store what was just observed; return (causes, outage events).
@@ -346,8 +394,13 @@ class EventStore:
                     "cause_since=excluded.cause_since,disruption_announced=excluded.disruption_announced",
                     (location, new["covered_at"], new["source_fingerprint"], new["geometry_fingerprint"],
                      cause, since, new["disruption_announced"]))
-            return causes, announce
-        return await self._repo._write(op)
+            names = _announcing(c)
+            return causes, [{**item, "type": ha_events.DISRUPTED if item["type"] == "disrupted"
+                             else ha_events.RESTORED, "location_name": names[item["location_id"]]}
+                            for item in announce if item["location_id"] in names]
+        causes, announce = await self._repo._write(op)
+        self.pending_events += announce
+        return causes, announce
 
     async def add_closed_gap(self, location_ids, cause, started_at, ended_at, *, quality="observed"):
         def op(c):

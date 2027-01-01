@@ -27,14 +27,14 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "entities_get", "entities_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "entities_get", "entities_set", "events_get", "events_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
              "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant",
-             "notification_settings_set", "entities_set"}
+             "notification_settings_set", "entities_set", "events_set"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 
 
@@ -388,20 +388,22 @@ class Api:
                 return await self.maintenance.handle(op,request.get("payload",{}))
             except maintenance.MaintenanceError as exc:
                 raise ApiError(exc.code) from exc
-        if op in {"entities_get","entities_set"}:
-            # Entities are visible to every HA user: switching is an admin action.
+        if op in {"entities_get","entities_set","events_get","events_set"}:
+            column="entities_enabled" if op.startswith("entities") else "events_enabled"
+            reading=op.endswith("_get")
+            # Entities and events are visible to every HA user: switching is an admin action.
             if is_admin is not True:
                 raise ApiError("forbidden")
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")
-            data=_payload(request,{"location_id"} if op=="entities_get" else {"location_id","enabled"})
+            data=_payload(request,{"location_id"} if reading else {"location_id","enabled"})
             location_id=_uuid(data.get("location_id"))
             def state(c):
                 _actor_link(c,location_id,actor_user_id,profile)
                 item=_location(c,location_id)
-                return {"location_id":location_id,"enabled":bool(item["entities_enabled"]),
+                return {"location_id":location_id,"enabled":bool(item[column]),
                         "revision":item["revision"]}
-            if op=="entities_get":
+            if reading:
                 return await self._repo._db.async_execute(state,kind="read")
             enabled=data.get("enabled")
             if type(enabled) is not bool:
@@ -411,10 +413,10 @@ class Api:
             def mutate(c):
                 _actor_link(c,location_id,actor_user_id,profile)
                 item=sql._update(c,"locations",location_id,expected,
-                    {"entities_enabled":int(enabled),"updated_at":time.time_ns()//1000})
+                    {column:int(enabled),"updated_at":time.time_ns()//1000})
                 return {"location_id":location_id,"enabled":enabled,"revision":item["revision"]}
             result=await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
-            if self.entities_changed is not None:
+            if column=="entities_enabled" and self.entities_changed is not None:
                 await self.entities_changed()
             return result
         if op=="analysis":

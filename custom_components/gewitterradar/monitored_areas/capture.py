@@ -26,6 +26,7 @@ from homeassistant.helpers.start import async_at_started
 from . import states
 from .event_store import EventStore, monitored
 from .geo import distance_m, source_filter_km
+from .ha_events import Emitter
 from .notifications import SOURCE_DEBOUNCE_US as STORAGE_DEBOUNCE_US
 from .sources import DOMAIN as SOURCE_DOMAIN, coverage_status, read_sources
 from .storage.errors import StorageError
@@ -73,6 +74,7 @@ class Capture:
     def __init__(self, hass, repositories, *, queue_limit: int = QUEUE_LIMIT, notifier=None):
         self._hass = hass
         self.notifier = notifier
+        self._emitter = Emitter(hass)
         # location -> since when its source is continuously unavailable
         self._down_since: dict[str, int] = {}
         # Since when the database could not be written or checked.
@@ -171,6 +173,8 @@ class Capture:
         await asyncio.gather(worker, return_exceptions=True)
         if self.notifier is not None:
             await self.notifier.async_stop()
+        self._announce()
+        self._emitter.close()
         if self._queue or self._write_failed:
             # Do not advance the heartbeat: the next start records the gap.
             _LOGGER.error("Monitored Areas stopped with %d lightning reports not stored", len(self._queue))
@@ -180,6 +184,15 @@ class Capture:
             await self._store.heartbeat(_now_us(), clean=True)
         except Exception:
             _LOGGER.exception("Monitored Areas could not write the shutdown checkpoint")
+
+    @callback
+    def _announce(self) -> None:
+        """Fire the event bus messages of transactions that are now committed."""
+        events, self._store.pending_events = self._store.pending_events, []
+        try:
+            self._emitter.fire(events)
+        except Exception:
+            _LOGGER.exception("Monitored Areas could not fire events")
 
     async def async_drain(self) -> None:
         """Wait until every queued event is handled (used by tests)."""
@@ -309,6 +322,7 @@ class Capture:
                 self.counters["replayed"] += replayed
                 self.counters["possible_duplicates"] += duplicates
                 self.counters["same_normalized_event"] += repeated
+                self._announce()
                 if self.notifier is not None:
                     self.notifier.wake()
                 if self._write_failed:
@@ -381,6 +395,9 @@ class Capture:
                         down_since=self._down_since)
                     if self.notifier is not None:
                         self.notifier.wake()
+                self._announce()
+                self._emitter.forget({loc["location_id"] for loc in await self._store.locations()
+                                      if loc["events_enabled"]})
                 if not self._write_failed:
                     await self._store.heartbeat(now, clean=False)
                     self._last_healthy = now

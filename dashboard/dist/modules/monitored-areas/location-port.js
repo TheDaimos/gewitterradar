@@ -216,6 +216,21 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       if(result?.enabled!==enabled)throw new Error("MA_ENTITIES_INVALID_RESPONSE");
       return result;
     },
+    async eventsGet(locationId){
+      safeLocation(mode,locationId);
+      const result=await request("events_get",{location_id:locationId});
+      if(typeof result?.enabled!=="boolean"||!Number.isInteger(result.revision)||result.revision<1)
+        throw new Error("MA_EVENTS_INVALID_RESPONSE");
+      return result;
+    },
+    async eventsSet(locationId,enabled,revision,requestId){
+      safeLocation(mode,locationId);
+      if(typeof enabled!=="boolean")throw new TypeError("MA_INVALID_REQUEST");
+      const result=await request("events_set",{location_id:locationId,enabled},
+        safeMutation(revision,requestId||migrationRequestUUID()));
+      if(result?.enabled!==enabled)throw new Error("MA_EVENTS_INVALID_RESPONSE");
+      return result;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});

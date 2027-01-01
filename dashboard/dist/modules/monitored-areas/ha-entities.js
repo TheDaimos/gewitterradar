@@ -26,7 +26,13 @@ export function openHaEntities(owner,{place,port,anchor,verifyContext=()=>true}=
  const copy=el('button',t('Block kopieren','Copy block'));copy.type='button';
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(RECORDER_YAML);status.textContent=t('Kopiert.','Copied.');}catch{status.textContent=t('Kopieren nicht möglich. Bitte den Block markieren.','Copy not available. Please select the block.');}};
  const loader=createLoader({en,language});
- dialog.body.append(label,loader.element,status,about,recorder,code,copy);
+ // Event bus: its own opt-in, stored per location, off by default.
+ const eventLabel=el('label'),eventBox=el('input'),eventStatus=el('p');eventBox.type='checkbox';eventBox.disabled=true;eventStatus.setAttribute('role','status');
+ eventLabel.style.cssText=label.style.cssText;
+ eventLabel.append(eventBox,document.createTextNode(t('HA-Events senden','Send HA events')));
+ const eventAbout=el('p',t('Aus ist Standard. Eingeschaltet meldet der Standort Blitze, Gewitterbeginn und -ende sowie Störungen auf dem Home-Assistant-Event-Bus. Name und Entfernung sind für alle Automationen sichtbar, Blitzkoordinaten werden nicht gesendet.','Off by default. When on, this location reports strikes, storm start and end and disruptions on the Home Assistant event bus. Name and distance are visible to every automation, strike coordinates are not sent.'));
+ const events=typeof port.eventsGet==='function'?[eventLabel,eventStatus,eventAbout]:[];
+ dialog.body.append(label,loader.element,status,about,...events,recorder,code,copy);
  let state=null;
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  async function load(message=''){
@@ -40,6 +46,21 @@ export function openHaEntities(owner,{place,port,anchor,verifyContext=()=>true}=
   catch{if(alive())await load(t('Nicht gespeichert. Es wurde nichts verändert.','Not saved. Nothing was changed.'));}
   finally{loader.stop();}
  };
- void load();
+ let eventState=null;
+ async function loadEvents(message=''){
+  eventBox.disabled=true;
+  try{const next=await port.eventsGet(place.uid);if(!alive())return;eventState=next;eventBox.checked=next.enabled;eventBox.disabled=false;eventStatus.textContent=message;}
+  catch{if(alive())eventStatus.textContent=t('Der Zustand kann nicht geladen werden (Administratorrechte nötig).','The state cannot be loaded (administrator rights required).');}
+ }
+ eventBox.onchange=async()=>{
+  const enabled=eventBox.checked;eventBox.disabled=true;eventStatus.textContent='';
+  try{await port.eventsSet(place.uid,enabled,eventState.revision);if(!alive())return;await loadEvents(enabled?t('Eingeschaltet.','Switched on.'):t('Ausgeschaltet.','Switched off.'));}
+  catch{if(alive())await loadEvents(t('Nicht gespeichert. Es wurde nichts verändert.','Not saved. Nothing was changed.'));}
+  // The shared revision moved: the entity switch has to read it again.
+  if(alive())await load(status.textContent);
+ };
+ const entitiesChanged=box.onchange;
+ box.onchange=async()=>{await entitiesChanged();if(alive()&&events.length)await loadEvents(eventStatus.textContent);};
+ void load();if(events.length)void loadEvents();
  return dialog;
 }

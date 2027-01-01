@@ -91,11 +91,11 @@ async def test_events_are_debounced_but_the_history_is_not(hass, db):  # noqa: F
     # A long one: announced once with its real start, restored once when proven.
     assert await apply(capture, home, "source_unavailable", t + 5 * MINUTE) == []
     [event] = await apply(capture, home, "source_unavailable", t + 7 * MINUTE)
-    assert (event["type"], event["at"], event["cause"]) == ("disrupted", t + 5 * MINUTE, "source_unavailable")
+    assert (event["type"], event["at"], event["cause"]) == ("monitoring_disrupted", t + 5 * MINUTE, "source_unavailable")
     assert await apply(capture, home, "source_unavailable", t + 9 * MINUTE) == []
     assert await apply(capture, home, "coverage_unknown", t + 10 * MINUTE) == []   # not a recovery
     [event] = await apply(capture, home, "covered", t + 11 * MINUTE)
-    assert event["type"] == "restored"
+    assert event["type"] == "monitoring_restored"
     await capture.async_stop()
 
 
