@@ -167,6 +167,24 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
       }
       return result.entries;
     },
+    async journalDays(locationId,query){
+      safeLocation(mode,locationId);
+      const result=await request("journal_days",{location_id:locationId,...query});
+      if(result?.read_only!==true||!Array.isArray(result.days)||!Array.isArray(result.gaps)||
+        !Number.isFinite(result.until)||!result.location||typeof result.location.name!=="string"||
+        result.days.some(d=>!d||!/^\d{4}-\d\d-\d\d$/.test(d.day)||![d.start,d.end,d.count,d.min_distance_m].every(Number.isFinite)))
+        throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      return result;
+    },
+    async journalPage(locationId,query){
+      safeLocation(mode,locationId);
+      const result=await request("journal_page",{location_id:locationId,...query});
+      if(result?.read_only!==true||!Number.isInteger(result.total)||!Array.isArray(result.entries)||
+        result.entries.length>500||result.entries.some(e=>!e||!uuidV4(e.report_id)||typeof e.source_key!=="string"||
+          ![e.received_at,e.distance_m,e.strike_lat,e.strike_lon,e.location_lat,e.location_lon].every(Number.isFinite)))
+        throw new Error("MA_JOURNAL_INVALID_RESPONSE");
+      return result;
+    },
     async listLinks(locationId){
       safeLocation(mode,locationId);
       const result=await request("links_list",{location_id:locationId});

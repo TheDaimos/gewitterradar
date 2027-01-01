@@ -45,7 +45,10 @@ const approvedNotify=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-notif
 const approvedPush=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-push-reviewed-changes.json',import.meta.url),'utf8'));
 // Operator-released Monitored Areas repeat protection (V4.14.60); exact hashes.
 const approvedRepeat=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-repeat-reviewed-changes.json',import.meta.url),'utf8'));
+// Operator-tasked Monitored Areas lightning journal (V4.14.61); exact hashes.
+const approvedJournal=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-journal-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
+ const journal=approvedJournal.files[path];if(journal){const prior=git('show',approvedJournal.baseline+':'+path);assert.equal(hash(current),journal.after,path+' GR-MA-JOURNAL reviewed change');assert.equal(hash(prior),journal.before,path+' GR-MA-JOURNAL baseline');current=prior;}
  const repeat=approvedRepeat.files[path];if(repeat){const prior=git('show',approvedRepeat.baseline+':'+path);assert.equal(hash(current),repeat.after,path+' GR-MA-REPEAT reviewed change');assert.equal(hash(prior),repeat.before,path+' GR-MA-REPEAT baseline');current=prior;}
  const push=approvedPush.files[path];if(push){const prior=git('show',approvedPush.baseline+':'+path);assert.equal(hash(current),push.after,path+' GR-MA-PUSH reviewed change');assert.equal(hash(prior),push.before,path+' GR-MA-PUSH baseline');current=prior;}
  const notify=approvedNotify.files[path];if(notify){const prior=git('show',approvedNotify.baseline+':'+path);assert.equal(hash(current),notify.after,path+' GR-MA-NOTIFY reviewed change');assert.equal(hash(prior),notify.before,path+' GR-MA-NOTIFY baseline');current=prior;}

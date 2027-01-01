@@ -11,6 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
+from . import journal
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -26,7 +27,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
@@ -304,6 +305,23 @@ class Api:
             # _write never calls Vault, so the lock order cannot recurse.
             return await guard(((actor_user_id, profile), source, target),
                                lambda: self._write(actor_user_id, op, request, lambda c: checked(c, True), is_admin=True))
+        if op in {"journal_days","journal_page"}:
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            raw=request.get("payload",{})
+            if not isinstance(raw,dict):
+                raise ApiError("invalid_request")
+            try:
+                args=journal.arguments(op,raw)
+            except ValueError as exc:
+                raise ApiError("invalid_request") from exc
+            location_id=_uuid(raw["location_id"])
+            def read_view(c):
+                _actor_link(c,location_id,actor_user_id,profile)
+                if op=="journal_days":
+                    return journal.days(c,location_id,**args)
+                return journal.page(c,location_id,**args)
+            return await self._repo._db.async_execute(read_view,kind="read")
         payload=_payload(request, {
             "location_id","link_id","name","lat","lon","monitor_enabled","paused",
             "record_enabled","mode","record_radius_m","alarm_radius_linked",

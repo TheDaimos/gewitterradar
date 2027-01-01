@@ -6,6 +6,15 @@
 - Journal-API liefert `repeat_status`; die Anzeige im Dialog fehlt noch.
 - Bericht: `docs/GR_V414_MONITORED_AREAS_WIEDERHOLSCHUTZ_2026-12-31.md`. Lokal getestet, nicht auf HA DEV geprüft. Nur DEV, kein FINAL.
 
+## V4.14.61 DEV — 2027-01-01 (Monitored Areas: Blitzjournal)
+
+- Blitzjournal als eigenes Fenster: ein einklappbarer Block je Kalendertag (Zeitzone von Home Assistant), Sortierung nach Uhrzeit oder Entfernung, Filter für Zeitraum, Entfernung und Wiederholungen, „Mehr laden“ in 100er-Schritten, Details je Zeile.
+- Symbol je Blitz öffnet die Koordinaten in Google Maps (erst beim Antippen).
+- Export als CSV und PDF für die Auswahl oder einen Tag (PDF mit GewitterRadar-PRO-Logo oben rechts), mit Karten-Links und getrennt aufgeführten Datenlücken; höchstens 20000 Meldungen je Export.
+- Neue, ausschließlich lesende API-Befehle `journal_days` und `journal_page`. Keine Schemaänderung; `journal_list` bleibt unverändert.
+- Titel „Blitzjournal · Standortname“, Übergabe: `docs/GR_V414_MONITORED_AREAS_V41461_UEBERGABE_2027-01-01.md`.
+- Stand: lokal implementiert und mit Test-Daten im Headless-Browser geprüft. Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen. Speichern der Dateien in der Handy-App ist ungeprüft.
+
 ## V4.14.59 DEV · 2026/12 · Monitored Areas: Push-Versand und Probealarm (standardmäßig aus) · HA 0.25.245
 
 - **Neu (B3):** Blitz-, Abschluss- und Ausfallmeldungen an eigene Geräte der Home-Assistant-App, Probealarm nur auf Knopfdruck. Keine Meldung ist eine Entwarnung.

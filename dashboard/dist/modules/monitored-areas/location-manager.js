@@ -1,5 +1,5 @@
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41460r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41461r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -285,7 +285,7 @@ const bindPremiumModalKeys=(container,close)=>{
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,isAdmin=false}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -498,7 +498,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41460r1');
+    const module=await import('./location-overview.js?v=41461r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -776,6 +776,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             latestLocation=received;
         }catch{/* retained read-only fallback */}
       }
+      if(kind==='journal'&&state.mode==='db_active'&&typeof openJournal==='function'){closeTopic();openJournal(place);return;}
       let journalRows=null;
       if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
         try{journalRows=await listJournal(place);}catch{journalRows=null;}

@@ -1,0 +1,106 @@
+"""MA journal views: days, pages, filters, privacy. Standard library only."""
+import importlib
+from pathlib import Path
+import sys
+import tempfile
+import types
+import unittest
+from datetime import datetime, timezone
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+pkg = types.ModuleType("_majournal")
+pkg.__path__ = [str(ROOT / "custom_components/gewitterradar")]
+sys.modules[pkg.__name__] = pkg
+Database = importlib.import_module("_majournal.monitored_areas.storage.database").Database
+api_mod = importlib.import_module("_majournal.monitored_areas.api")
+
+
+def uid():
+    return str(uuid4())
+
+
+def us(*parts):
+    return int(datetime(*parts, tzinfo=timezone.utc).timestamp() * 1_000_000)
+
+
+class Vault:
+    async def async_profile_belongs_to(self, user, profile):
+        return (user, profile) in {("alice", "one"), ("bob", "two")}
+
+
+class JournalViewTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name)
+        self.db = Database(base / "gewitterradar/monitored_areas/monitored_areas.sqlite3", config_root=base)
+        await self.db.async_start()
+        self.api = api_mod.Api(self.db, Vault())
+        self.loc = (await self.call("location_create", {"name": "Test", "lat": 26.0, "lon": -66.0},
+                                    request_id=uid()))["location"]["location_id"]
+        # 23:30 UTC is already the next day in Berlin.
+        for moment, distance, repeat in ((us(2026, 12, 31, 12), 900, False), (us(2026, 12, 31, 23, 30), 4000, False),
+                                         (us(2027, 1, 1, 10), 2000, False), (us(2027, 1, 1, 10, 0, 0, 1), 2000, True)):
+            await self.add(moment, distance, repeat)
+
+    async def asyncTearDown(self):
+        await self.db.async_stop()
+
+    async def add(self, moment, distance, repeat):
+        provenance = '{"repeat_status":"same_normalized_event"}' if repeat else "{}"
+
+        def write(c):
+            c.execute("""INSERT INTO lightning_reports(report_id,location_id,source_key,observed_at,received_at,
+                time_quality,strike_lat,strike_lon,location_lat,location_lon,distance_m,record_radius_m,
+                alarm_radius_m,location_revision,provenance_json)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (uid(), self.loc, "blitzortung", moment, moment, "observed", 26.1, -66.1, 26.0, -66.0,
+                       distance, 50000, 50000, 1, provenance))
+        await self.api._repo._write(write)
+
+    async def call(self, op, payload, *, actor="alice", profile="one", request_id=None):
+        request = {"profile_id": profile, "payload": payload}
+        if request_id:
+            request["request_id"] = request_id
+        return await self.api.dispatch(actor_user_id=actor, is_admin=False, op=op, request=request)
+
+    async def days(self, **extra):
+        return await self.call("journal_days", {"location_id": self.loc, "time_zone": "Europe/Berlin", **extra})
+
+    async def page(self, day, until, **extra):
+        return await self.call("journal_page", {"location_id": self.loc, "start": day["start"],
+                                                "end": day["end"], "until": until, **extra})
+
+    async def test_local_days_and_filters(self):
+        result = await self.days()
+        self.assertEqual([(d["day"], d["count"], d["repeats"], d["min_distance_m"]) for d in result["days"]],
+                         [("2027-01-01", 3, 1, 2000), ("2026-12-31", 1, 0, 900)])
+        self.assertEqual(result["location"]["name"], "Test")
+        self.assertEqual((await self.days(hide_repeats=True))["days"][0]["count"], 2)
+        self.assertEqual([d["day"] for d in (await self.days(max_distance_m=1000))["days"]], ["2026-12-31"])
+
+    async def test_paging_sorting_and_snapshot(self):
+        result = await self.days()
+        day, until = result["days"][0], result["until"]
+        await self.add(us(2027, 1, 1, 11), 10, False)  # after the snapshot
+        first = await self.page(day, until, limit=2, sort="distance_desc")
+        self.assertEqual((first["total"], [e["distance_m"] for e in first["entries"]]), (3, [4000, 2000]))
+        rest = await self.page(day, until, limit=2, offset=2, sort="distance_desc")
+        self.assertEqual(len(rest["entries"]), 1)
+        self.assertEqual(sum(e["repeat"] for e in first["entries"] + rest["entries"]), 1)
+
+    async def test_private_and_strict(self):
+        for op, payload in (("journal_days", {"location_id": self.loc, "time_zone": "Europe/Berlin"}),
+                            ("journal_page", {"location_id": self.loc, "start": 0, "end": 1, "until": 1})):
+            with self.assertRaisesRegex(api_mod.ApiError, "not_found"):
+                await self.call(op, payload, actor="bob", profile="two")
+        for bad in ({"time_zone": "Mars/Base"}, {"time_zone": "Europe/Berlin", "x": 1}):
+            with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+                await self.call("journal_days", {"location_id": self.loc, **bad})
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await self.page({"start": 0, "end": 1}, 1, sort="distance_m; DROP TABLE locations")
+
+
+if __name__ == "__main__":
+    unittest.main()

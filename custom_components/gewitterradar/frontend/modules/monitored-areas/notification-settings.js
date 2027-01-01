@@ -1,6 +1,6 @@
 // MA B2: own notification targets and settings per location. Nothing is sent from here.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41460r1';
-import {migrationRequestUUID as createRequestId} from './migration-wizard.js?v=41460r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41461r1';
+import {migrationRequestUUID as createRequestId} from './migration-wizard.js?v=41461r1';
 
 const words={
  de:{title:'Benachrichtigungen',busy:'Wird geladen …',mode:'Benachrichtigung',log:'Nur protokollieren',storm:'Erste Meldung (empfohlen)',strikes:'Jede Blitzmeldung',both:'Erste Meldung und jede Blitzmeldung',

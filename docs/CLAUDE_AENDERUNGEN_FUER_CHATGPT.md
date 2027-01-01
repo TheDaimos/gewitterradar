@@ -166,3 +166,12 @@ Stand: **nur vorbereitet**. Testplan, Sicherungsbedingungen, Abfrage und Risiken
 - Betreiberfreigabe zur Installation gilt erst nach ausdrücklich bestätigtem Vollklon von VM109.
 - VM109 läuft unverändert mit .59, Erfassung aktiv, Push aus. Nichts installiert oder geändert.
 - Deploy Relay Agent: Branch `feature/v4.14-monitored-areas` wählen, nicht die Empfehlung `deploy/dev`.
+
+## 2027-01-01 — V4.14.61 DEV: Blitzjournal mit Tagesansicht und Export
+
+- Implementiert: `monitored_areas/journal.py` (lesend), API `journal_days`/`journal_page`; `frontend/modules/monitored-areas/journal.js` und `journal-export.js` (CSV und PDF ohne Fremdbibliothek). Setzt MA-042/MA-043 um; MA-044 (JSON/ZIP) ist nicht enthalten.
+- Getestet (lokal): `tests/test_ma_journal.py`, `tests/test_ma_journal_export.mjs`, bisherige MA-Suite, Isolationsprüfung (neue Freigabe-Datei `ma-journal-reviewed-changes.json`), Sichtprüfung im Headless-Browser mit künstlichen Daten.
+- Nicht geprüft: Installation auf HA DEV, echte Daten, Dateispeichern in der Companion-App, Anzeige und Links in PDF-Programmen auf dem Handy.
+- Offen: Radius bis 100 km (braucht Schemaänderung).
+
+Ausführliche Übergabe: `docs/GR_V414_MONITORED_AREAS_V41461_UEBERGABE_2027-01-01.md`. PDF-Gestaltung am Beispiel vom Betreiber für gut befunden.

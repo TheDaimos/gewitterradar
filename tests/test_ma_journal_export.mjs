@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {buildCsv,buildPdf,bearing,fileName,mapsUrl} from '../frontend/modules/monitored-areas/journal-export.js';
+
+const entry={source_key:'blitzortung',observed_at:1798797600000000,received_at:1798797604000000,distance_m:1234,
+ strike_lat:10.01,strike_lon:20,location_lat:10,location_lon:20,record_radius_m:50000,repeat:false};
+const data={location:{name:'=1+1; "x"',lat:10,lon:20,record_radius_m:50000,alarm_radius_m:20000},
+ entries:[entry,{...entry,repeat:true}],gaps:[{started_at:1798797600000000,ended_at:null,cause:'source_unavailable'}],zone:'Europe/Berlin'};
+
+test('CSV: BOM, semicolon, map link, gaps, no formula execution',()=>{
+ const csv=buildCsv(data),lines=csv.trimEnd().split('\r\n');
+ assert.equal(csv.charCodeAt(0),0xfeff);assert.equal(lines.length,4);
+ assert.match(lines[1],/;1,2;N;4,0;gezählt;/);assert.match(lines[2],/Wiederholung/);
+ assert.match(lines[3],/^Datenlücke;.*;offen;$/);assert.match(lines[1],/"'=1\+1; ""x"""/);
+ assert.ok(lines[1].includes(mapsUrl(10.01,20)));
+});
+test('PDF: one link per report, consistent cross reference, page breaks',()=>{
+ const text=Buffer.from(buildPdf({...data,period:'x',entries:Array(130).fill(entry)})).toString('latin1');
+ assert.ok(text.startsWith('%PDF-1.4'));assert.equal(text.match(/\/Subtype \/Link/g).length,130);
+ assert.equal(text.match(/\/Type \/Page /g).length,4);
+ const start=Number(text.match(/startxref\n(\d+)/)[1]);assert.equal(text.slice(start,start+4),'xref');
+ [...text.slice(start).matchAll(/^(\d{10}) 00000 n $/gm)].forEach((m,i)=>assert.ok(text.startsWith(`${i+1} 0 obj`,Number(m[1]))));
+});
+test('PDF: optional logo is embedded on the first page only',()=>{
+ const logo={bytes:new Uint8Array([255,216,255,217]),width:808,height:270};
+ const text=Buffer.from(buildPdf({...data,period:'x',logo,entries:Array(130).fill(entry)})).toString('latin1');
+ assert.equal(text.match(/\/Logo Do/g).length,1);assert.match(text,/\/Filter \/DCTDecode \/Length 4 /);
+ const start=Number(text.match(/startxref\n(\d+)/)[1]);assert.equal(text.slice(start,start+4),'xref');
+});
+test('direction and file name',()=>{
+ assert.equal(bearing({...entry,strike_lat:10,strike_lon:20.1}),'O');
+ assert.equal(fileName('Süd / Ort','01.01.2027','pdf'),'Blitzjournal_Sued_Ort_01.01.2027.pdf');
+});
