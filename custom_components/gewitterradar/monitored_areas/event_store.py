@@ -20,6 +20,7 @@ _GUARD_ACTOR = "gewitterradar:repeat-guard"      # never a Home Assistant user i
 # and position cannot be a second strike, so the protection lasts a day.
 REPEAT_GUARD_US = journal.REPEAT_SPAN_US
 _PURGE_EVERY_US = 3600 * 1_000_000
+LONG_STANDSTILL_US = 3600 * 1_000_000
 _LOGGER = logging.getLogger(__name__)
 
 # Mirrors the finalization mode(): a location counts only if one of its active
@@ -414,14 +415,24 @@ class EventStore:
                     "ended_at": max(started_at, ended_at), "cause": cause, "start_quality": quality})
         await self._repo._write(op)
 
-    async def open_restart_gaps(self):
-        """Turn the time since the last confirmed heartbeat into a visible gap."""
+    async def open_restart_gaps(self, now):
+        """Turn the time since the last confirmed heartbeat into a visible gap.
+
+        After a long standstill (also a system or VM backup restored by other means)
+        the open state belongs to the past: it ends as interrupted, without events or
+        messages, and an old outage is not announced as recovered.
+        """
         def op(c):
             row = c.execute("SELECT last_observed_at,clean_shutdown FROM runtime_checkpoint "
                             "WHERE singleton=1").fetchone()
             if row is None or row[0] is None:
                 return 0
             last, clean = row
+            if now - last >= LONG_STANDSTILL_US:
+                sessions.interrupt_open(c)
+                c.execute("UPDATE location_state SET covered_at=NULL, disruption_announced=0")
+                c.execute("UPDATE notification_outbox SET detail_json=json_set(detail_json,'$.restored',1) "
+                          "WHERE kind='source_lost'")
             opened = 0
             for location in _locations(c):
                 if not monitored(location) or location["created_at"] > last:

@@ -24,7 +24,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/permissions.py": {
       "before": "d887ba915df074ba3de5f810c34f3ae61b2061972739566be28750a4d2d3a36c",
-      "after": "b5493e9586c90deba49d680545d6258cfac09361d6de4697f87951e775f69f4f"
+      "after": "76c7ac59e73b8b58cc275901640c0f0f83e51bdd8d451611104eb59a73258bee"
     },
     "custom_components/gewitterradar/monitored_areas/storage/repositories.py": {
       "before": "8ad6db7a220c72e3a6033a10e058cb860770346b437b5d1210da38bb8e60b33e",

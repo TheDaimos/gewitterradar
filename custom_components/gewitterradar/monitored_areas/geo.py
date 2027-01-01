@@ -19,6 +19,21 @@ def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float | No
     return None if km is None else km * 1000.0
 
 
+def beyond(lat1: float, lon1: float, lat2: float, lon2: float, radius_m: float) -> bool:
+    """True only if the WGS84 distance is certainly larger than radius_m.
+
+    Cheap pre-filter for distance_m. A degree of latitude is never shorter than
+    110.5 km and the sphere differs from the ellipsoid by less than 0.6 %, so a
+    1 % margin cannot exclude a point that distance_m would accept.
+    """
+    if abs(lat1 - lat2) * 110_500.0 > radius_m + 1.0:
+        return True
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    h = (math.sin((p2 - p1) / 2) ** 2
+         + math.cos(p1) * math.cos(p2) * math.sin(math.radians(lon2 - lon1) / 2) ** 2)
+    return 2 * _EARTH_KM * 1000.0 * math.asin(min(1.0, math.sqrt(h))) * 0.99 > radius_m + 1.0
+
+
 def source_filter_km(center_lat: float, center_lon: float, lat: float, lon: float) -> float:
     """The Blitzortung integration's own receive filter (equirectangular, 0.1 km)."""
     dy = math.radians(lat - center_lat)

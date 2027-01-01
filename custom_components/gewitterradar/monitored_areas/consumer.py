@@ -5,7 +5,7 @@ added within a version. Missing knowledge is None, never a harmless default.
 """
 from __future__ import annotations
 
-from . import analysis, journal, states
+from . import journal, states
 
 CONTRACT = 1
 HOUR_US = 3600 * 1_000_000
@@ -34,6 +34,22 @@ def _own_window(c, link_id):
                      (link_id,)).fetchone() is not None
 
 
+def _strikes(c, location_id, start, end):
+    """Counted own strikes of [start, end), computed by SQLite.
+
+    This runs on the capture thread for every status refresh, so a storm with many
+    reports must not be loaded into Python. Imported history is no statement about
+    current monitoring.
+    """
+    bounds = (location_id, max(0, start - journal.REPEAT_SPAN_US), end + journal.REPEAT_SPAN_US, start, end)
+    return c.execute(
+        "SELECT count(DISTINCT CASE WHEN observed_at IS NULL THEN report_id ELSE "
+        "source_key||'|'||observed_at||'|'||round(strike_lat,5)||'|'||round(strike_lon,5) END) "
+        "FROM lightning_reports WHERE location_id=? AND received_at>=? AND received_at<? "
+        "AND COALESCE(observed_at,received_at)>=? AND COALESCE(observed_at,received_at)<? "
+        f"AND origin<>'imported' AND NOT ({journal._REPEAT})", bounds).fetchone()[0]
+
+
 def _one(c, location_id, link_id, hours, now, capture):
     name, monitor, paused, recording, events = c.execute(
         "SELECT name,monitor_enabled,paused,record_enabled,events_enabled FROM locations WHERE location_id=?",
@@ -55,11 +71,7 @@ def _one(c, location_id, link_id, hours, now, capture):
     gaps = c.execute(
         "SELECT count(*) FROM source_gaps WHERE (location_id=? OR location_id IS NULL) "
         "AND started_at<? AND (ended_at IS NULL OR ended_at>?)", (location_id, now + 1, start)).fetchone()[0]
-    # Imported history is no statement about current monitoring.
-    imported = {r[0] for r in c.execute("SELECT report_id FROM lightning_reports WHERE location_id=? "
-                                        "AND origin='imported' AND received_at>=?", (location_id, start - 60_000_000))}
-    counted = [e for e in analysis._load(c, location_id, start, now + 1)
-               if not e["repeat"] and e["report_id"] not in imported]
+    counted = _strikes(c, location_id, start, now + 1)
     last = c.execute(
         f"SELECT COALESCE(observed_at,received_at),distance_m FROM lightning_reports "
         f"WHERE location_id=? AND origin='live' AND NOT ({journal._REPEAT}) ORDER BY received_at DESC LIMIT 1",
@@ -81,7 +93,7 @@ def _one(c, location_id, link_id, hours, now, capture):
             "SELECT 1 FROM sessions WHERE location_id=? AND status='open'", (location_id,)).fetchone() is not None,
         "period_hours": hours,
         # Without recording nothing is stored, so there is no count to report.
-        "period_strikes": len(counted) if recording else None,
+        "period_strikes": counted if recording else None,
         "period_has_gap": bool(gaps),
         # Only this profile's own window; other profiles' windows stay private.
         "own_alarm_window_open": _own_window(c, link_id),

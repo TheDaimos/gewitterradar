@@ -73,7 +73,7 @@ def create_backup(conn, db_path, *, free_bytes=None):
     """Write a new verified backup beside the database; never overwrite or delete one."""
     partial = None
     try:
-        check_integrity(conn)
+        # The finished copy is checked completely below; a damaged source shows there.
         directory = Path(db_path).parent / BACKUP_DIR
         if directory.is_symlink():
             raise MigrationBlocked("backup_path_invalid")

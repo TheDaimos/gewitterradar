@@ -24,7 +24,8 @@ def _snapshot_digest(c, location_id, *, include_links=False):
     if include_links:
         sections += ["profile_links", "profile_preferences", "notification_targets",
                      "tracker_refs"]
-    rows = []
+    # Row by row: a long history must not be collected in memory first.
+    digest = hashlib.sha256()
     for table in sections:
         if table in ("profile_preferences", "notification_targets"):
             sql = ("SELECT t.* FROM " + table +
@@ -32,9 +33,11 @@ def _snapshot_digest(c, location_id, *, include_links=False):
                    "WHERE l.location_id=? ORDER BY t.rowid")
         else:
             sql = "SELECT * FROM " + table + " WHERE location_id=? ORDER BY rowid"
-        rows.append((table, c.execute(sql, (location_id,)).fetchall()))
-    canonical = json.dumps(rows, ensure_ascii=True, separators=(",", ":"), allow_nan=False)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        digest.update(f"\x1e{table}".encode("utf-8"))
+        for row in c.execute(sql, (location_id,)):
+            digest.update(json.dumps(row, ensure_ascii=True, separators=(",", ":"),
+                                     allow_nan=False).encode("utf-8") + b"\x1f")
+    return digest.hexdigest()
 
 
 class ProtectionDenied(RuntimeError):

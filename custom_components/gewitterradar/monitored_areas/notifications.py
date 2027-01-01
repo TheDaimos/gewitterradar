@@ -157,6 +157,7 @@ def plan_source(c, down_since, observed, now):
             lost = c.execute(
                 "SELECT n.gap_id, n.target_key FROM notification_outbox n JOIN source_gaps g ON g.gap_id=n.gap_id "
                 "WHERE n.link_id=? AND n.kind='source_lost' AND n.status='accepted' "
+                "AND json_extract(n.detail_json,'$.restored') IS NULL "
                 "AND g.location_id=? AND g.ended_at IS NOT NULL AND n.created_at>?",
                 (pref["link_id"], location_id, now - KEEP_US)).fetchall()
             for gap_id, key in lost:

@@ -48,12 +48,29 @@ def _require_unused(db_path):
         conn.close()
 
 
-def _drop_pending(path):
-    """Messages that were waiting at backup time must not be sent after a restore."""
+def _quiesce(path):
+    """Nothing from the time of the backup may act as if it happened now.
+
+    Only operating state of the restored copy changes; raw reports stay as they are.
+    Waiting messages are not sent, open sessions and alarm windows end as interrupted
+    (their real end is unknown), and an old outage is not announced as recovered.
+    """
     conn = sqlite3.connect(path)
     try:
-        if conn.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='notification_outbox'").fetchone():
-            conn.execute("UPDATE notification_outbox SET status='skipped' WHERE status='pending'")
+        tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+        if "notification_outbox" in tables:
+            conn.execute("UPDATE notification_outbox SET status='skipped', "
+                         "detail_json=json_set(detail_json,'$.reason','restored') WHERE status='pending'")
+            conn.execute("UPDATE notification_outbox SET status='unknown', "
+                         "detail_json=json_set(detail_json,'$.reason','restored') WHERE status='sending'")
+            conn.execute("UPDATE notification_outbox SET detail_json=json_set(detail_json,'$.restored',1) "
+                         "WHERE kind='source_lost'")
+        for table in ("sessions", "alarm_windows"):
+            if table in tables:
+                conn.execute(f"UPDATE {table} SET status='interrupted', closed_at=NULL, gap_seen=1, "
+                             "revision=revision+1 WHERE status='open'")
+        if "location_state" in tables:
+            conn.execute("UPDATE location_state SET covered_at=NULL, disruption_announced=0")
         conn.commit()
         conn.execute("PRAGMA journal_mode=DELETE")
     finally:
@@ -96,7 +113,7 @@ def restore(config_dir, name):
         raise MigrationBlocked("insufficient_space")
     try:
         shutil.copyfile(source, staged)
-        _drop_pending(staged)
+        _quiesce(staged)
         _sync(staged)
         preserved = directory / f"replaced-{stamp}.sqlite3" if db_path.exists() else None
         swap(db_path, staged, preserved)

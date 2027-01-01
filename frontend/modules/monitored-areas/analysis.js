@@ -1,11 +1,11 @@
 // MA evaluations over periods, with comparison of the profile's own places.
 // Read-only. Every server value is rendered as text, never as markup.
-import {translate,usesGerman} from './i18n.js?v=41467r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41467r1';
-import {createLoader,paint} from './loading.js?v=41467r1';
-import {navigationLink} from './journal.js?v=41467r1';
-import {kilometres,download,fileName} from './journal-export.js?v=41467r1';
-import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41467r1';
+import {translate,usesGerman} from './i18n.js?v=41468r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41468r1';
+import {createLoader,paint} from './loading.js?v=41468r1';
+import {navigationLink} from './journal.js?v=41468r1';
+import {kilometres,download,fileName} from './journal-export.js?v=41468r1';
+import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41468r1';
 
 const ROWS=50,MAX_PLACES=10,PLACE_PAGES=4;
 const STYLE=`
@@ -84,6 +84,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
    let filled=false;const fill=()=>{if(filled)return;filled=true;
     if(location.periods_truncated)box.append(el('h4',t('Nur die neuesten Zeiträume werden angezeigt.','Only the latest periods are shown.')));
     for(const section of sections(location,timeZone,en,language)){const spots=section.title===names;
+     if(spots&&location.hotspot_capped)box.append(el('p',t('Häufige Einschlagorte: nur die neuesten 200.000 Blitze ausgewertet.','Frequent places: only the newest 200,000 strikes evaluated.')));
      box.append(el('h4',section.title),...table(spots?[...section.head,t('Karte','Map')]:section.head,section.rows,spots?(tr,i)=>{const cell=el('td'),spot=location.hotspots[i];cell.append(navigationLink({strike_lat:spot.lat,strike_lon:spot.lon},t('In Google Maps öffnen','Open in Google Maps')));tr.append(cell);}:undefined));}};
    box.addEventListener('toggle',()=>{if(box.open)fill();});
    if(!index){box.open=true;fill();}out.append(box);});

@@ -16,7 +16,7 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .storage.backup import (BACKUP_DIR, MigrationBlocked, check_integrity, create_backup, required_bytes,
+from .storage.backup import (BACKUP_DIR, MigrationBlocked, create_backup, required_bytes,
                              row_counts, verify_backup)
 from .storage.recovery_tool import restore, roll_back
 
@@ -25,6 +25,7 @@ _LOGGER = logging.getLogger(__name__)
 AUTO_MARK = ".auto"            # marker file beside an automatic backup
 AUTO_KEEP = 7                  # only automatic backups are ever removed
 AUTO_AGE = timedelta(hours=24)
+CHECK_AGE = timedelta(hours=1)   # the quick check reads the whole database
 SETTINGS = "auto-backup.json"
 AUTO_SPARE = 512 * 1024 * 1024  # automatic backups leave this much free for Home Assistant
 PATTERN = "monitored_areas-v*.sqlite3"
@@ -52,6 +53,7 @@ class Maintenance:
         self._tasks = set()
         self.restoring = False
         self.auto_error = None
+        self._checked = None     # (time, result) of the last quick check
 
     async def async_close(self):
         """Refuse new work and wait until a running backup or restore has finished."""
@@ -151,6 +153,25 @@ class Maintenance:
         except Exception:  # a damaged database must not block looking at backups
             return None, None
 
+    async def _health(self):
+        """Quick check on an own read connection, so capture keeps writing; cached."""
+        now = datetime.now(timezone.utc)
+        if self._checked is not None and now - self._checked[0] < CHECK_AGE:
+            return self._checked
+
+        def health(c):
+            try:
+                if c.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                    return "integrity_check_failed"
+            except sqlite3.DatabaseError:
+                return "integrity_check_failed"
+            return "ok"
+        try:
+            self._checked = (now, await self._database.async_read(health))
+        except Exception:
+            return (now, "unavailable")
+        return self._checked
+
     async def _check(self, name):
         path = await asyncio.to_thread(self._path_of, name)
         try:
@@ -200,6 +221,7 @@ class Maintenance:
         if self._closing:
             raise MaintenanceError("maintenance_unavailable")
         self.restoring = True
+        self._checked = None
         resumed = True
         try:
             await self._stop_writers()
@@ -243,18 +265,9 @@ class Maintenance:
     async def _locked(self, op, payload):
         async with self._lock:
             if op == "maintenance_status":
-                def health(c):
-                    try:
-                        check_integrity(c)
-                    except (MigrationBlocked, sqlite3.DatabaseError):
-                        return "integrity_check_failed"
-                    return "ok"
                 version, rows = await self._current()
-                try:
-                    integrity = await self._database.async_execute(health, kind="read")
-                except Exception:
-                    integrity = "unavailable"
-                return {"integrity": integrity, "space": await asyncio.to_thread(self._space),
+                checked_at, integrity = await self._health()
+                return {"integrity": integrity, "integrity_checked_at": checked_at.isoformat(), "space": await asyncio.to_thread(self._space),
                         "auto_error": self.auto_error,
                         "capture": None if self._diagnostics is None else self._diagnostics(),
                         "schema_version": version, "rows": rows,

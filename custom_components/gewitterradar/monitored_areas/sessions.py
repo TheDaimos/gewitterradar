@@ -58,6 +58,13 @@ def _continue(c, table, key, row, quiet_minutes, received):
     return False
 
 
+def interrupt_open(c):
+    """End every open session and alarm window without a known end (no message follows)."""
+    for table in ("sessions", "alarm_windows"):
+        c.execute(f"UPDATE {table} SET status='interrupted', closed_at=NULL, gap_seen=1, "
+                  "revision=revision+1 WHERE status='open'")
+
+
 def record_history(c, location_id, report_id, received, distance):
     """Attach a newly stored report to the location's shared history session."""
     rows = _rows(c.execute("SELECT * FROM sessions WHERE location_id=? AND status='open'", (location_id,)))

@@ -193,14 +193,19 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
     async def test_restore_never_keeps_waiting_messages(self):
         path = self.db._root / "copy.sqlite3"
         conn = sqlite3.connect(path)
-        conn.execute("CREATE TABLE notification_outbox(status TEXT)")
-        conn.executemany("INSERT INTO notification_outbox VALUES (?)", [("pending",), ("sent",)])
+        conn.execute("CREATE TABLE notification_outbox(status TEXT, kind TEXT, detail_json TEXT)")
+        conn.executemany("INSERT INTO notification_outbox VALUES (?,?,'{}')",
+                         [("pending", "strike"), ("sending", "first"), ("accepted", "source_lost")])
         conn.commit()
         conn.close()
-        recovery._drop_pending(path)
+        recovery._quiesce(path)
         conn = sqlite3.connect(path)
-        self.assertEqual(conn.execute("SELECT status FROM notification_outbox").fetchall(), [("skipped",), ("sent",)])
+        rows = conn.execute("SELECT status, json_extract(detail_json,'$.reason'), "
+                            "json_extract(detail_json,'$.restored') FROM notification_outbox").fetchall()
+        self.assertEqual(rows, [("skipped", "restored", None), ("unknown", "restored", None),
+                                ("accepted", None, 1)])
         conn.close()
+
 
 if __name__ == "__main__":
     unittest.main()

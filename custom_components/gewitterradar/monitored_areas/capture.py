@@ -25,7 +25,7 @@ from homeassistant.helpers.start import async_at_started
 
 from . import states
 from .event_store import EventStore, monitored
-from .geo import distance_m, source_filter_km
+from .geo import beyond, distance_m, source_filter_km
 from .ha_events import Emitter
 from .notifications import SOURCE_DEBOUNCE_US as STORAGE_DEBOUNCE_US
 from .sources import DOMAIN as SOURCE_DOMAIN, coverage_status, read_sources
@@ -34,7 +34,8 @@ from .storage.errors import StorageError
 _LOGGER = logging.getLogger(__name__)
 PREFIX = "geo_location.lightning_strike_"
 HEALTH_INTERVAL = timedelta(seconds=30)
-QUEUE_LIMIT = 2000
+# About 1 KB each: room for short extreme bursts; beyond it the loss is counted and stored as a gap.
+QUEUE_LIMIT = 10_000
 # A check that is this late cannot vouch for the time in between.
 MAX_UNCHECKED_US = 4 * 30 * 1_000_000
 # Internal dispatcher signal of the Blitzortung integration; only listened to.
@@ -136,7 +137,7 @@ class Capture:
         if self._worker is not None:
             return
         self._stopping = False
-        await self._store.open_restart_gaps()
+        await self._store.open_restart_gaps(_now_us())
         if self.notifier is not None:
             await self.notifier.async_start()
         await self._store.watch_changes(
@@ -289,7 +290,10 @@ class Capture:
             strike = self._queue[0]
 
             def matcher(location, strike=strike):
-                return distance_m(location["lat"], location["lon"], strike["strike_lat"], strike["strike_lon"])
+                here = location["lat"], location["lon"], strike["strike_lat"], strike["strike_lon"]
+                if beyond(*here, max(location["record_radius_m"], location["alarm_radius_m"])):
+                    return None
+                return distance_m(*here)
 
             def provenance(location, strike=strike):
                 data = {"source_domain": "blitzortung", "attribution": "geographic_plausibility_only",
@@ -399,7 +403,10 @@ class Capture:
                 self._emitter.forget({loc["location_id"] for loc in await self._store.locations()
                                       if loc["events_enabled"]})
                 if not self._write_failed:
-                    await self._store.heartbeat(now, clean=False)
+                    # Reports still waiting in memory are lost if the process dies now: the
+                    # checkpoint must not pass them, so the next start records that time.
+                    confirmed = min(now, self._queue[0]["received_at"]) if self._queue else now
+                    await self._store.heartbeat(confirmed, clean=False)
                     self._last_healthy = now
                 self._check_failed = False
             except Exception as err:

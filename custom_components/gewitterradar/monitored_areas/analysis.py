@@ -7,13 +7,17 @@ gaps are known, times without monitoring (off, paused) leave no trace.
 """
 from __future__ import annotations
 
-from collections import Counter
+from collections import Counter, deque
 from datetime import date, datetime, time as clock, timedelta
 
 from . import journal
 
 MAX_LOCATIONS = 10
-MAX_REPORTS = 200_000
+MAX_REPORTS = 200_000          # frequent places use the newest ones of the period
+MAX_EVALUATED = 3_000_000      # one request, all chosen locations together
+PIECE_REPORTS = 40_000         # loaded at once
+_PIECE_US = 31 * 24 * 3600 * 1_000_000
+_PIECE_MIN_US = 3600 * 1_000_000
 MAX_BUCKETS = 800
 RECENT_SESSIONS = 50
 HOTSPOT_MIN = 3
@@ -89,22 +93,56 @@ def _merged(intervals):
     return merged
 
 
+def _count(c, location_id, start, end):
+    margin = journal.REPEAT_SPAN_US
+    return c.execute("SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at>=? "
+                     "AND received_at<?", (location_id, max(0, start - margin), end + margin)).fetchone()[0]
+
+
 def _load(c, location_id, start, end):
     """Reports whose time lies in [start, end), with repeats and groups marked."""
     margin = journal.REPEAT_SPAN_US
-    where = "location_id=? AND received_at>=? AND received_at<?"
-    bounds = (location_id, max(0, start - margin), end + margin)
-    if c.execute(f"SELECT count(*) FROM lightning_reports WHERE {where}", bounds).fetchone()[0] > MAX_REPORTS:
+    if _count(c, location_id, start, end) > MAX_REPORTS:
         raise RangeTooLarge("range_too_large")
     entries = []
     for row in c.execute(f"SELECT {','.join(journal._NAMES)},{journal._REPEAT} FROM lightning_reports "
-                         f"WHERE {where}", bounds):
+                         "WHERE location_id=? AND received_at>=? AND received_at<?",
+                         (location_id, max(0, start - margin), end + margin)):
         entry = dict(zip(journal._NAMES, row))
         entry["repeat"] = bool(row[-1])
         entries.append(entry)
     journal._mark_repeats(entries)
     journal._mark_groups(entries)
     return [e for e in entries if start <= journal._moment(e) < end]
+
+
+def _pieces(c, location_id, start, end):
+    """The reports of [start, end), oldest piece first, never all of them at once.
+
+    Each piece is loaded with its neighbours, so repeats and groups stay exact.
+    """
+    margin = journal.REPEAT_SPAN_US
+    low, high = c.execute("SELECT min(received_at), max(received_at) FROM lightning_reports WHERE location_id=? "
+                          "AND received_at>=? AND received_at<?",
+                          (location_id, max(0, start - margin), end + margin)).fetchone()
+    if low is None:
+        return
+    position, last = max(start, low - margin), min(end, high + margin)
+    while position < last:
+        # Skip stretches without any report.
+        following = c.execute("SELECT min(received_at) FROM lightning_reports WHERE location_id=? "
+                              "AND received_at>=?", (location_id, max(0, position - margin))).fetchone()[0]
+        if following is None:
+            return
+        position = max(position, following - margin)
+        if position >= last:
+            return
+        span = _PIECE_US
+        while span > _PIECE_MIN_US and _count(c, location_id, position, min(last, position + span)) > PIECE_REPORTS:
+            span //= 2
+        stop = min(last, position + span)
+        yield _load(c, location_id, position, stop)
+        position = stop
 
 
 def _empty(key, start, end):
@@ -120,8 +158,6 @@ def _location(c, location_id, tz, granularity, start, end, max_distance_m, now):
         "SELECT min(t) FROM (SELECT min(received_at) AS t FROM lightning_reports WHERE location_id=? "
         "UNION ALL SELECT min(started_at) FROM source_gaps WHERE location_id=?)",
         (location_id, location_id)).fetchone()[0]
-    entries = [e for e in _load(c, location_id, start, end)
-               if max_distance_m is None or e["distance_m"] <= max_distance_m]
     buckets, bounds = {}, [0, 0, None]
 
     def bucket(moment):
@@ -135,26 +171,33 @@ def _location(c, location_id, tz, granularity, start, end, max_distance_m, now):
     hours, steps = [0] * 24, [0] * (len(DISTANCE_STEPS_M) + 1)
     totals = Counter()
     nearest = None
-    for entry in sorted(entries, key=journal._moment):
-        moment, distance = journal._moment(entry), entry["distance_m"]
-        target = bucket(moment)
-        totals["reports"] += 1
-        if entry["repeat"]:
-            target["repeats"] += 1
-            totals["repeats"] += 1
-            continue
-        target["counted"] += 1
-        totals["counted"] += 1
-        if entry["status"] in ("double", "multiple"):
-            target[entry["status"]] += 1
-            totals[entry["status"]] += 1
-        if target["min_distance_m"] is None or distance < target["min_distance_m"]:
-            target["min_distance_m"] = distance
-        if nearest is None or distance < nearest:
-            nearest = distance
-        hours[_local(moment, tz).hour] += 1
-        steps[next((i for i, limit in enumerate(DISTANCE_STEPS_M) if distance <= limit),
-                   len(DISTANCE_STEPS_M))] += 1
+    strikes, placed = deque(maxlen=MAX_REPORTS), 0     # newest counted strikes, for the places
+    for piece in _pieces(c, location_id, start, end):
+        for entry in sorted(piece, key=journal._moment):
+            if max_distance_m is not None and entry["distance_m"] > max_distance_m:
+                continue
+            if not entry["repeat"]:
+                strikes.append(journal._Strike(*(entry[k] for k in journal._Strike.__slots__[:-1])))
+                placed += 1
+            moment, distance = journal._moment(entry), entry["distance_m"]
+            target = bucket(moment)
+            totals["reports"] += 1
+            if entry["repeat"]:
+                target["repeats"] += 1
+                totals["repeats"] += 1
+                continue
+            target["counted"] += 1
+            totals["counted"] += 1
+            if entry["status"] in ("double", "multiple"):
+                target[entry["status"]] += 1
+                totals[entry["status"]] += 1
+            if target["min_distance_m"] is None or distance < target["min_distance_m"]:
+                target["min_distance_m"] = distance
+            if nearest is None or distance < nearest:
+                nearest = distance
+            hours[_local(moment, tz).hour] += 1
+            steps[next((i for i, limit in enumerate(DISTANCE_STEPS_M) if distance <= limit),
+                       len(DISTANCE_STEPS_M))] += 1
 
     # Sessions are shared history of the location; the distance filter does not apply.
     sessions = c.execute(
@@ -190,7 +233,7 @@ def _location(c, location_id, tz, granularity, start, end, max_distance_m, now):
             period["coverage"] = "partial"
         else:
             period["coverage"] = "no_gap_recorded"
-    hotspots = journal._hotspots(entries, HOTSPOT_MIN, HOTSPOT_RADIUS_M, tz)[0]
+    hotspots = journal._hotspots(list(strikes), HOTSPOT_MIN, HOTSPOT_RADIUS_M, tz)[0]
     return {
         "location_id": location_id, "name": name, "lat": lat, "lon": lon,
         "record_radius_m": record, "alarm_radius_m": alarm,
@@ -210,6 +253,7 @@ def _location(c, location_id, tz, granularity, start, end, max_distance_m, now):
         "gaps": {"count": len(gap_rows), "total_us": sum(b - a for a, b in merged),
                  "by_cause": dict(Counter(row[2] for row in gap_rows))},
         "hotspots": hotspots[:10], "hotspot_total": len(hotspots),
+        "hotspot_capped": placed > len(strikes),
     }
 
 
@@ -218,6 +262,8 @@ def evaluate(c, *, location_ids, time_zone, granularity, now, from_day=None, to_
     tz = journal.zone(time_zone)
     start = _midnight(from_day or _FIRST_DAY, tz)
     end = _midnight((to_day or _local(now, tz).date()) + timedelta(days=1), tz)
+    if sum(_count(c, i, start, end) for i in location_ids) > MAX_EVALUATED:
+        raise RangeTooLarge("range_too_large")
     return {"read_only": True, "time_zone": time_zone, "granularity": granularity, "generated_at": now,
             "from_day": None if from_day is None else from_day.isoformat(),
             "to_day": None if to_day is None else to_day.isoformat(),

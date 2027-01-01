@@ -63,6 +63,19 @@ _CACHE: dict = {}
 _SPOTS: dict = {}     # clustering a long history takes seconds; pages must not repeat it
 
 
+class _Strike:
+    """The few fields frequent places need; half the memory of a dictionary."""
+
+    __slots__ = ("report_id", "source_key", "observed_at", "received_at", "strike_lat", "strike_lon", "repeat")
+    __getitem__ = object.__getattribute__
+    __setitem__ = object.__setattr__
+
+    def __init__(self, report_id, source_key, observed_at, received_at, strike_lat, strike_lon, repeat=False):
+        self.report_id, self.source_key = report_id, source_key
+        self.observed_at, self.received_at = observed_at, received_at
+        self.strike_lat, self.strike_lon, self.repeat = strike_lat, strike_lon, repeat
+
+
 def _moment(entry):
     return entry["received_at"] if entry["observed_at"] is None else entry["observed_at"]
 
@@ -178,10 +191,10 @@ def _history(c, location_id, until):
                       (location_id, until)).fetchone()[0]
     def load():
         # Only what places need; the journal columns would double the memory.
-        entries = [{"report_id": r[0], "source_key": r[1], "observed_at": r[2], "received_at": r[3],
-                    "strike_lat": r[4], "strike_lon": r[5], "distance_m": r[6], "repeat": bool(r[7])}
+        source = {}     # one shared string per source instead of one per row
+        entries = [_Strike(r[0], source.setdefault(r[1], r[1]), r[2], r[3], r[4], r[5], bool(r[6]))
                    for r in c.execute(
-                       "SELECT report_id,source_key,observed_at,received_at,strike_lat,strike_lon,distance_m,"
+                       "SELECT report_id,source_key,observed_at,received_at,strike_lat,strike_lon,"
                        f"{_REPEAT} FROM lightning_reports WHERE location_id=? AND received_at<=? "
                        "ORDER BY received_at DESC LIMIT ?", (location_id, until, MAX_REPORTS))]
         _mark_repeats(entries)
