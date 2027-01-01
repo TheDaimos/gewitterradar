@@ -51,7 +51,7 @@ def zone(name):
 
 
 _NAMES = ("report_id", "source_key", "observed_at", "received_at", "distance_m",
-          "strike_lat", "strike_lon", "location_lat", "location_lon", "record_radius_m")
+          "strike_lat", "strike_lon", "location_lat", "location_lon", "record_radius_m", "origin")
 SORTS = {
     "time_desc": (lambda e: (_moment(e), e["received_at"], e["report_id"]), True),
     "time_asc": (lambda e: (_moment(e), e["received_at"], e["report_id"]), False),

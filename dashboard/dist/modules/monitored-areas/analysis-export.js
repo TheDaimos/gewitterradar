@@ -27,7 +27,7 @@ export function sections(location,zone,en=false,language=''){
   {title:t('Ursachen der Datenlücken','Causes of data gaps'),head:[t('Ursache','Cause'),t('Anzahl','Count')],rows:Object.entries(g.by_cause).map(([cause,count])=>[gapText(cause,en,language),count])},
  ].filter(section=>section.rows.length);
 }
-export const caveat=(en,language='')=>say(en,language)('Bekannt sind nur vermerkte Lücken. Zeiten mit ausgeschalteter oder pausierter Überwachung hinterlassen keine Spur; Vollständigkeit ist nicht nachweisbar.','Only recorded gaps are known. Times with monitoring switched off or paused leave no trace, so completeness cannot be proven.');
+export const caveat=(en,language='')=>say(en,language)('Bekannt sind nur vermerkte Lücken. Ältere Versionen haben Pausen und Abschaltungen nicht vermerkt; Vollständigkeit ist nicht nachweisbar.','Only recorded gaps are known. Earlier versions did not record pauses or switch-offs, so completeness cannot be proven.');
 
 export function buildAnalysisCsv({locations,zone,filterNote='',en=false,language=''}){
  const t=say(en,language),separator=en?',':';',line=row=>row.map(value=>cell(value,separator)).join(separator);
