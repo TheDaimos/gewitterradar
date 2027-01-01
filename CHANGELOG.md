@@ -1124,3 +1124,14 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 ## V4.14.64 DEV — 2027-01-01
 
 - Gleicher Funktionsstand wie oben, neue eindeutige Versionsnummer für den Installationskandidaten. Abschlussbericht: `docs/GR_V414_MONITORED_AREAS_V41464_ABSCHLUSSBERICHT_2027-01-01.md`.
+
+## V4.14.65 DEV — 2027-01-01 (Monitored Areas: Datensicherheit, Skalierung, Import-Vorschau, Sprachen) · HA 0.25.251
+
+- Automatische tägliche Sicherung ist jetzt standardmäßig aus (Opt-in). Speicherverbrauch und freier Platz werden angezeigt und vor einer Sicherung geprüft.
+- Wiederherstellung gegen Entladen, Neustart und gleichzeitige Zugriffe abgesichert; Rückfall auf den vorherigen Stand, wenn die wiederhergestellte Datenbank nicht öffnet.
+- Journal lädt serverseitig seitenweise (30 Tage je Schritt); große Auswertungen werden begrenzt.
+- ZIP-Export (JSON, CSV, Manifest) und Import-Vorschau. Die Vorschau verändert nichts.
+- CSV-Spaltenprofile je Profil und Standort; Anzeige zum Zustand der Erfassung; Entitäten während einer Wiederherstellung „nicht verfügbar“.
+- Ladeanimation mit Fortschritt in Prozent, wo er messbar ist.
+- Journal, Auswertungen, Sicherung, Export und Entitäten in 19 Sprachen (Dialekte ergänzen teilweise Deutsch; PDF bei Polnisch, Tschechisch, Griechisch und Ungarisch auf Englisch).
+- Keine Schemaänderung (weiterhin 11). Nicht auf Home Assistant installiert, nicht vom Betreiber abgenommen.
