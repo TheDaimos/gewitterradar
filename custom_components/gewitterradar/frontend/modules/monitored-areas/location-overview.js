@@ -1,4 +1,5 @@
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41468r1';
+import {translate,localize} from './i18n.js?v=41469r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41469r1';
 import {WORLD_PATHS} from './world-atlas.js?v=41441r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 /** Local Natural Earth atlas, read-only location projection. No map-provider traffic. */
@@ -36,22 +37,22 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
   const identity=String(owner._hass?.user?.id)+'|'+String(owner._settingsVault?.profile?.id),previousView=overviewViewCache.get(owner);
   const savedView=previousView?.identity===identity?previousView:null;
-  const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
-  const t=german?{
+  const language=owner._languageValue?.()||'Deutsch',say=(de,en)=>translate(language,de,en);
+  const t=localize(language,{
     title:'Standort-Sichtfenster',subtitle:'Weltkarte · Natural Earth · offline verfügbar',
     back:'Zurück',active:'Aktiv',archived:'Archiviert',all:'Alle',filter:'Standort suchen',close:'Schließen',
     map:'Auf Hauptkarte',inspector:'Geo · Information',details:'Details',locations:'Standorte',
     doubles:'Mehrere Einträge an gleichen Koordinaten',empty:'Keine passenden Standorte',
     unselected:'Standort auswählen',origin:'Herkunft',coords:'Koordinaten',noMap:'Standortkarte nicht verfügbar',
     noGeo:'GeoPoint nicht verfügbar',readOnly:'Nur Übersicht – keine Standort- oder Tracker-Änderung'
-  }:{
+  },{
     title:'Location overview',subtitle:'World atlas · Natural Earth · offline available',
     back:'Back',active:'Active',archived:'Archived',all:'All',filter:'Search locations',close:'Close',
     map:'Show on main map',inspector:'Geo · Information',details:'Details',locations:'Locations',
     doubles:'Multiple records at the same coordinates',empty:'No matching locations',
     unselected:'Select a location',origin:'Origin',coords:'Coordinates',noMap:'Map unavailable',
     noGeo:'GeoPoint unavailable',readOnly:'Read-only overview – no location or tracker edits'
-  };
+  });
   const seenIds=new Set();let clean=places.filter(p=>p&&typeof p.uid==='string'&&!seenIds.has(p.uid)&&projectLocation(p)!==null&&seenIds.add(p.uid));
   const root=node('div');root.id='gr-ma-location-overview';
   const style=node('style');style.textContent=`#gr-ma-location-overview{position:fixed;inset:0;z-index:2147483608;background:#02070be6;display:grid;place-items:center;padding:12px;box-sizing:border-box;backdrop-filter:blur(8px)}
@@ -127,9 +128,9 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const land=svgNode('g',{'aria-hidden':'true',class:'ma-atlas-land'});
   for(const offset of [-1000,0,1000]){const group=svgNode('g',{transform:'translate('+offset+',0)'});for(const path of WORLD_PATHS)group.append(svgNode('path',{d:path,fill:'#203e4b',stroke:'#6b8c97','stroke-width':.55,'vector-effect':'non-scaling-stroke'}));land.append(group);}
   svg.append(land,grid,markers,hits);plot.append(svg);
-  const groupPicker=node('section');groupPicker.className='ma-atlas-group';groupPicker.hidden=true;groupPicker.setAttribute('aria-label',german?'Standorte an diesem Punkt':'Locations at this point');plot.append(groupPicker);
+  const groupPicker=node('section');groupPicker.className='ma-atlas-group';groupPicker.hidden=true;groupPicker.setAttribute('aria-label',say('Standorte an diesem Punkt','Locations at this point'));plot.append(groupPicker);
   const attribution=node('a','Made with Natural Earth · Public Domain');attribution.href='https://www.naturalearthdata.com/';attribution.target='_blank';attribution.rel='noopener';attribution.style.cssText='position:absolute;bottom:5px;left:8px;font:10px system-ui;color:#b6cbd5;background:#081722cc;padding:3px;border-radius:4px';plot.append(attribution);
-  svg.tabIndex=0;svg.setAttribute('aria-label','Weltkarte – Pfeiltasten verschieben, + und − zoomen');svg.style.touchAction='none';
+  svg.tabIndex=0;svg.setAttribute('aria-label',say('Weltkarte – Pfeiltasten verschieben, + und − zoomen','World map – arrow keys pan, + and − zoom'));svg.style.touchAction='none';
   let camera=savedView?.camera?{...savedView.camera}:{x:0,y:0,width:1000,height:480},drag=null,dragged=false,pinch=null;const pointers=new Map();let hitGroups=[];
   const applyCamera=()=>{camera.width=Math.min(1000,Math.max(60,camera.width));camera.height=camera.width*.48;camera.x=((camera.x%1000)+1000)%1000;camera.y=Math.max(0,Math.min(480-camera.height,camera.y));svg.setAttribute('viewBox',[camera.x,camera.y,camera.width,camera.height].join(' '));for(const marker of markers.children)marker.setAttribute('r',(marker.dataset.selected==='true'?9:5)/(svg.getScreenCTM()?.a||1));updateHits();};
   const point=event=>{const p=svg.createSVGPoint();p.x=event.clientX;p.y=event.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());};
@@ -138,7 +139,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
     const xs=positions.map(p=>p.x).sort((a,b)=>a-b);let gap=-1,start=0;for(let i=0;i<xs.length;i++){const next=i===xs.length-1?xs[0]+1000:xs[i+1];if(next-xs[i]>gap){gap=next-xs[i];start=next%1000;}}
     const mapped=positions.map(p=>({...p,x:p.x<start?p.x+1000:p.x})),minY=Math.min(...mapped.map(p=>p.y)),maxY=Math.max(...mapped.map(p=>p.y)),width=Math.max(90,(1000-gap)*1.18,(maxY-minY)*2.4);camera={x:start-(width-(1000-gap))/2,y:(minY+maxY)/2-width*.24,width,height:width*.48};applyCamera();};
   function projectLocationSafe(place){return projectLocation(place);}
-  mapRow.append(button('＋',()=>zoom(.7)),button('−',()=>zoom(1.4)),Object.assign(button(german?'Einpassen':'Fit',fit),{ariaLabel:german?'Auf Standorte einpassen':'Fit locations',title:german?'Auf Standorte einpassen':'Fit locations'}),button('Welt',()=>{camera={x:0,y:0,width:1000,height:480};applyCamera();}));
+  mapRow.append(button('＋',()=>zoom(.7)),button('−',()=>zoom(1.4)),Object.assign(button(say('Einpassen','Fit'),fit),{ariaLabel:say('Auf Standorte einpassen','Fit locations'),title:say('Auf Standorte einpassen','Fit locations')}),button(say('Welt','World'),()=>{camera={x:0,y:0,width:1000,height:480};applyCamera();}));
   svg.addEventListener('wheel',event=>{event.preventDefault();zoom(event.deltaY<0?.8:1.25,point(event));},{passive:false});
   svg.addEventListener('pointerdown',event=>{
     if(event.button!==0)return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});svg.setPointerCapture(event.pointerId);
@@ -165,8 +166,8 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   const detail=node('div');detail.className='details';sidebar.append(results,detail);main.append(plot,sidebar);
   const mobileMedia=matchMedia('(max-width:600px)');
   const moveDetail=()=>{(mobileMedia.matches?plot:sidebar).append(detail);};mobileMedia.addEventListener('change',moveDetail);moveDetail();
-  const views=node('nav');views.className='ma-atlas-views';views.setAttribute('aria-label',german?'Kartenansicht':'Atlas view');
-  for(const [key,title] of [['map',german?'Weltkarte':'World map'],['list',t.locations]]){const b=button(title,()=>{root.dataset.view=key;for(const x of views.children)x.setAttribute('aria-pressed',String(x===b));});b.setAttribute('aria-pressed',String(key==='map'));views.append(b);}root.dataset.view='map';
+  const views=node('nav');views.className='ma-atlas-views';views.setAttribute('aria-label',say('Kartenansicht','Atlas view'));
+  for(const [key,title] of [['map',say('Weltkarte','World map')],['list',t.locations]]){const b=button(title,()=>{root.dataset.view=key;for(const x of views.children)x.setAttribute('aria-pressed',String(x===b));});b.setAttribute('aria-pressed',String(key==='map'));views.append(b);}root.dataset.view='map';
   toolbar.after(views);
   const footer=node('p',t.readOnly);footer.className='foot';
   panel.append(header,back,toolbar,views,main,footer);root.append(style,panel);
@@ -174,8 +175,8 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
   let current=initialLocationId||savedView?.current||clean[0]?.uid||null;
   function activate(id,group){
     if(!root.isConnected||!verifyContext())return;
-    if(group!==undefined){const items=hitGroups[Number(group)];if(!items)return;groupPicker.replaceChildren(node('strong',(german?'Standorte an diesem Punkt':'Locations at this point')+' · '+items.length));
-      const dismiss=button(german?'Auswahl schließen':'Close selection',()=>{groupPicker.hidden=true;svg.focus({preventScroll:true});});groupPicker.append(dismiss);const groupList=node('div');groupList.className='ma-atlas-group-list';groupPicker.append(groupList);
+    if(group!==undefined){const items=hitGroups[Number(group)];if(!items)return;groupPicker.replaceChildren(node('strong',(say('Standorte an diesem Punkt','Locations at this point'))+' · '+items.length));
+      const dismiss=button(say('Auswahl schließen','Close selection'),()=>{groupPicker.hidden=true;svg.focus({preventScroll:true});});groupPicker.append(dismiss);const groupList=node('div');groupList.className='ma-atlas-group-list';groupPicker.append(groupList);
       for(const [index,p] of [...items].sort((a,b)=>a.uid.localeCompare(b.uid)).entries()){const b=button((index+1)+'. '+(p.name||p.summary||'Standort')+' · '+p.latitude.toFixed(5)+', '+p.longitude.toFixed(5)+' · '+(p.archived?t.archived:t.active),()=>activate(p.uid));b.dataset.locationId=p.uid;groupList.append(b);}groupPicker.hidden=false;groupPicker.querySelector('button')?.focus({preventScroll:true});return;}
     const place=clean.find(p=>p.uid===id);if(!place)return;current=id;groupPicker.hidden=true;onSelection?.(place);root.dataset.view='map';render();
   }
@@ -187,7 +188,7 @@ export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint
       if(x<camera.x-22/scale||x>camera.x+camera.width+22/scale||q.y<camera.y-22/scale||q.y>camera.y+camera.height+22/scale)continue;
       const group=groups.find(g=>Math.hypot((g.x-x)*scale,(g.y-q.y)*scale)<32);if(group)group.items.push(p);else groups.push({x,y:q.y,items:[p]});}
     for(const g of groups){const many=g.items.length>1,group=hitGroups.length;hitGroups.push(g.items);
-      const hit=svgNode('circle',{cx:g.x,cy:g.y,r:22/scale,fill:'transparent',stroke:'none',tabindex:0,role:'button','aria-label':many?(german?'Standortgruppe: ':'Location group: ')+g.items.length:(g.items[0].name||g.items[0].summary||'Standort')});hit.classList.add('ma-atlas-hit');hit.dataset[many?'groupId':'locationId']=many?String(group):g.items[0].uid;hits.append(hit);
+      const hit=svgNode('circle',{cx:g.x,cy:g.y,r:22/scale,fill:'transparent',stroke:'none',tabindex:0,role:'button','aria-label':many?(say('Standortgruppe: ','Location group: '))+g.items.length:(g.items[0].name||g.items[0].summary||'Standort')});hit.classList.add('ma-atlas-hit');hit.dataset[many?'groupId':'locationId']=many?String(group):g.items[0].uid;hits.append(hit);
       if(many){const badge=svgNode('text',{x:g.x,y:g.y-10/scale,'font-size':12/scale,fill:'#fff1bc','text-anchor':'middle','pointer-events':'none'});badge.textContent=String(g.items.length);hits.append(badge);}
     }
   }

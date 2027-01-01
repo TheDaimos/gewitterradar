@@ -45,7 +45,7 @@ assert.match(wizard,/migration_finalize_commit/);
 assert.match(wizard,/explicit_final:true/);
 assert.match(wizard,/migrationRequestUUID\(\)/);
 assert.doesNotMatch(wizard,/Math\.random\(/);
-const {migrationRequestUUID}=await import('data:text/javascript;base64,'+Buffer.from(wizard).toString('base64'));
+const {migrationRequestUUID}=await import('data:text/javascript;base64,'+Buffer.from(wizard.replace(/'\.\/i18n\.js[^']*'/,`'${new URL('../frontend/modules/monitored-areas/i18n.js',import.meta.url).href}'`)).toString('base64'));
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const fakeCrypto={getRandomValues(bytes){for(let i=0;i<bytes.length;i++)bytes[i]=i;return bytes;}};
 const id=migrationRequestUUID(fakeCrypto);

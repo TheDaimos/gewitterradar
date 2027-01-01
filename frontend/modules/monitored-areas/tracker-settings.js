@@ -1,3 +1,4 @@
+import {localize} from './i18n.js?v=41469r1';
 // P04: Settings → Weather Engine → Blitzortung.org. Read-only diagnostics.
 // No HA ConfigEntry mutation, tracker creation or automatic subscription.
 const words={
@@ -21,7 +22,7 @@ const button=(name,action)=>{const el=node('button',name);el.type='button';el.ad
 export function openTrackerSettings(owner,{locations=[],checkName,inventory,verifyContext}={}){
   if(!owner?.shadow||!Array.isArray(locations)||typeof verifyContext!=='function')return null;
   owner.shadow.getElementById('gr-ma-tracker-settings')?.remove();
-  const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?words.de:words.en;
+  const t=localize(owner._languageValue?.()||'Deutsch',words.de,words.en);
   const root=node('div');root.id='gr-ma-tracker-settings';
   const style=node('style');
   style.textContent=`#gr-ma-tracker-settings{position:fixed;inset:0;z-index:2147483640;background:#030a10dc;display:grid;place-items:center;padding:12px;box-sizing:border-box}

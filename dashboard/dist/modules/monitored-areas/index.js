@@ -1,3 +1,4 @@
+import {translate,localize} from './i18n.js?v=41469r1';
 // MA-020: optional, profile-owned cleanup reminder. Never acts on To-do data.
 import { registerModule } from "../core/registry.js?v=4141r1";
 import { openMigrationWizard } from "./migration-wizard.js?v=41440r1";
@@ -69,7 +70,7 @@ export function initializeMonitoredAreas(owner, enabled = false) {
   };
   const show = () => {
     if (stopped || dialog?.open || !owner.shadow || !storageReady()) return;
-    const t = COPY[/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.() || "Deutsch")?"de":"en"];
+    const t = localize(owner._languageValue?.() || "Deutsch", COPY.de, COPY.en);
     const MA_CLOSE_MATCH_SETTINGS = MA_PREMIUM_CLOSE;
     shadow = document.createElement("div");
     shadow.className="gr-ma-cleanup-wrapper";
@@ -201,7 +202,7 @@ export function initializeMonitoredAreas(owner, enabled = false) {
       const link = document.createElement("button");
       link.type = "button";
       link.dataset.ma020CleanupHelp = "true";
-      link.textContent = "Standortübernahme · Local To-do";
+      link.textContent = translate(owner._languageValue?.() || "Deutsch", "Standortübernahme · Local To-do", "Location migration · Local To-do");
       link.style.cssText = "display:block;width:100%;min-height:44px;margin:0 0 12px;padding:10px 14px;border:1px solid #c7a15c;border-radius:9px;background:linear-gradient(#25323b,#101a22);color:#f5dc9e;font-size:14px;font-weight:600;cursor:pointer;text-align:start";
       link.addEventListener("click", () => {
         owner._closeHelp?.(false);

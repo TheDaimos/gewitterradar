@@ -1,3 +1,4 @@
+import {translate} from './i18n.js?v=41469r1';
 /** Smartphone presentation only. Existing controls, records and mutation ports stay authoritative. */
 export const MOBILE_WORKSPACE_STYLES=`
 .gr-ma-mobile-tabs,.gr-ma-more>summary{display:none}.gr-ma-more,.gr-ma-more-body{display:contents}.gr-ma-batch-count{display:none;font:650 12px system-ui;color:#d9e8f4}
@@ -46,14 +47,15 @@ export const MOBILE_WORKSPACE_STYLES=`
 @media(min-width:601px){.gr-ma-row-selection{display:contents}}
 
 `;
-export function installMobileWorkspace({root,panel,header,tools,filterRow,actionRow,alphabet,reloadButton,profileButton,selectVisibleButton,selectionToolbar,list,context,onDetails,german=true}){
+export function installMobileWorkspace({root,panel,header,tools,filterRow,actionRow,alphabet,reloadButton,profileButton,selectVisibleButton,selectionToolbar,list,context,onDetails,language='Deutsch'}){
+ const say=(de,en)=>translate(language,de,en);
  const lifetime=new AbortController(),options={signal:lifetime.signal};let pane='list';
- const tabs=document.createElement('nav');tabs.className='gr-ma-mobile-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',german?'Standortansicht':'Location view');
+ const tabs=document.createElement('nav');tabs.className='gr-ma-mobile-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',say('Standortansicht','Location view'));
  list.id='gr-ma-mobile-list';context.id='gr-ma-mobile-context';
- const buttons=['list','details'].map((value,i)=>{const b=document.createElement('button');b.type='button';b.textContent=german?['Standorte','Standortdetails'][i]:['Locations','Location details'][i];b.setAttribute('role','tab');b.setAttribute('aria-controls',i?context.id:list.id);b.onclick=()=>show(value,true);tabs.append(b);return b;});
+ const buttons=['list','details'].map((value,i)=>{const b=document.createElement('button');b.type='button';b.textContent=i?say('Standortdetails','Location details'):say('Standorte','Locations');b.setAttribute('role','tab');b.setAttribute('aria-controls',i?context.id:list.id);b.onclick=()=>show(value,true);tabs.append(b);return b;});
  header.after(tabs);
- const more=document.createElement('details');more.className='gr-ma-more';const summary=document.createElement('summary');summary.textContent=german?'Mehr':'More';summary.setAttribute('aria-label',german?'Weitere Werkzeuge':'More tools');
- const body=document.createElement('div');body.className='gr-ma-more-body';const alpha=document.createElement('button');alpha.type='button';alpha.textContent=german?'Alphabetfilter A–Z':'Alphabet filter A–Z';alpha.setAttribute('aria-expanded','false');
+ const more=document.createElement('details');more.className='gr-ma-more';const summary=document.createElement('summary');summary.textContent=say('Mehr','More');summary.setAttribute('aria-label',say('Weitere Werkzeuge','More tools'));
+ const body=document.createElement('div');body.className='gr-ma-more-body';const alpha=document.createElement('button');alpha.type='button';alpha.textContent=say('Alphabetfilter A–Z','Alphabet filter A–Z');alpha.setAttribute('aria-expanded','false');
  alpha.onclick=()=>{const open=panel.dataset.alphabet!=='true';panel.dataset.alphabet=String(open);alpha.setAttribute('aria-expanded',String(open));more.open=false;if(open)alphabet.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});};
  body.append(reloadButton,profileButton,selectVisibleButton,alpha);more.append(summary,body);actionRow.append(more);alpha.className='gr-ma-mobile-alpha';
  const phone=matchMedia('(max-width:600px)'),syncTools=()=>{more.open=!phone.matches;};phone.addEventListener('change',syncTools,options);syncTools();body.addEventListener('click',event=>{if(phone.matches&&event.target.closest('button'))more.open=false;});
@@ -62,7 +64,7 @@ export function installMobileWorkspace({root,panel,header,tools,filterRow,action
  function show(next,focus=false){pane=next;panel.dataset.mobilePane=next;buttons.forEach((b,i)=>{b.setAttribute('aria-selected',String((i?'details':'list')===next));b.tabIndex=(i?'details':'list')===next?0:-1;});if(next==='details')onDetails();if(focus)buttons[next==='details'?1:0].focus({preventScroll:true});}
  tabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();show(e.key==='Home'?'list':e.key==='End'?'details':pane==='list'?'details':'list',true);};
  bindMobileViewport(root,options);show('list');
- return {show,get pane(){return pane;},update:total=>{count.textContent=total+' '+(german?'ausgewählt':'selected');},dispose:()=>lifetime.abort()};
+ return {show,get pane(){return pane;},update:total=>{count.textContent=total+' '+(say('ausgewählt','selected'));},dispose:()=>lifetime.abort()};
 }
 export function bindMobileViewport(root,options){
  const viewport=()=>{const v=globalThis.visualViewport;if((v?.width||innerWidth)<=600){for(const [property,value] of Object.entries({top:(v?.offsetTop||0)+'px',left:(v?.offsetLeft||0)+'px',width:(v?.width||innerWidth)+'px',height:(v?.height||innerHeight)+'px',bottom:'auto',right:'auto'}))root.style.setProperty(property,value,'important');}else for(const property of ['top','left','width','height','bottom','right'])root.style.removeProperty(property);};

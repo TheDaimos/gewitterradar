@@ -31,3 +31,41 @@ test('values are placed into translated texts and no table entry is lost',async(
   for(const language of OWN)assert.notEqual(translate(language,de,en),en,`${language} ${en}`);
  assert.equal(pdfLanguage('Polski'),'English');assert.equal(pdfLanguage('Français'),'Français');
 });
+
+// The dialogs that keep whole text blocks or write pairs with say()/translate().
+test('every text of every dialog has an entry in all 13 tables with the same placeholders',()=>{
+ const found=new Map();
+ const add=(de,en,where)=>{if(!found.has(en))found.set(en,[de,where]);};
+ const blockEnd=(s,i)=>{let d=0,q=null;for(let j=i;j<s.length;j++){const c=s[j];if(q){if(c==='\\')j++;else if(c===q)q=null;}else if('\'"`'.includes(c))q=c;else if(c==='{')d++;else if(c==='}'&&!--d)return j+1;}};
+ const objectAfter=(s,mark)=>{const i=s.indexOf(mark);if(i<0)return null;const a=i+mark.length-1;return s.slice(a,blockEnd(s,a));};
+ const walk=(de,en,where)=>{if(typeof en==='string')add(de,en,where);
+  else if(typeof en==='function'){let n;const arg=()=>new Proxy({},{get:(_,k)=>k===Symbol.toPrimitive||k==='toString'?()=>'{'+(n++)+'}':arg()});
+   n=0;const d=de(...Array.from({length:en.length},arg));n=0;const e=en(...Array.from({length:en.length},arg));add(d,e,where);}
+  else if(en&&typeof en==='object')for(const k of Object.keys(en))walk(de?.[k],en[k],where);};
+ const blocks={'activation-settings':'const words={','location-manager':'const COPY={','notification-settings':'const words={','profile-sharing':'const LANG={','tracker-settings':'const words={',index:'const COPY = Object.freeze({'};
+ for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.js')&&f!=='i18n.js')){
+  const name=file.slice(0,-3),s=fs.readFileSync(new URL(file,dir),'utf8');
+  if(blocks[name]){const o=eval('('+objectAfter(s,blocks[name])+')');walk(o.de,o.en,name);}
+  if(name==='location-overview'){const i=s.indexOf('localize(language,{')+'localize(language,'.length,j=blockEnd(s,i),k=s.indexOf('{',j);walk(eval('('+s.slice(i,j)+')'),eval('('+s.slice(k,blockEnd(s,k))+')'),name);}
+  const L=`('(?:[^'\\\\]|\\\\.)*'|"(?:[^"\\\\]|\\\\.)*"|\`(?:[^\`\\\\]|\\\\.)*\`)`;
+  for(const m of s.matchAll(new RegExp('(?:\\bsay\\(|\\btranslate\\([^\'"`\\n]*?(?:\\([^()]*\\)[^\'"`\\n]*?)?,\\s*)'+L+'\\s*,\\s*'+L+'\\)','g'))){
+   const lit=v=>{if(v[0]==='`'){let n=0;return v.slice(1,-1).replace(/\$\{[^}]*\}/g,()=>'{'+(n++)+'}');}return eval(v);};
+   add(lit(m[1]),lit(m[2]),name);}
+  if(name==='location-manager')for(const m of s.matchAll(/\['[a-z_]+','([^']*)','([^']*)'/g))add(m[1],m[2],name);
+  if(name==='tracker-filter')for(const m of s.matchAll(/^ \['\w+','([^']*)','([^']*)','([^']*)','([^']*)'\]/gm)){add(m[1],m[3],name);add(m[2],m[4],name);}
+ }
+ const source=fs.readFileSync(new URL('i18n.js',dir),'utf8');
+ const keys=eval(source.slice(source.indexOf('const K=[')+8,source.indexOf('const T={')).trim().replace(/;$/,''));
+ assert.ok(found.size>400,String(found.size));
+ assert.deepEqual([...found.keys()].filter(en=>!keys.includes(en)),[]);
+ const tables=eval('('+source.slice(source.indexOf('const T={')+8,source.indexOf('\n};',source.indexOf('const T={'))+2)+')');
+ const marks=text=>(text.match(/\{\d\}/g)||[]).sort().join('');
+ // 13 complete tables; the four dialects hold only their own wordings and otherwise show German.
+ const complete=Object.entries(tables).filter(([,table])=>Array.isArray(table));
+ assert.equal(complete.length,13);
+ assert.deepEqual(Object.keys(tables).filter(code=>!Array.isArray(tables[code])).sort(),['bar','nds','swg','sxu']);
+ for(const [code,table] of complete){
+  assert.equal(table.length,keys.length,code);
+  assert.deepEqual(keys.filter((key,i)=>!table[i]?.trim()||marks(table[i])!==marks(key)),[],code);
+ }
+});

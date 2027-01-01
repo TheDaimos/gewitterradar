@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const root=new URL('../',import.meta.url);
-const wizard=readFileSync(new URL('frontend/modules/monitored-areas/migration-wizard.js',root),'utf8');
+// Dialog markup reads its texts through say(); the checks look at the German wording.
+const plain=text=>text.replace(/\$\{say\('((?:[^'\\]|\\.)*)','(?:[^'\\]|\\.)*'\)\}/g,'$1');
+const wizard=plain(readFileSync(new URL('frontend/modules/monitored-areas/migration-wizard.js',root),'utf8'));
 const manager=readFileSync(new URL('frontend/modules/monitored-areas/location-manager.js',root),'utf8');
 const cleanup=readFileSync(new URL('frontend/modules/monitored-areas/index.js',root),'utf8');
 const grSettings=readFileSync(new URL('frontend/modules/ui/skeleton.js',root),'utf8');

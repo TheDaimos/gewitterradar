@@ -1,5 +1,6 @@
+import {localize} from './i18n.js?v=41469r1';
 // MA B3: the two administrator switches for server-side capture and push.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41468r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41469r1';
 
 const words={
  de:{title:'Erfassung und Versand',maintenance:'Sicherung & Wiederherstellung',busy:'Wird geladen …',load:'Status nicht verfügbar.',capture:'Erfassung',push:'Push-Versand',
@@ -27,7 +28,7 @@ const words={
 export function openActivationSettings(owner,{load,set,setLimit,openMaintenance,verifyContext}={}){
  if(!owner?.shadow||![load,set,verifyContext].every(f=>typeof f==='function'))return null;
  owner.shadow.getElementById('gr-ma-activation')?.remove();
- const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?words.de:words.en;
+ const t=localize(owner._languageValue?.()||'Deutsch',words.de,words.en);
  const dialog=premiumDialog(owner,t.title,{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-activation';

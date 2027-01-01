@@ -1158,3 +1158,17 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Nur DEV, nicht auf HA installiert oder geprüft, kein FINAL.
 - Behoben: Das Speichern eines Blitzes durchsuchte die gesamte Historie des Standorts. Lokal mit 10 Standorten und 35.000 Meldungen: 18 → 360 Blitze je Sekunde; der Durchsatz hängt nicht mehr spürbar von der Datenmenge ab.
 - Consumer-/Entitätenstatus liest importierte Meldungen nur noch für das betrachtete Zeitfenster.
+
+## V4.14.68 DEV — 2027-01-01 (Monitored Areas: Langzeitbetrieb, Abbruchsicherheit, Wiederherstellung) · HA 0.25.254
+
+- Erfassung: Vorfilter je Standort, Warteschlange 10.000 statt kleiner; verlorene Meldungen werden als Datenlücke `events_lost` festgehalten.
+- Langer Stillstand unterbricht Sitzungen ohne neue Ereignisse oder Push. Wiederhergestellte Sitzungen melden keinen neuen Abschluss.
+- Journal, Analyse, Sicherung und Wartung sparsamer bei sehr großen Datenbeständen. Keine Schemaänderung.
+- Lokal getestet (synthetische Daten bis 2 Millionen Meldungen). Nicht auf Home Assistant geprüft.
+
+## V4.14.69 DEV — 2027-01-01 (Monitored Areas: Übersetzungen) · HA 0.25.255
+
+- Die älteren Dialoge (Standortverwaltung, Übersicht, Freigaben, Profilkopie, Filter, Tracker, Benachrichtigungen, Aktivierung, Blitzortung-Einrichtung, Übernahme) sind jetzt in 13 weiteren Sprachen übersetzt. Dialekte zeigen ohne eigene Formulierung Deutsch.
+- Die neuen Übersetzungen sind maschinell erstellt und nicht von Muttersprachlern geprüft.
+- Ein automatischer Test prüft Vollständigkeit und Platzhalter aller Einträge.
+- Lokal getestet, auch im Headless-Browser auf Handybreite. Nicht auf Home Assistant geprüft, nicht abgenommen.

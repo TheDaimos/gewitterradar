@@ -1,6 +1,7 @@
+import {translate,localize} from './i18n.js?v=41469r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41468r1';
-import {openProfileCopy} from './profile-copy.js?v=41468r1';
+import {premiumDialog,MA_PREMIUM_FRAME_STYLES,MA_PROFILE_CHEVRON_STYLES,MA_METAL_CONTROLS_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41469r1';
+import {openProfileCopy} from './profile-copy.js?v=41469r1';
 // MA-022: profile share/transfer UI; never mutate Local To-do or remove final links.
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const PROFILE=/^[0-9a-f]{32}$/;
@@ -87,7 +88,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  shareLocation,updatePreferences,listShareTargets,listAdminPlaces,adminGrant,copyProfile,listProfileAccess,admin=false,refresh,verifyContext,makeRequestId,initialLocationIds=[]}={}){
  if(!owner?.shadow||typeof verifyContext!=="function")return null;
  owner.shadow.getElementById("gr-ma022-overlay")?.__dispose?.();
- const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||"Deutsch")?LANG.de:LANG.en;
+ const language=owner._languageValue?.()||"Deutsch",say=(de,en)=>translate(language,de,en),t=localize(language,LANG.de,LANG.en);
  const openedIdentity=String(owner._hass?.user?.id)+'|'+String(owner._settingsVault?.profile?.id);
  const previousView=profileViewCache.get(owner);const savedView=previousView?.identity===openedIdentity?previousView:null;
  const returnFocus=owner.shadow.activeElement;
@@ -99,7 +100,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const img=el("img");img.alt="";img.draggable=false;
  img.src=new URL("../../assets/gewitterradar-close-round-gold-hires.png",import.meta.url).href;
  exit.append(img);head.append(headCopy,exit);
- const back=button(t===LANG.de?'Zurück':'Back',()=>{if(!busy)closeOverlay();});back.className='gr-ma042-profile-back';
+ const back=button(say('Zurück','Back'),()=>{if(!busy)closeOverlay();});back.className='gr-ma042-profile-back';
  const backChevron=el('span');backChevron.className='release-history-future-chevron';backChevron.setAttribute('aria-hidden','true');back.prepend(backChevron);head.append(back);
  const scroll=el("div",null,"gr-ma022-scroll");
  scroll.append(el("p",mode==="db_active"?t.note:t.pending,"gr-ma022-hint"));
@@ -110,7 +111,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  function switchMode(value){currentMode=value;if(value==='advanced'&&!advancedLoaded){advancedLoaded=true;if(admin)void loadAdminPlaces();void loadDirectory();}grid.hidden=value!=='share';copyPane.hidden=value!=='copy';advancedPane.hidden=value!=='advanced';footBtns.hidden=value!=='share';for(const [tab,key] of [[shareTab,'share'],[copyTab,'copy'],[advancedTab,'advanced']])tab.setAttribute('aria-pressed',String(value===key));if(value==='copy'&&!copyMounted){copyMounted=true;void openProfileCopy(owner,{mount:copyPane,listShareTargets,copyProfile,listProfileAccess,valid:verifyContext,refresh:async()=>{await loadProfileAccess();await refresh?.();}});}}
  copyTab.hidden=!admin||typeof copyProfile!=='function';
  const grid=el("div",null,"gr-ma022-grid"),left=el("section",null,"gr-ma022-card");
- left.append(el("h3","Standortfreigaben"),el("p","Bestehende Zugriffe bleiben erhalten. Markiere weitere Standorte zum Ergänzen.","gr-ma022-hint"));
+ left.append(el("h3","Standortfreigaben"),el("p",say("Bestehende Zugriffe bleiben erhalten. Markiere weitere Standorte zum Ergänzen.",'Existing access is kept. Mark further locations to add.'),"gr-ma022-hint"));
  const filterWrap=el("div",null,"gr-ma022-field"),filter=el("input");
  filter.type="search";filter.placeholder=t.filter;filter.setAttribute("aria-label",t.filter);filter.value=savedView?.query||"";filterWrap.append(filter);
  const choiceBtns=el("div",null,"gr-ma022-row"),list=el("div",null,"gr-ma022-place-list");
@@ -122,7 +123,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const permitted=()=>verifyContext()===true&&(mode==="db_active"||admin===true);
  const all=button(t.selectVisible,()=>{for(const p of ma022Choices(places,filter.value))if(p.linked_to_profile!==true&&p.can_grant!==false)picked.add(p.uid);render()});
  const clear=button(t.clear,()=>{picked.clear();render()});choiceBtns.append(all,clear);
- const moreProfiles=button('Weitere Standorte laden',()=>void loadProfileAccess(true));moreProfiles.hidden=true;left.append(filterWrap,choiceBtns,list,count,moreProfiles);
+ const moreProfiles=button(say('Weitere Standorte laden','Load more locations'),()=>void loadProfileAccess(true));moreProfiles.hidden=true;left.append(filterWrap,choiceBtns,list,count,moreProfiles);
  const right=el("div"),target=el("section",null,"gr-ma022-card");target.append(el("h3",t.title));
  const makeField=(label)=>{const wrapper=el("div",null,"gr-ma022-field"),input=el("input");input.type="text";input.autocomplete="off";wrapper.append(el("label",label),input);return [wrapper,input]};
  const [userWrap,user]=makeField(t.targetUser),[profileWrap,profile]=makeField(t.targetProfile);user.maxLength=128;profile.maxLength=32;
@@ -145,7 +146,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   ownSelect.replaceChildren();const blank=el("option",t.ownProfiles);blank.value="";ownSelect.append(blank);
   for(const entry of own&&Array.isArray(owner._settingsVault?.profiles)?owner._settingsVault.profiles:[]){
    if(!PROFILE.test(String(entry?.id||"")))continue;
-   const o=el("option",entry.name||'Unbenanntes Profil');o.value=entry.id;ownSelect.append(o);
+   const o=el("option",entry.name||say('Unbenanntes Profil','Unnamed profile'));o.value=entry.id;ownSelect.append(o);
   }ownBox.hidden=!own||ownSelect.options.length<=1;
  };
  ownSelect.addEventListener("change",()=>{if(ownSelect.value)profile.value=ownSelect.value});
@@ -189,22 +190,22 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  user.addEventListener("input",syncOwnProfiles);
  const technical=el('details');technical.append(el('summary','Technische Details'),userWrap,profileWrap);
  const technicalTarget=el('details');technicalTarget.append(el('summary','Technische Zielzuordnung'),directoryUserBox,directoryProfileBox,technical,ownRow,ownBox,directoryNote,el('p',t.targetInfo,'gr-ma022-hint'));
- const subjectSelect=el('select'),subjectLabel=el('label','GR-Profil auswählen');subjectSelect.setAttribute('aria-label','GR-Profil auswählen');subjectLabel.append(subjectSelect);
- const activeInfo=el('p','Aktives GewitterRadar-Profil: '+(owner._settingsVault?.profile?.name||'Aktuelles Profil'),'gr-ma022-hint');
- target.replaceChildren(el('h3','Profil & Aktionen'),activeInfo,subjectLabel,el('p','Die Liste zeigt die aktuellen Standortzugriffe dieses Profils. Übernehmen ergänzt die markierten Standorte.','gr-ma022-hint'));
+ const subjectSelect=el('select'),subjectLabel=el('label',say('GR-Profil auswählen','Choose GR profile'));subjectSelect.setAttribute('aria-label',say('GR-Profil auswählen','Choose GR profile'));subjectLabel.append(subjectSelect);
+ const activeInfo=el('p',say('Aktives GewitterRadar-Profil: ','Active GewitterRadar profile: ')+(owner._settingsVault?.profile?.name||say('Aktuelles Profil','Current profile')),'gr-ma022-hint');
+ target.replaceChildren(el('h3',say('Profil & Aktionen','Profile & actions')),activeInfo,subjectLabel,el('p',say('Die Liste zeigt die aktuellen Standortzugriffe dieses Profils. Übernehmen ergänzt die markierten Standorte.','The list shows the current location access of this profile. Apply adds the marked locations.'),'gr-ma022-hint'));
  const originalPlaces=[...places];
  let subjects=[],subjectLoading=false,subjectSequence=0,verifiedInventory=false,inventoryRead=false,profileCursor=null;
  async function loadProfileAccess(next=false,reset=false){
   if(typeof listProfileAccess!=='function'||!subjects[Number(subjectSelect.value)]||!permitted())return;
   const row=subjects[Number(subjectSelect.value)],sequence=++subjectSequence;subjectLoading=true;verifiedInventory=false;inventoryRead=false;if(reset){picked.clear();places=[];}if(!next)profileCursor=null;user.value=row.user;profile.value=row.profile;render();
-  try{const response=await listProfileAccess(row.user,row.profile,filter.value,next?profileCursor:null);if(!overlay.isConnected||!permitted()||sequence!==subjectSequence)return;const retained=places.filter(p=>picked.has(p.uid));places=[...new Map([...(next?places:[]),...retained,...response.places].map(p=>[p.uid,p])).values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));allowedIds.clear();for(const place of places){allowedIds.add(place.uid);if(place.linked_to_profile)picked.delete(place.uid);}profileCursor=response.next_cursor||null;moreProfiles.hidden=!profileCursor;inventoryRead=true;verifiedInventory=response.cutover_verified===true;directoryNote.textContent=response.truncated?'Weitere Standorte mit „Weitere Standorte laden“ oder über die Suche anzeigen.':'';}
-  catch{if(overlay.isConnected)setStatus('Standortfreigaben konnten nicht bestätigt werden. Bitte erneut laden.',true);}
+  try{const response=await listProfileAccess(row.user,row.profile,filter.value,next?profileCursor:null);if(!overlay.isConnected||!permitted()||sequence!==subjectSequence)return;const retained=places.filter(p=>picked.has(p.uid));places=[...new Map([...(next?places:[]),...retained,...response.places].map(p=>[p.uid,p])).values()].sort((a,b)=>String(a.name).localeCompare(String(b.name)));allowedIds.clear();for(const place of places){allowedIds.add(place.uid);if(place.linked_to_profile)picked.delete(place.uid);}profileCursor=response.next_cursor||null;moreProfiles.hidden=!profileCursor;inventoryRead=true;verifiedInventory=response.cutover_verified===true;directoryNote.textContent=response.truncated?say('Weitere Standorte mit „Weitere Standorte laden“ oder über die Suche anzeigen.','Show more locations with "Load more locations" or the search.'):'';}
+  catch{if(overlay.isConnected)setStatus(say('Standortfreigaben konnten nicht bestätigt werden. Bitte erneut laden.','The location shares could not be confirmed. Please reload.'),true);}
   finally{if(sequence===subjectSequence){subjectLoading=false;if(overlay.isConnected)render();}}
  }
  subjectSelect.addEventListener('change',()=>{clearTimeout(searchTimer);void loadProfileAccess(false,true);});
  async function loadSubjects(){
   if(!admin){subjects=(owner._settingsVault?.profiles||[]).map(p=>({user:owner._hass?.user?.id,profile:p.id,label:p.name||'GR-Profil'}));}
-  else{try{const users=await listShareTargets(null);for(const entry of users){const profiles=await listShareTargets(entry.id);if(!overlay.isConnected||!permitted())return;for(const p of profiles)subjects.push({user:entry.id,profile:p.id,label:(p.name||'GR-Profil')+' ('+(entry.name||'Home Assistant')+')'});}}catch{if(overlay.isConnected)setStatus('Profilverzeichnis nicht verfügbar. Erweiterte Verwaltung prüfen.',true);}}
+  else{try{const users=await listShareTargets(null);for(const entry of users){const profiles=await listShareTargets(entry.id);if(!overlay.isConnected||!permitted())return;for(const p of profiles)subjects.push({user:entry.id,profile:p.id,label:(p.name||'GR-Profil')+' ('+(entry.name||'Home Assistant')+')'});}}catch{if(overlay.isConnected)setStatus(say('Profilverzeichnis nicht verfügbar. Erweiterte Verwaltung prüfen.','Profile directory not available. Check the advanced management.'),true);}}
   if(!overlay.isConnected||!permitted())return;
   const totals=new Map(),counts=new Map();for(const item of subjects)totals.set(item.label,(totals.get(item.label)||0)+1);
   subjectSelect.replaceChildren();for(const [index,item] of subjects.entries()){counts.set(item.label,(counts.get(item.label)||0)+1);subjectSelect.append(option(String(index),item.label+(totals.get(item.label)>1?' · '+counts.get(item.label):'')));}
@@ -313,15 +314,15 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
  const linksBtn=button(t.check,()=>void loadLinks()),prefBtn=button(t.load,()=>void loadPrefs());
  prefsRow.append(linksBtn,prefBtn);
  const prefsContent=el("div",t.one,"gr-ma022-pref");prefsBox.append(prefsRow,prefsContent);
- right.append(target);grid.append(right,left);const advancedPlaces=el('details');advancedPlaces.append(el('summary','Standorte des aktiven Profils für erweiterte Aktionen auswählen'));
- for(const place of originalPlaces){const label=el('label'),check=el('input');check.type='checkbox';check.onchange=()=>{if(!places.some(p=>p.uid===place.uid)){places.push(place);allowedIds.add(place.uid);}if(check.checked)picked.add(place.uid);else picked.delete(place.uid);render();};label.append(check,el('span',place.name||place.summary||'Standort'));advancedPlaces.append(label);}
+ right.append(target);grid.append(right,left);const advancedPlaces=el('details');advancedPlaces.append(el('summary',say('Standorte des aktiven Profils für erweiterte Aktionen auswählen','Select locations of the active profile for advanced actions')));
+ for(const place of originalPlaces){const label=el('label'),check=el('input');check.type='checkbox';check.onchange=()=>{if(!places.some(p=>p.uid===place.uid)){places.push(place);allowedIds.add(place.uid);}if(check.checked)picked.add(place.uid);else picked.delete(place.uid);render();};label.append(check,el('span',place.name||place.summary||say('Standort','Location')));advancedPlaces.append(label);}
  advancedPane.append(adminSection,technicalTarget,advancedPlaces,prefsBox);scroll.append(grid,copyPane,advancedPane);
  const foot=el("footer",null,"gr-ma022-foot"),status=el("div",null,"gr-ma022-status");
  status.setAttribute("role","status");status.setAttribute("aria-live","polite");
  const footBtns=el("div",null,"gr-ma022-row"),shareBtn=button(t.share,()=>void applyPrimary());
  const transferBtn=button(t.transfer,()=>void execute(true));transferBtn.dataset.danger="true";
- shareBtn.textContent='Standortfreigaben übernehmen';shareBtn.onclick=null;
- const transferHelp=el('p','Übertragen entfernt den Zugriff des bisherigen Profils. Diese erweiterte Aktion nur nach Prüfung verwenden.','gr-ma022-hint');advancedPane.append(transferHelp,transferBtn);
+ shareBtn.textContent=say('Standortfreigaben übernehmen','Apply location shares');shareBtn.onclick=null;
+ const transferHelp=el('p',say('Übertragen entfernt den Zugriff des bisherigen Profils. Diese erweiterte Aktion nur nach Prüfung verwenden.','Transferring removes the access of the previous profile. Use this advanced action only after checking.'),'gr-ma022-hint');advancedPane.append(transferHelp,transferBtn);
  footBtns.append(shareBtn);foot.append(status,footBtns);
  panel.append(head,tabs,scroll,foot);overlay.append(el("style",CSS+ADMIN_STYLE+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n"),panel);
  const redesign=el('style');redesign.textContent=`
@@ -359,8 +360,8 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
    const label=el("label",null,"gr-ma022-place"),box=el("input");
    box.type="checkbox";box.checked=p.linked_to_profile===true||picked.has(p.uid);box.disabled=busy||subjectLoading||p.linked_to_profile===true||p.can_grant===false||(mode!=="db_active"&&!admin);
    box.addEventListener("change",()=>{if(box.checked)picked.add(p.uid);else picked.delete(p.uid);render()});
-   const content=el("span");content.append(el("strong",p.name||p.summary||"Standort"));
-   content.append(el("small",(p.linked_to_profile===true?"Zugriff vorhanden":"Noch nicht freigegeben")));
+   const content=el("span");content.append(el("strong",p.name||p.summary||say("Standort",'Location')));
+   content.append(el("small",(p.linked_to_profile===true?"Zugriff vorhanden":say("Noch nicht freigegeben",'Not shared yet'))));
    label.append(box,content);list.append(label);
   }if(!shown.length)list.append(el("p",subjectLoading?t.busy:t.none,"gr-ma022-hint"));
   count.textContent=picked.size+" "+t.selected;
@@ -375,13 +376,13 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   const subject=subjects[Number(subjectSelect.value)];if(!subject)return;
   const chosen=places.filter(p=>picked.has(p.uid)&&!p.linked_to_profile);if(!chosen.length)return;
   const approved=await new Promise(resolve=>{
-   const confirmation=premiumDialog(owner,'Standortfreigaben bestätigen',{anchor:shareBtn,valid:verifyContext,onClose:()=>resolve(false)});
-   confirmation.body.append(el('p','Die folgenden Standorte für '+subject.label+' ergänzen:'),el('p',chosen.map(p=>p.name).join(', ')));
-   confirmation.footer.append(button('Abbrechen',()=>confirmation.close()),button('Freigaben ergänzen',()=>{resolve(verifyContext()===true);confirmation.close();}));
+   const confirmation=premiumDialog(owner,say('Standortfreigaben bestätigen','Confirm location shares'),{anchor:shareBtn,valid:verifyContext,onClose:()=>resolve(false)});
+   confirmation.body.append(el('p',say('Die folgenden Standorte für ','Add the following locations for ')+subject.label+say(' ergänzen:',':')),el('p',chosen.map(p=>p.name).join(', ')));
+   confirmation.footer.append(button('Abbrechen',()=>confirmation.close()),button(say('Freigaben ergänzen','Add shares'),()=>{resolve(verifyContext()===true);confirmation.close();}));
   });
   if(!approved||!permitted()||!overlay.isConnected)return;
   setBusy(true);let done=0,failed=0;for(const place of chosen){if(!permitted()||!overlay.isConnected)break;try{await adminGrant(place.uid,subject.user,subject.profile,place.revision,makeRequestId());done++;picked.delete(place.uid);}catch{failed++;}}
-  setBusy(false);setStatus(subject.label+': '+done+' Freigaben ergänzt · '+failed+' nicht übernommen',failed>0);await loadProfileAccess();try{await refresh?.();}catch{setStatus(done+' Freigaben bestätigt · '+failed+' nicht übernommen. Standortansicht bitte erneut laden.',true);}if(overlay.isConnected&&permitted())subjectSelect.focus({preventScroll:true});
+  setBusy(false);setStatus(subject.label+': '+done+say(' Freigaben ergänzt · ',' shares added · ')+failed+say(' nicht übernommen',' not applied'),failed>0);await loadProfileAccess();try{await refresh?.();}catch{setStatus(done+say(' Freigaben bestätigt · ',' shares confirmed · ')+failed+say(' nicht übernommen. Standortansicht bitte erneut laden.',' not applied. Please reload the location view.'),true);}if(overlay.isConnected&&permitted())subjectSelect.focus({preventScroll:true});
  }
  async function loadLinks(){
   let place;try{place=selectedPlace()}catch(e){setStatus(e.message,true);return}
@@ -432,7 +433,7 @@ export function openProfileSharing(owner,{mode="legacy",places=[],listLinks,getP
   const chosen=places.filter(p=>picked.has(p.uid)&&UUID.test(p.uid));
   const namedTarget=subjects.find(item=>item.user===target.user&&item.profile===target.profile)?.label||
    ((directoryUsers.find(item=>item.id===target.user)?.name||'Home Assistant')+' / '+(directoryProfile.selectedOptions?.[0]?.textContent||'GewitterRadar-Profil'));
-  const action=(transfer?t.confirmTransfer:t.confirmShare)+"\n"+chosen.map(p=>p.name||p.summary||"Standort").join(", ").slice(0,480)+"\n"+namedTarget;
+  const action=(transfer?t.confirmTransfer:t.confirmShare)+"\n"+chosen.map(p=>p.name||p.summary||say("Standort",'Location')).join(", ").slice(0,480)+"\n"+namedTarget;
   if(!globalThis.confirm?.(action))return;
   setBusy(true);setStatus(t.busy);const successes=[],failures=[];
   for(const p of chosen){

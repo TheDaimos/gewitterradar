@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const path=new URL('../frontend/modules/monitored-areas/migration-wizard.js',import.meta.url);
 const source=readFileSync(path,'utf8');
-const {summarizeSqlitePreview}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {summarizeSqlitePreview}=await import('data:text/javascript;base64,'+Buffer.from(source.replace(/'\.\/i18n\.js[^']*'/,`'${new URL('../frontend/modules/monitored-areas/i18n.js',import.meta.url).href}'`)).toString('base64'));
 const place=(id,archived=false)=>({location_id:id,name:archived?'Hamburg Alt':'Hamburg',
   latitude:53.55,longitude:10.01,archived,revision:1,location_origin:'gr_manual'});
 const rows=[place('a'),place('b',true),place('c')],copy=structuredClone(rows);

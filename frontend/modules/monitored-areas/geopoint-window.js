@@ -1,4 +1,5 @@
-import {MA_PREMIUM_FRAME_STYLES,mountLocationLayer} from './premium-dialog.js?v=41468r1';
+import {translate} from './i18n.js?v=41469r1';
+import {MA_PREMIUM_FRAME_STYLES,mountLocationLayer} from './premium-dialog.js?v=41469r1';
 // MA-026: show the existing Weather Engine GeoPoint output above MA dialogs.
 // All values are read from the real inspector, never synthesized here.
 const node=(tag,text='')=>{const el=document.createElement(tag);el.textContent=String(text);return el;};
@@ -13,8 +14,8 @@ export function openGeoPointWindow(owner,{source,verifyContext}={}){
  const previous=owner.shadow.getElementById('gr-ma-geopoint-window');
  previous?.__dispose?.();previous?.remove();
  const returnFocus=owner.shadow.activeElement||document.activeElement;
- const german=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
- const backText=german?'Zurück':'Back',closeText=german?'Schließen':'Close';
+ const language=owner._languageValue?.()||'Deutsch';
+ const backText=translate(language,'Zurück','Back'),closeText=translate(language,'Schließen','Close');
  const root=node('div');root.id='gr-ma-geopoint-window';
  const style=node('style');style.textContent=`#gr-ma-geopoint-window{position:fixed;inset:0;z-index:2147483646;display:grid;place-items:center;background:#02070be6;padding:12px;box-sizing:border-box;backdrop-filter:blur(8px)}
 #gr-ma-geopoint-window .panel{width:min(720px,100%);max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;border:2px solid #d5b16b;border-radius:20px;background:linear-gradient(180deg,#22313e,#081520 85%);color:#e9dfc8;font:14px/1.5 system-ui;box-shadow:0 24px 75px #000b;padding:15px}

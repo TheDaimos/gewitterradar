@@ -1,6 +1,7 @@
+import {localize} from './i18n.js?v=41469r1';
 // MA B2: own notification targets and settings per location. Nothing is sent from here.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41468r1';
-import {migrationRequestUUID as createRequestId} from './migration-wizard.js?v=41468r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41469r1';
+import {migrationRequestUUID as createRequestId} from './migration-wizard.js?v=41469r1';
 
 const words={
  de:{title:'Benachrichtigungen',busy:'Wird geladen …',mode:'Benachrichtigung',log:'Nur protokollieren',storm:'Erste Meldung (empfohlen)',strikes:'Jede Blitzmeldung',both:'Erste Meldung und jede Blitzmeldung',
@@ -24,7 +25,7 @@ const words={
 export function openNotificationSettings(owner,{placeName='',load,save:persist,test,verifyContext}={}){
  if(!owner?.shadow||![load,persist,verifyContext].every(f=>typeof f==='function'))return null;
  owner.shadow.getElementById('gr-ma-notifications')?.remove();
- const t=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch')?words.de:words.en;
+ const t=localize(owner._languageValue?.()||'Deutsch',words.de,words.en);
  const dialog=premiumDialog(owner,t.title+(placeName?' · '+placeName:''),{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-notifications';
