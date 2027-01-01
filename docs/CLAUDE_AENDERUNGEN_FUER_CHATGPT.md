@@ -204,3 +204,6 @@ Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe
 
 ## 2027-01-01 — V4.14.65 (Abschlussphase 2)
 Implementiert, lokal getestet, CI grün; nicht auf HA DEV geprüft, nicht abgenommen. Stand, offene Entscheidungen und Installationskandidat: `docs/GR_V414_MONITORED_AREAS_V41465_GESAMTSTATUS_2027-01-01.md`. Neue Texte in `frontend/modules/monitored-areas/i18n.js` (Schlüssel = englischer Text).
+
+## 2027-01-01 — Entscheidungen zu Schema V12 und Event-Bus (nur Dokumentation)
+Vom Betreiber freigegeben, nicht implementiert. Verbindlich: Abschnitt 0 in `docs/MA_ENTSCHEIDUNGSVORSCHLAEGE_IMPORT_SCHEMA_EVENTBUS.md`. Ältere Angaben, diese Punkte seien offen, sind damit überholt. V4.14.65 unverändert.

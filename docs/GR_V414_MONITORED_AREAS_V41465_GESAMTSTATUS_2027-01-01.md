@@ -33,8 +33,8 @@ Auf schwächerer Hardware ist mit längeren Zeiten zu rechnen.
 ## Offene Produktentscheidungen
 Einzelheiten und Empfehlungen: `MA_ENTSCHEIDUNGSVORSCHLAEGE_IMPORT_SCHEMA_EVENTBUS.md`.
 1. Schreibender Import: Umfang, Vorauswahl bei gleichen Koordinaten, ob „ersetzen“ angeboten wird.
-2. Schema V12: welche Punkte gebündelt werden (Event-Bus je Standort, Radius 100 km, Importkennzeichen, Pausen als Lücken).
-3. Event-Bus: je Standort oder global, Ratenbegrenzung, Standortname in der Nutzlast.
+2. Schema V12: entschieden (01.01.2027), noch nicht umgesetzt – siehe `docs/MA_ENTSCHEIDUNGSVORSCHLAEGE_IMPORT_SCHEMA_EVENTBUS.md`, Abschnitt 0.
+3. Event-Bus: entschieden (je Standort, Opt-in), noch nicht umgesetzt – ebenda.
 4. Kennzeichnung identischer Meldungen nach mehr als 24 h.
 5. Entitäten nur durch Admin, Zähler über 24 h: so belassen?
 6. Eigener `device_tracker` je Standort (im Konzept, nicht umgesetzt).
