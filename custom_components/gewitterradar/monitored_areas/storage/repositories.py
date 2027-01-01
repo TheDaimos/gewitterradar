@@ -27,7 +27,7 @@ class ReplayConflict(RepositoryError):
 
 # Only internal static identifiers can enter SQL. Values are always bound.
 _FIELDS = {
-    "locations": "location_id name lat lon location_origin created_at updated_at monitor_enabled paused record_enabled mode record_radius_m alarm_radius_linked alarm_radius_m entities_enabled",
+    "locations": "location_id name lat lon location_origin created_at updated_at monitor_enabled paused record_enabled mode record_radius_m alarm_radius_linked alarm_radius_m entities_enabled events_enabled",
     "source_instances": "instance_id cluster_id label",
     "source_nodes": "node_id instance_id label",
     "location_source_refs": "reference_id location_id instance_id entity_id physical_device_id",
@@ -35,11 +35,11 @@ _FIELDS = {
     "profile_preferences": "link_id push_enabled critical_enabled notification_mode closure_enabled quiet_minutes status_push display_settings_json",
     "notification_targets": "link_id target_key verified_state",
     "tracker_refs": "location_id stable_slug unique_id actual_entity_id display_name lifecycle_state",
-    "lightning_reports": "report_id location_id source_key source_event_id replay_key observed_at received_at time_quality strike_lat strike_lon location_lat location_lon distance_m record_radius_m alarm_radius_m location_revision provenance_json",
+    "lightning_reports": "report_id location_id source_key source_event_id replay_key observed_at received_at time_quality strike_lat strike_lon location_lat location_lon distance_m record_radius_m alarm_radius_m location_revision provenance_json origin",
     "possible_duplicates": "location_id report_a report_b reason evidence_json rule_version",
     "sessions": "session_id location_id started_at last_event_at status closed_at event_count min_distance_m gap_seen",
     "session_reports": "location_id session_id report_id",
-    "source_gaps": "gap_id source_key location_id started_at ended_at cause coverage_confidence",
+    "source_gaps": "gap_id source_key location_id started_at ended_at cause coverage_confidence start_quality evidence_json",
     "runtime_checkpoint": "singleton last_observed_at clean_shutdown generation",
 }
 _FIELDS = {name: frozenset(fields.split()) for name, fields in _FIELDS.items()}

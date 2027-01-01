@@ -106,7 +106,7 @@ export const locationLetters=(places,query='')=>[...new Set(places.filter(p=>loc
 export const radiusMeters=value=>{
   if(String(value??'').trim()==='')return NaN;
   const km=Number(value);
-  return Number.isFinite(km)&&km>=0&&km<=50?Math.round(km*1000):NaN;
+  return Number.isFinite(km)&&km>=0&&km<=100?Math.round(km*1000):NaN;
 };
 const COPY={
  de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',
@@ -127,7 +127,7 @@ const COPY={
   journalOpenError:'Das Blitzjournal konnte nicht geöffnet werden. Bitte die Seite neu laden (Strg+F5 bzw. App neu starten).',
   journalHint:'Das Journal kann momentan nicht geladen werden. Die Standortdaten bleiben unverändert.',journalLatest:'letzte Blitze',
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
-  saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–50 km)',
+  saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–100 km)',
   savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'Geo · Information',detailGeoError:'Geo · Information nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
   renamePrompt:'Neuen Namen eingeben',renameTitle:'Standort umbenennen',renameSave:'Speichern',renameCancel:'Abbrechen',renameHint:'Neuer Standortname (max. 120 Zeichen)',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
   error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',
@@ -152,7 +152,7 @@ const COPY={
   journalOpenError:'The lightning journal could not be opened. Please reload the page or restart the app.',
   journalHint:'The journal is temporarily unavailable. Location data remains unchanged.',journalLatest:'latest strikes',
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
-  saveSettings:'Save settings',invalidRadius:'Invalid radius (0–50 km)',
+  saveSettings:'Save settings',invalidRadius:'Invalid radius (0–100 km)',
   savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'Geo · Information',detailGeoError:'Geo · Information unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
   renamePrompt:'Enter new name',renameTitle:'Rename location',renameSave:'Save',renameCancel:'Cancel',renameHint:'New location name (up to 120 characters)',archiveConfirm:'Archive location? It can be restored.',
   error:'Action not completed',busy:'Please wait …',migration:'Review SQLite migration',
@@ -851,11 +851,11 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           }
           mode.value=source.mode||'both';field(t.detailMode,mode);
           const radius=document.createElement('input');radius.type='number';radius.inputMode='decimal';
-          radius.min='0';radius.max='50';radius.step='0.5';radius.value=String((source.record_radius_m||0)/1000);
+          radius.min='0';radius.max='100';radius.step='0.5';radius.value=String((source.record_radius_m||0)/1000);
           field(t.detailRadius+' (km)',radius);
           const linked=flag('alarm_radius_linked',t.linkedRadius||'Alarmradius gekoppelt');
           const alarm=document.createElement('input');alarm.type='number';alarm.inputMode='decimal';
-          alarm.min='0';alarm.max='50';alarm.step='0.5';alarm.value=String((source.alarm_radius_m||0)/1000);
+          alarm.min='0';alarm.max='100';alarm.step='0.5';alarm.value=String((source.alarm_radius_m||0)/1000);
           alarm.disabled=linked.checked;linked.addEventListener('change',()=>{
             alarm.disabled=linked.checked;if(linked.checked)alarm.value=radius.value;
           });
@@ -868,7 +868,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             const recordMeters=km(radius);
             const alarmMeters=linked.checked?recordMeters:km(alarm);
             if(!Number.isInteger(recordMeters)||!Number.isInteger(alarmMeters)){
-              feedback.textContent=t.invalidRadius||'Ungültiger Radius (0–50 km)';return;
+              feedback.textContent=t.invalidRadius||'Ungültiger Radius (0–100 km)';return;
             }
             const patch={
               monitor_enabled:+controls.monitor_enabled.checked,

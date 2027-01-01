@@ -56,7 +56,6 @@ async def add_profile(database, location, profile, quiet):
 
 @pytest.fixture
 async def home(db):  # noqa: F811
-    await EventStore(Repositories(db)).ensure_capture_schema()
     await confirm_cutover(db)
     return await add_location(db, A, radius=10000)
 
@@ -92,7 +91,6 @@ async def test_two_profiles_have_independent_windows(db, home):  # noqa: F811
 
 
 async def test_alarm_radius_differs_from_record_radius(db):  # noqa: F811
-    await EventStore(Repositories(db)).ensure_capture_schema()
     await confirm_cutover(db)
     wide = await add_location(db, A, radius=1000, alarm=20000)
     await feed(db, 0, distance=5000.0)
@@ -193,7 +191,6 @@ async def test_gap_just_before_closure_restarts_quiet(db, home):  # noqa: F811
 
 async def test_alarm_without_raw_recording(db):  # noqa: F811
     store = EventStore(Repositories(db))
-    await store.ensure_capture_schema()
     await confirm_cutover(db)
     location = await add_location(db, A, radius=10000, record_enabled=0)
     strike_data = {"replay_key": "one", "source_event_id": None, "observed_at": T0, "received_at": T0,

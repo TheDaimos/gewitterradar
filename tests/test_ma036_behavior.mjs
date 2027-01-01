@@ -8,6 +8,6 @@ assert.equal(locationMatches(places[1],'ALM','A'),true);
 assert.equal(locationMatches(places[1],'ALM','B'),false);
 assert.equal(locationInitial({name:'Évora'}),'E');
 assert.equal(locationMatches({name:'東京'},'京','#'),true);
-for(const value of ['', ' ', null, undefined, 'oops', '-1','50.01',Infinity])assert.ok(Number.isNaN(radiusMeters(value)),String(value));
-assert.equal(radiusMeters('0'),0);assert.equal(radiusMeters('50'),50000);assert.equal(radiusMeters('12.345'),12345);
+for(const value of ['', ' ', null, undefined, 'oops', '-1','100.01',Infinity])assert.ok(Number.isNaN(radiusMeters(value)),String(value));
+assert.equal(radiusMeters('0'),0);assert.equal(radiusMeters('50'),50000);assert.equal(radiusMeters('100'),100000);assert.equal(radiusMeters('12.345'),12345);
 console.log('PASS MA-036 substring/diacritic/initial filters and empty/boundary radius validation');

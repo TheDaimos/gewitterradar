@@ -9,6 +9,8 @@ import sqlite3
 from threading import Lock, Thread
 from typing import Callable, TypeVar
 
+from .backup import MigrationBlocked
+from .capture_schema import upgrade_to_current
 from .schema import initialize_schema, UnsupportedSchema
 from .errors import (DatabaseUnavailable, DatabaseOverloaded, StorageError,
                      StorageIntegrityError, StorageState, StorageStatus, classify, fault_status)
@@ -70,7 +72,9 @@ class Database:
             conn.execute("PRAGMA synchronous=FULL")
             if tuple(conn.execute("PRAGMA quick_check").fetchall()) != (("ok",),):
                 raise StorageIntegrityError("database integrity check failed")
+            fresh = conn.execute("PRAGMA user_version").fetchone()[0] == 0
             initialize_schema(conn)
+            upgrade_to_current(conn, expected, fresh=fresh)
             return conn
         except BaseException:
             conn.close()
@@ -128,7 +132,7 @@ class Database:
             self._fault(code,"open" if not ready.done() else "worker")
             if not ready.done():
                 # Preserve existing typed path/permission/schema errors for callers.
-                if isinstance(exc,(ValueError,PermissionError,UnsupportedSchema)):
+                if isinstance(exc,(ValueError,PermissionError,UnsupportedSchema,MigrationBlocked)):
                     ready.set_exception(exc)
                 else:
                     ready.set_exception(StorageError(code,"open"))

@@ -35,7 +35,6 @@ class Vault:
 
 @pytest.fixture
 async def env(hass, db):  # noqa: F811
-    await EventStore(Repositories(db)).ensure_capture_schema(push=True)   # V11 exists only with push
     await confirm_cutover(db, "alice", ALICE)
     add_source(hass, A)
     location = await add_location(db, A, "Testort", linked=False)
@@ -391,43 +390,22 @@ async def test_switches_reload_without_restart_and_never_enable_profiles(hass, t
     await confirm_cutover(entry.runtime_data.monitored_areas.database, "alice", ALICE)
     add_source(hass, A)
     version = lambda: schema(entry.runtime_data.monitored_areas)  # noqa: E731
-    assert await version() == 9                                   # nothing migrates by itself
+    assert await version() == 12                                  # migrated when opened
 
     error, state = await activation.async_set(hass, "capture", True)
     assert error is None and state["capture_running"] and not state["push_running"]
-    assert await version() == 10                                  # push off: no V11
 
     error, state = await activation.async_set(hass, "push", True)
-    assert error is None and state["push_running"] and state["schema_version"] == 11
+    assert error is None and state["push_running"] and state["schema_version"] == 12
     assert state["deliveries"]["accepted"] == 0
 
     error, state = await activation.async_set(hass, "capture", False)
     assert error is None and not state["capture_running"] and not state["push_requested"]
-    assert await version() == 11                                  # nothing is migrated back
 
     error, state = await activation.async_set(hass, "capture", True)
     assert state["capture_running"] and not state["push_running"]  # push stays off
     database = entry.runtime_data.monitored_areas.database
     assert await sql(database, "SELECT count(*) FROM profile_preferences WHERE push_enabled=1") == [(0,)]
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    await hass.async_block_till_done()
-
-
-async def test_blocked_v11_migration_keeps_capture_running_and_reverts_the_switch(hass, tmp_path, monkeypatch):
-    entry = await setup_entry(hass, tmp_path)
-    await confirm_cutover(entry.runtime_data.monitored_areas.database, "alice", ALICE)
-    add_source(hass, A)
-    assert (await activation.async_set(hass, "capture", True))[0] is None
-    real = capture_schema.create_backup
-
-    def no_space(*args, **kwargs):
-        raise MigrationBlocked("insufficient_space")
-
-    monkeypatch.setattr(capture_schema, "create_backup", no_space)
-    error, state = await activation.async_set(hass, "push", True)
-    assert error == "insufficient_space"
-    assert state["capture_running"] and not state["push_requested"] and state["schema_version"] == 10
-    monkeypatch.setattr(capture_schema, "create_backup", real)
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
 
@@ -445,23 +423,6 @@ async def test_switch_commands_are_for_administrators(hass, tmp_path, hass_ws_cl
     await admin.send_json_auto_id({"type": "gewitterradar/monitored_areas_activation"})
     answer = await admin.receive_json()
     assert answer["success"] and answer["result"]["capture_running"] is False
-
-
-async def test_v10_and_v11_backup_restore_and_older_code(tmp_path, db):  # noqa: F811
-    """A real rollback: V11 is left untouched by V10 code; the verified backup restores V10."""
-    store = EventStore(Repositories(db))
-    await store.ensure_capture_schema()
-    assert await store.ensure_capture_schema() is None
-    backup = await store.ensure_capture_schema(push=True)
-    assert backup.name.startswith("monitored_areas-v10-")
-    assert await store.ensure_capture_schema() is None             # push off again: stays V11
-    path, config = db._path, db._root
-    await db.async_stop()
-    recovery_tool.restore(config, backup.name)
-    with sqlite3.connect(path) as conn:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 10
-        assert conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-    assert list((path.parent / "backups").glob("replaced-*.sqlite3"))
 
 
 async def open_window(env, user):

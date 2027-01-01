@@ -47,7 +47,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
  const date=()=>{const input=el('input');input.type='date';return input;};
  const from=date(),to=date(),fromWrap=field(t('Von','From'),from),toWrap=field(t('Bis','To'),to);
  const granularity=choose(t('Einteilung','Group by'),[['day',t('Tage','Days')],['week',t('Wochen','Weeks')],['month',t('Monate','Months')],['year',t('Jahre','Years')]],'day');
- const distance=choose(t('Entfernung','Distance'),[['',t('Alle','All')],...[5,10,20,50].map(n=>[String(n*1000),t('bis ','up to ')+n+' km'])],'');
+ const distance=choose(t('Entfernung','Distance'),[['',t('Alle','All')],...[5,10,20,50,100].map(n=>[String(n*1000),t('bis ','up to ')+n+' km'])],'');
  const showCustom=()=>{fromWrap.hidden=toWrap.hidden=period.value!=='custom';};showCustom();
  const selected=new Set([place.uid]);
  let view=null,generation=0;

@@ -95,7 +95,7 @@ def _problems(entry):
         found.append("name")
     if not number("lat", -90, 90) or not number("lon", -180, 180):
         found.append("coordinates")
-    if not number("record_radius_m", 0, 50_000) or not number("alarm_radius_m", 0, 50_000):
+    if not number("record_radius_m", 0, 100_000) or not number("alarm_radius_m", 0, 100_000):
         found.append("radius")
     return found
 

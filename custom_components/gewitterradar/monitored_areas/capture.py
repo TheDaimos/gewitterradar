@@ -133,7 +133,6 @@ class Capture:
         if self._worker is not None:
             return
         self._stopping = False
-        await self._store.ensure_capture_schema(push=self.notifier is not None)  # before anything is written
         await self._store.open_restart_gaps()
         if self.notifier is not None:
             await self.notifier.async_start()

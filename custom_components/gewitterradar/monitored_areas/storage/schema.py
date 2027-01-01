@@ -7,6 +7,8 @@ SCHEMA_VERSION = 9
 # Applied on demand by capture_schema, after a backup.
 CAPTURE_SCHEMA_VERSION = 10
 PUSH_SCHEMA_VERSION = 11
+# 100 km radius, report origin, event switch and proven location state.
+CURRENT_SCHEMA_VERSION = 12
 
 
 class UnsupportedSchema(sqlite3.DatabaseError):
@@ -331,6 +333,73 @@ def _objects(conn):
     return dict(conn.execute("SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'"))
 
 
+# V12. The radius limits are only relaxed, so no stored row changes: SQLite
+# documents editing the table text for exactly this case (lang_altertable,
+# "changes that do not modify the on-disk content"). That keeps the large report
+# table where it is instead of copying it.
+_OLD_LIMIT, _NEW_LIMIT = "BETWEEN 0 AND 50000)", "BETWEEN 0 AND 100000)"
+_LIMITED = ("locations", "lightning_reports")  # two radius columns each
+V12_COLUMNS = (
+    ("locations", "events_enabled INTEGER NOT NULL DEFAULT 0 CHECK (events_enabled IN (0,1))"),
+    # Every report stored before V12 came from the live source.
+    ("lightning_reports", "origin TEXT NOT NULL DEFAULT 'live' CHECK (origin IN ('live','imported'))"),
+    # 'observed': the start was seen happening; 'earliest': first provable time.
+    ("source_gaps", "start_quality TEXT NOT NULL DEFAULT 'unrecorded' "
+                    "CHECK (start_quality IN ('unrecorded','observed','earliest'))"),
+    ("source_gaps", "evidence_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(evidence_json))"),
+)
+DDL_V12_ADDITIONS = {
+    # What was last proven about a location, so a restart invents no outage.
+    "location_state": """CREATE TABLE location_state (
+        location_id TEXT NOT NULL PRIMARY KEY REFERENCES locations(location_id) ON DELETE CASCADE ON UPDATE RESTRICT,
+        covered_at INTEGER CHECK (covered_at IS NULL OR covered_at>=0),
+        source_fingerprint TEXT,
+        geometry_fingerprint TEXT,
+        cause TEXT,
+        cause_since INTEGER CHECK (cause_since IS NULL OR cause_since>=0),
+        disruption_announced INTEGER NOT NULL DEFAULT 0 CHECK (disruption_announced IN (0,1))
+    ) STRICT""",
+    "idx_source_gaps_open": """CREATE INDEX idx_source_gaps_open ON source_gaps(source_key) WHERE ended_at IS NULL""",
+}
+
+
+def apply_v12(conn):
+    """Change V9/V10/V11 to V12 inside the caller's transaction."""
+    present = _objects(conn)
+    for group in (DDL_V10_ADDITIONS, DDL_V11_ADDITIONS):
+        for name, statement in group.items():
+            if name not in present:
+                conn.execute(statement)
+    cookie = conn.execute("PRAGMA schema_version").fetchone()[0]
+    conn.execute("PRAGMA writable_schema=ON")
+    try:
+        for table in _LIMITED:
+            sql = _objects(conn)[table]
+            if sql.count(_OLD_LIMIT) != 2:
+                raise UnsupportedSchema(f"unexpected radius limits in {table}")
+            conn.execute("UPDATE sqlite_schema SET sql=? WHERE type='table' AND name=?",
+                         (sql.replace(_OLD_LIMIT, _NEW_LIMIT), table))
+        conn.execute(f"PRAGMA schema_version={cookie + 1}")
+    finally:
+        conn.execute("PRAGMA writable_schema=RESET")  # also re-reads the schema
+    for table, column in V12_COLUMNS:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column}")
+    for statement in DDL_V12_ADDITIONS.values():
+        conn.execute(statement)
+    conn.execute(f"PRAGMA user_version={CURRENT_SCHEMA_VERSION}")
+
+
+def _expected_v12():
+    probe = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        for statement in _expected_v11().values():
+            probe.execute(statement)
+        apply_v12(probe)
+        return _objects(probe)
+    finally:
+        probe.close()
+
+
 def initialize_schema(conn: sqlite3.Connection) -> None:
     """Atomically advance v0/v1; preserve and validate all existing rows."""
     conn.execute("BEGIN IMMEDIATE")
@@ -423,7 +492,7 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
             conn.execute("PRAGMA user_version=9")
             version = 9
         expected = {SCHEMA_VERSION: _expected_v9, CAPTURE_SCHEMA_VERSION: _expected_v10,
-                    PUSH_SCHEMA_VERSION: _expected_v11}
+                    PUSH_SCHEMA_VERSION: _expected_v11, CURRENT_SCHEMA_VERSION: _expected_v12}
         if version not in expected:
             raise UnsupportedSchema(f"unsupported schema version {version}")
         if _objects(conn) != expected[version]():

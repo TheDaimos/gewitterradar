@@ -8,7 +8,6 @@ from collections import OrderedDict
 from uuid import UUID, uuid4
 
 from . import journal, notifications, sessions
-from .storage.capture_schema import upgrade_capture_schema
 from .storage.repositories import Repositories, _insert
 
 SOURCE_KEY = "blitzortung"
@@ -112,12 +111,6 @@ class EventStore:
         self._purged_at = 0
         self.notify = False  # plan push messages together with their cause
         self.strike_limit = None
-
-    async def ensure_capture_schema(self, *, push=False):
-        """Back up and migrate to V10 (V11 with push) when needed; raises MigrationBlocked."""
-        database = self._repo._db
-        return await database.async_execute(
-            lambda c: upgrade_capture_schema(c, database._path, push=push), kind="write")
 
     async def watch_changes(self, changed):
         """Report writes to watched tables through connection-local triggers.

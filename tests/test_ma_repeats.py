@@ -39,7 +39,6 @@ async def state(database):
 @pytest.fixture
 async def store(db):  # noqa: F811
     result = EventStore(Repositories(db))
-    await result.ensure_capture_schema()
     await confirm_cutover(db)
     return result
 

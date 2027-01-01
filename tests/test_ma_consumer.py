@@ -1,5 +1,4 @@
 """MA consumer status contract v1. Standard library only."""
-import importlib
 import time
 import unittest
 
@@ -40,10 +39,7 @@ class ConsumerTests(unittest.IsolatedAsyncioTestCase):
         self.api.capture = Running(self.loc, failing=True)
         self.assertTrue((await self.status())[0]["source_disrupted"])
 
-    async def test_alarm_window_is_unknown_before_capture_and_known_after(self):
-        self.assertIsNone((await self.status())[0]["own_alarm_window_open"])
-        store = importlib.import_module("_majournal.monitored_areas.event_store")
-        await store.EventStore(self.api._repo).ensure_capture_schema()
+    async def test_own_alarm_window_is_closed_without_strikes(self):
         self.assertFalse((await self.status())[0]["own_alarm_window_open"])
 
     async def test_entities_are_off_by_default_and_admin_only(self):

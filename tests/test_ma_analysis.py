@@ -54,7 +54,7 @@ class AnalysisTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(found["totals"]["counted"], 2)
         self.assertEqual(found["totals"]["min_distance_m"], 2000.0)
         self.assertEqual(sum(found["hours"]), 2)
-        self.assertEqual([d["count"] for d in found["distances"]], [0, 1, 0, 1, 0, 0])
+        self.assertEqual([d["count"] for d in found["distances"]], [0, 1, 0, 1, 0, 0, 0])
 
     async def test_range_repeats_and_groups(self):
         moment = us(2026, 12, 5, 12)

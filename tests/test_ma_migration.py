@@ -1,4 +1,4 @@
-"""MA V10: backup before migration, blocked cases and a rehearsed restore."""
+"""MA V12: backup before migration, blocked cases and a rehearsed restore."""
 import sqlite3
 from pathlib import Path
 
@@ -15,7 +15,21 @@ from .test_ma_capture import A, _db, add_location, confirm_cutover, db, sql  # n
 
 async def upgrade(database, **kwargs):
     return await database.async_execute(
-        lambda c: capture_schema.upgrade_capture_schema(c, database._path, **kwargs), kind="write")
+        lambda c: capture_schema.upgrade_to_current(c, database._path, **kwargs), kind="write")
+
+
+@pytest.fixture
+async def old(db, monkeypatch):  # noqa: F811
+    """A database as V4.14.65 left it (V9): the open does not upgrade it."""
+    from custom_components.gewitterradar.monitored_areas.storage import database as database_module
+
+    await db.async_stop()
+    Path(db._path).unlink()
+    real = database_module.upgrade_to_current
+    monkeypatch.setattr(database_module, "upgrade_to_current", lambda *a, **k: None)
+    await db.async_start()
+    yield db
+    monkeypatch.setattr(database_module, "upgrade_to_current", real)
 
 
 async def version(database):
@@ -35,28 +49,30 @@ async def seed(database):
     return await add_location(database, A)
 
 
-async def test_new_database_stays_v9_until_capture_needs_v10(db):  # noqa: F811
-    assert await version(db) == 9
+async def test_new_database_is_current_without_a_backup(db):  # noqa: F811
+    assert await version(db) == 12 and backups(db) == []
 
 
-async def test_migration_keeps_data_and_writes_verified_backup_once(db):  # noqa: F811
-    await seed(db)
-    before = await counts(db)
-    path = await upgrade(db)
-    assert await version(db) == 10
-    after = await counts(db)
-    assert after.pop("alarm_windows") == 0 and after == before
+async def test_migration_keeps_data_and_writes_verified_backup_once(old):
+    await seed(old)
+    before = await counts(old)
+    path = await upgrade(old)
+    assert await version(old) == 12
+    after = await counts(old)
+    assert {k: after.pop(k) for k in ("alarm_windows", "notification_outbox", "location_state")} == {
+        "alarm_windows": 0, "notification_outbox": 0, "location_state": 0} and after == before
     manifest = backup.verify_backup(path)
     assert manifest["schema_version"] == 9 and manifest["rows"] == before
-    assert await upgrade(db) is None and backups(db) == [path]
-    await db.async_stop()
-    await db.async_start()                                   # V10 reopens
-    assert await version(db) == 10
+    assert await upgrade(old) is None and backups(old) == [path]
+    await old.async_stop()
+    await old.async_start()                                   # V12 reopens
+    assert await version(old) == 12
 
 
 @pytest.mark.parametrize("case,code", [("space", "insufficient_space"), ("path", "backup_failed"),
                                        ("foreign_key", "foreign_key_check_failed")])
-async def test_failed_backup_means_no_migration(db, case, code):  # noqa: F811
+async def test_failed_backup_means_no_migration(old, case, code):
+    db = old
     await seed(db)
     directory = Path(db._path).parent / "backups"
     if case == "path":
@@ -76,7 +92,8 @@ async def test_failed_backup_means_no_migration(db, case, code):  # noqa: F811
     assert case == "path" or backups(db) == []
 
 
-async def test_damaged_database_is_not_migrated(db):  # noqa: F811
+async def test_damaged_database_is_not_migrated(old):
+    db = old
     await seed(db)
     await db.async_stop()
     path = Path(db._path)
@@ -86,7 +103,7 @@ async def test_damaged_database_is_not_migrated(db):  # noqa: F811
     path.write_bytes(bytes(raw))
     conn = sqlite3.connect(path)
     with pytest.raises((backup.MigrationBlocked, sqlite3.DatabaseError)):
-        capture_schema.upgrade_capture_schema(conn, path)
+        capture_schema.upgrade_to_current(conn, path)
     conn.close()
     assert not list((path.parent / "backups").glob("*.sqlite3"))
     conn = sqlite3.connect(path)
@@ -97,21 +114,31 @@ async def test_damaged_database_is_not_migrated(db):  # noqa: F811
     conn.close()
 
 
-async def test_failed_migration_rolls_back(db, monkeypatch):  # noqa: F811
-    await seed(db)
-    before = await counts(db)
-    monkeypatch.setattr(capture_schema, "DDL_V10_ADDITIONS",
-                        {**capture_schema.DDL_V10_ADDITIONS, "broken": "CREATE TABLE ("})
+@pytest.mark.parametrize("broken", ["statement", "text"])
+async def test_failed_migration_rolls_back(old, monkeypatch, broken):
+    await seed(old)
+    before = await counts(old)
+    real = capture_schema.apply_v12
+
+    def fail(conn):
+        real(conn)  # everything applied, including the edited table text
+        if broken == "statement":
+            conn.execute("CREATE TABLE (")
+        conn.execute("CREATE TABLE extra (a)")
+
+    monkeypatch.setattr(capture_schema, "apply_v12", fail)
     with pytest.raises(backup.MigrationBlocked) as caught:
-        await upgrade(db)
-    assert caught.value.code == "migration_failed"
-    assert await version(db) == 9 and await counts(db) == before
-    assert len(backups(db)) == 1
+        await upgrade(old)
+    assert caught.value.code == ("migration_failed" if broken == "statement" else "unexpected_schema")
+    assert await version(old) == 9 and await counts(old) == before
+    assert len(backups(old)) == 1
+    with pytest.raises(Exception):                      # the old limit is back
+        await sql(old, "UPDATE locations SET record_radius_m=100000, alarm_radius_m=100000")
 
 
 async def test_unknown_newer_version_is_left_untouched(db):  # noqa: F811
     await seed(db)
-    await sql(db, "PRAGMA user_version=12")
+    await sql(db, "PRAGMA user_version=13")
     await db.async_stop()
     original = Path(db._path).read_bytes()
     again = _db_same(db)
@@ -126,7 +153,8 @@ def _db_same(database):
     return Database(database._path, config_root=Path(database._path).parents[2])
 
 
-async def test_restore_of_v9_backup(db, hass):  # noqa: F811
+async def test_restore_of_v9_backup(old, hass, monkeypatch):
+    db = old
     config = hass.config.config_dir
     location = await seed(db)
     saved = await upgrade(db)
@@ -141,14 +169,15 @@ async def test_restore_of_v9_backup(db, hass):  # noqa: F811
     assert await version(db) == 9
     assert await sql(db, "SELECT location_id,name FROM locations") == [(location, "Test")]
     [replaced] = (Path(db._path).parent / "backups").glob("replaced-*.sqlite3")
-    old = sqlite3.connect(replaced)
-    assert old.execute("PRAGMA user_version").fetchone()[0] == 10
-    assert old.execute("SELECT name FROM locations").fetchone()[0] == "after backup"
-    old.close()
+    old_file = sqlite3.connect(replaced)
+    assert old_file.execute("PRAGMA user_version").fetchone()[0] == 12
+    assert old_file.execute("SELECT name FROM locations").fetchone()[0] == "after backup"
+    old_file.close()
     assert saved.exists()
 
 
-async def test_changed_backup_is_refused(db, hass):  # noqa: F811
+async def test_changed_backup_is_refused(old, hass):
+    db = old
     await seed(db)
     saved = await upgrade(db)
     await db.async_stop()
@@ -159,22 +188,28 @@ async def test_changed_backup_is_refused(db, hass):  # noqa: F811
     await db.async_start()
 
 
-@pytest.mark.parametrize("capture_on,blocked,expected", [
-    (False, False, 9), (True, False, 10), (True, True, 9)])
-async def test_runtime_migrates_only_for_capture_and_survives_blocked_migration(
-        hass, tmp_path, monkeypatch, capture_on, blocked, expected):
+@pytest.mark.parametrize("blocked", [False, True])
+async def test_runtime_migrates_at_open_and_survives_blocked_migration(hass, tmp_path, monkeypatch, blocked):
+    from custom_components.gewitterradar.monitored_areas.storage import database as database_module
+
     hass.config.config_dir = str(tmp_path)
+    path = tmp_path / "gewitterradar" / "monitored_areas" / "monitored_areas.sqlite3"
+    real = database_module.upgrade_to_current
+    monkeypatch.setattr(database_module, "upgrade_to_current", lambda *a, **k: None)
+    first = database_module.Database(path, config_root=tmp_path)
+    await first.async_start()                          # leaves a V9 database
+    await first.async_stop()
+    monkeypatch.setattr(database_module, "upgrade_to_current", real)
     if blocked:
         monkeypatch.setattr(backup.shutil, "disk_usage", lambda path: type("U", (), {"free": 0})())
     entry = MockConfigEntry(domain=DOMAIN, title="Gewitterradar", options={
-        **DEFAULT_OPTIONS, "monitored_areas_enabled": True, "monitored_areas_capture_enabled": capture_on})
+        **DEFAULT_OPTIONS, "monitored_areas_enabled": True, "monitored_areas_capture_enabled": True})
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)    # GewitterRadar itself loads
     await hass.async_block_till_done()
     runtime = entry.runtime_data.monitored_areas
-    path = tmp_path / "gewitterradar" / "monitored_areas" / "monitored_areas.sqlite3"
     reader = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)
-    assert reader.execute("PRAGMA user_version").fetchone()[0] == expected
+    assert reader.execute("PRAGMA user_version").fetchone()[0] == (9 if blocked else 12)
     reader.close()
     if blocked:
         assert runtime.capture_error == "insufficient_space" and runtime.status == "error"

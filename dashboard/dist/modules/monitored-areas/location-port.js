@@ -306,7 +306,7 @@ export function createLocationPort({hass, profileId, legacy=defaultLegacy, focus
         if(key==="mode"){
           if(!["both","strikes","storm"].includes(value))throw new TypeError("MA_INVALID_MODE");
         }else if(key==="record_radius_m"||key==="alarm_radius_m"){
-          if(!Number.isInteger(value)||value<0||value>50000)throw new TypeError("MA_INVALID_RADIUS");
+          if(!Number.isInteger(value)||value<0||value>100000)throw new TypeError("MA_INVALID_RADIUS");
         }else if(value!==0&&value!==1)throw new TypeError("MA_INVALID_BOOLEAN");
       }
       const result=await request("monitoring_update",{location_id:locationId,...patch},

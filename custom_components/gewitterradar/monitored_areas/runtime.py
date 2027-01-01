@@ -3,6 +3,7 @@ import asyncio
 import logging
 
 from .contracts import LifecycleStatus
+from .storage.backup import MigrationBlocked
 from .storage.database import Database
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,6 +42,13 @@ class MonitoredAreasRuntime:
                 )
                 try:
                     await self.database.async_start()
+                except MigrationBlocked as err:
+                    # Nothing was changed; the optional module stays unavailable and says why.
+                    self.capture_error = err.code
+                    _LOGGER.error("Monitored Areas unavailable: schema change blocked (%s)", err.code)
+                    self.database = None
+                    self._status = LifecycleStatus.ERROR
+                    return
                 except Exception:
                     _LOGGER.error("Monitored Areas database could not be opened. Nothing was changed. "
                                   "With Home Assistant stopped, list and restore backups with "
@@ -195,7 +203,6 @@ class MonitoredAreasRuntime:
                 return
             self._capture_args = {"push": push, "limit": limit}
             from .capture import Capture
-            from .storage.backup import MigrationBlocked
             from .storage.repositories import Repositories
 
             self.capture_error = self.push_error = None
@@ -206,29 +213,7 @@ class MonitoredAreasRuntime:
                     self.push_error = "vault_unavailable"
             capture = Capture(self._hass, Repositories(self.database), notifier=notifier)
             try:
-                try:
-                    await capture.async_start()
-                except MigrationBlocked as err:
-                    if notifier is None:
-                        raise
-                    # The push log could not be added: keep capturing without push.
-                    self.push_error = err.code
-                    _LOGGER.error("Monitored Areas push unavailable: schema change blocked (%s)", err.code)
-                    await capture.async_stop()
-                    capture = Capture(self._hass, Repositories(self.database))
-                    await capture.async_start()
-            except MigrationBlocked as err:
-                # Data stays as it was; the whole optional module becomes unavailable.
-                self.capture_error = err.code
-                _LOGGER.error("Monitored Areas unavailable: schema change blocked (%s)", err.code)
-                try:
-                    await capture.async_stop()
-                    await self.database.async_stop()
-                finally:
-                    self.database = None
-                    self.api = None
-                    self._status = LifecycleStatus.ERROR
-                return
+                await capture.async_start()
             except Exception:
                 await capture.async_stop()
                 self._status = LifecycleStatus.DEGRADED
