@@ -1,5 +1,5 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41463r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 
 const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links'],lightning_reports:['Blitzmeldungen','Lightning reports'],sessions:['Sitzungen','Sessions'],source_gaps:['Datenlücken','Data gaps']};
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],

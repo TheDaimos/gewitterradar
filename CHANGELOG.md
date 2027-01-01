@@ -1120,3 +1120,7 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Consumer-Schnittstelle `consumer_status` (Vertrag 1, `docs/MA_CONSUMER_SCHNITTSTELLE_V1.md`): nur lesend, nur eigene Standorte.
 - Optionale HA-Entitäten je Standort (`sensor.gr_*`, `binary_sensor.gr_*`), Standard aus, Einschalten nur durch Administratoren, Ausschalten deaktiviert in der Entity-Registry. Dialog mit Recorder-Ausschlussblock. „Zähler“ = gezählte Blitze der letzten 24 h. Kein Event-Bus (offene Entscheidung). Auf HA DEV nicht geprüft.
 - Sicherung & Wiederherstellung (nur Administratoren, Knopf unter „Erfassung und Versand“): täglich automatisch (Standard an, die letzten 7 automatischen bleiben), manuell, Prüfung mit Prüfsumme/Integrität/Fremdschlüsseln, Wiederherstellung mit Bestätigung. Vorher wird der jetzige Stand gesichert, die ersetzte Datenbank bleibt erhalten, wartende Pushmeldungen werden nicht mehr gesendet. Kein Zusammenführen, kein automatisches Zurücksetzen. Auf HA nicht erprobt.
+
+## V4.14.64 DEV — 2027-01-01
+
+- Gleicher Funktionsstand wie oben, neue eindeutige Versionsnummer für den Installationskandidaten. Abschlussbericht: `docs/GR_V414_MONITORED_AREAS_V41464_ABSCHLUSSBERICHT_2027-01-01.md`.

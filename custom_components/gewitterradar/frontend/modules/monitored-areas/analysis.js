@@ -1,9 +1,9 @@
 // MA evaluations over periods, with comparison of the profile's own places.
 // Read-only. Every server value is rendered as text, never as markup.
-import {element as el,premiumDialog} from './premium-dialog.js?v=41463r1';
-import {navigationLink} from './journal.js?v=41463r1';
-import {kilometres,download,fileName} from './journal-export.js?v=41463r1';
-import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41463r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
+import {navigationLink} from './journal.js?v=41464r1';
+import {kilometres,download,fileName} from './journal-export.js?v=41464r1';
+import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41464r1';
 
 const ROWS=50,MAX_PLACES=10,PLACE_PAGES=4;
 const STYLE=`

@@ -1,5 +1,5 @@
 // CSV and PDF of the MA evaluations. Same writer and cell protection as the journal.
-import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41463r1';
+import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41464r1';
 
 export const durationText=micros=>{const minutes=Math.round(micros/6e7),hours=Math.floor(minutes/60);return hours?`${hours} h ${minutes%60} min`:`${minutes} min`;};
 export const coverageText=(coverage,en=false)=>({gap:en?'data gap':'Datenlücke',partial:en?'partly recorded':'teilweise erfasst',no_gap_recorded:en?'no gap recorded':'keine Lücke vermerkt'})[coverage]??coverage;
