@@ -33,5 +33,10 @@ class MonitoredAreaSensor(MonitoredAreaEntity, SensorEntity):
             self._attr_options = ["covered", "paused", "off", "disrupted", "not_covered"]
 
     @property
+    def extra_state_attributes(self):
+        # Why the status is what it is; see docs/MA_CONSUMER_SCHNITTSTELLE_V1.md.
+        return self._manager.value(self._location_id, "attributes") if self._kind == "status" else None
+
+    @property
     def native_value(self):
         return self._manager.value(self._location_id, self._kind)

@@ -550,3 +550,17 @@ async def test_limit_is_an_admin_setting_that_applies_after_reload(hass, tmp_pat
     assert entry.runtime_data.monitored_areas.api.push_limit == 10
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_a_changed_cause_is_still_one_outage(env):
+    await env.prefs("alice", status_push=1)
+    now = _now_us()
+    insert = ("INSERT INTO source_gaps (gap_id,source_key,location_id,started_at,ended_at,cause) "
+              "VALUES (?,'blitzortung',?,?,?,?)")
+    first = str(uuid4())
+    await sql(env.db, insert, (first, env.location, now - 9 * MINUTE, None, "source_unavailable"))
+    await env.plan(n.plan_source, {env.location: now - 6 * MINUTE}, [], now)
+    await sql(env.db, "UPDATE source_gaps SET ended_at=? WHERE gap_id=?", (now - MINUTE, first))
+    await sql(env.db, insert, (str(uuid4()), env.location, now - MINUTE, None, "source_disconnected"))
+    await env.plan(n.plan_source, {env.location: now - 6 * MINUTE}, [], now)
+    assert await env.rows("kind") == [("source_lost",)]

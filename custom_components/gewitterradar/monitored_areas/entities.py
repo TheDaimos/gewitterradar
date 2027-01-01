@@ -33,6 +33,7 @@ KINDS = {
     "active": ("binary_sensor", "gr_lightning_active", "GR Gewitter aktiv"),
 }
 STATUS = ("covered", "paused", "off", "disrupted", "not_covered")
+ATTRIBUTES = ("coverage", "source_state", "coverage_state", "recording", "period_has_gap", "events_enabled")
 
 
 def unique_id(location_id, kind):
@@ -45,6 +46,8 @@ def values(row, lat, lon):
         status = row["monitoring"]
     elif row["source_disrupted"]:
         status = "disrupted"
+    elif row["coverage"] == "unknown":
+        status = None          # neither covered nor not covered is proven
     else:
         status = "covered" if row["covered"] else "not_covered"
     if row["storm_session_active"]:
@@ -60,6 +63,7 @@ def values(row, lat, lon):
         "distance": row["last_strike_distance_m"],
         "status": status,
         "active": active,
+        "attributes": {k: row.get(k) for k in ATTRIBUTES},
     }
 
 

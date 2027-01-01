@@ -6,7 +6,7 @@ from custom_components.gewitterradar.monitored_areas import entities as ent
 
 ROW = {"monitoring": "on", "source_disrupted": False, "covered": True, "recording": True,
        "storm_session_active": False, "last_strike_at": None, "last_strike_distance_m": None,
-       "period_strikes": 0}
+       "period_strikes": 0, "coverage": "covered"}
 
 
 @pytest.mark.parametrize("change,status,active", [
@@ -14,7 +14,8 @@ ROW = {"monitoring": "on", "source_disrupted": False, "covered": True, "recordin
     ({"monitoring": "paused"}, "paused", None),
     ({"monitoring": "off"}, "off", None),
     ({"source_disrupted": True}, "disrupted", None),
-    ({"covered": False}, "not_covered", None),
+    ({"covered": False, "coverage": "not_covered"}, "not_covered", None),
+    ({"covered": False, "coverage": "unknown"}, None, None),
     ({"recording": False}, "covered", None),
     ({"source_disrupted": True, "storm_session_active": True}, "disrupted", True),
 ])

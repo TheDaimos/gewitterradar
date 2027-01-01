@@ -131,10 +131,18 @@ def plan_source(c, down_since, observed, now):
     for location_id, since in down_since.items():
         if now - since < SOURCE_DEBOUNCE_US:
             continue
-        gap = c.execute("SELECT gap_id FROM source_gaps WHERE location_id=? AND ended_at IS NULL",
+        gap = c.execute("SELECT gap_id,started_at FROM source_gaps WHERE location_id=? AND ended_at IS NULL",
                         (location_id,)).fetchone()
         if gap is None:
             continue
+        # A change of cause splits the gap; it stays one outage and one message.
+        seen = {gap[0]}
+        while (before := c.execute(
+                "SELECT gap_id,started_at FROM source_gaps WHERE location_id=? AND ended_at=? "
+                "AND cause IN ('source_unavailable','source_disconnected','no_event_entities')",
+                (location_id, gap[1])).fetchone()) and before[0] not in seen:
+            gap = before
+            seen.add(gap[0])
         for pref in _rows(c.execute(_PREFS, (location_id,))):
             if pref["status_push"]:
                 _add(c, pref["link_id"], "source_lost", f"lost:{gap[0]}", now, gap_id=gap[0])
