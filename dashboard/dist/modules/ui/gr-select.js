@@ -28,14 +28,15 @@ export function viewportInsets(root){
 const eligible=node=>node?.tagName==='SELECT'&&!node.multiple&&!(node.size>1)&&!node.disabled;
 
 export function installGrSelect(root){
- let open=null,touch=null,insetKey='';
+ let open=null,touch=null,touched=0,insetKey='';
  const publish=()=>{const {top,bottom}=viewportInsets(root),key=top+'/'+bottom;
   if(key!==insetKey){insetKey=key;root.host?.style.setProperty('--gr-safe-top',top+'px');root.host?.style.setProperty('--gr-safe-bottom',bottom+'px');}
   return {top,bottom};};
  const close=(focus=false)=>{if(!open)return;const {menu,select,off}=open;open=null;off();menu.remove();
   select.setAttribute('aria-expanded','false');if(focus&&select.isConnected)select.focus({preventScroll:true});};
  const show=select=>{
-  if(open?.select===select){close(true);return;}
+  // A second report of the same tap must not close the list again.
+  if(open?.select===select){if(performance.now()-open.since>600)close(true);return;}
   close();
   const menu=document.createElement('div');menu.className='gr-sel-menu';menu.setAttribute('role','listbox');
   menu.setAttribute('aria-label',select.getAttribute('aria-label')||select.labels?.[0]?.firstChild?.textContent?.trim()||'');
@@ -76,12 +77,13 @@ export function installGrSelect(root){
   menu.style.maxHeight=Math.round(height)+'px';
   menu.style.top=Math.round(Math.max(first,Math.min(down?rect.bottom+gap:Math.min(rect.top-gap,last)-height,last-height)))+'px';
   const outside=event=>{const path=event.composedPath();if(!path.includes(menu)&&!path.includes(select))close();};
-  const moved=event=>{if(!event.composedPath().includes(menu))close();};
+  // Live content scrolls and the bars resize the page: close only when the field itself moved.
+  const moved=()=>{const now=select.getBoundingClientRect();if(Math.abs(now.left-rect.left)>8||Math.abs(now.top-rect.top)>8)close();};
   const gone=new MutationObserver(()=>{if(!select.isConnected||!menu.isConnected)close();});
   window.addEventListener('pointerdown',outside,true);window.addEventListener('resize',moved);
   root.addEventListener('scroll',moved,true);window.addEventListener('scroll',moved,true);
   gone.observe(root,{childList:true,subtree:true});
-  open={menu,select,off:()=>{gone.disconnect();window.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',moved);
+  open={menu,select,since:performance.now(),off:()=>{gone.disconnect();window.removeEventListener('pointerdown',outside,true);window.removeEventListener('resize',moved);
    root.removeEventListener('scroll',moved,true);window.removeEventListener('scroll',moved,true);}};
   select.setAttribute('aria-expanded','true');
   (current||menu.querySelector('.gr-sel-option'))?.focus({preventScroll:true});
@@ -93,8 +95,9 @@ export function installGrSelect(root){
   touch=select&&point?{select,x:point.clientX,y:point.clientY}:null;},{capture:true,passive:true});
  root.addEventListener('touchend',event=>{const start=touch,point=event.changedTouches[0];touch=null;
   if(!start||target(event)!==start.select||Math.hypot(point.clientX-start.x,point.clientY-start.y)>10)return;
-  event.preventDefault();show(start.select);},{capture:true,passive:false});
- root.addEventListener('mousedown',event=>{const select=target(event);if(!select||event.button!==0)return;event.preventDefault();show(select);},true);
+  event.preventDefault();touched=performance.now();show(start.select);},{capture:true,passive:false});
+ root.addEventListener('mousedown',event=>{const select=target(event);if(!select||event.button!==0)return;event.preventDefault();
+  if(performance.now()-touched>800)show(select);},true);
  root.addEventListener('keydown',event=>{const select=target(event);
   if(select&&['Enter',' ','ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();event.stopPropagation();show(select);}},true);
  publish();window.addEventListener('resize',publish);

@@ -1207,3 +1207,9 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Standortverwaltung: Das Feld „Alle Standorte“ ist breiter.
 - Keine Änderung an Datenbank, Erfassung oder Versand.
 - Stand: implementiert und lokal getestet (pytest, Node-Vergleich ohne neue Fehler, Browser-Nachbildung eines Android-Telefons). Nicht auf HA DEV geprüft, nicht vom Betreiber abgenommen.
+
+## V4.14.75 DEV — 2027-01-01 (Auswahllisten bleiben offen) · HA 0.25.261
+
+- Befund am Telefon mit V4.14.74: Die Listen „Sortierung“ und „Alle Standorte“ in der Standortverwaltung waren nach dem Antippen nicht zu sehen.
+- Die Liste schließt nicht mehr durch ein doppelt gemeldetes Antippen, durch Scrollen an anderer Stelle oder durch eine kleine Größenänderung.
+- Stand: implementiert; die drei Auslöser in der Browser-Nachbildung mit der ganzen Karte nachgestellt (vorher zu, jetzt offen). Welcher davon am Telefon wirkt, ist nicht belegt. Nicht auf HA DEV geprüft, nicht abgenommen.
