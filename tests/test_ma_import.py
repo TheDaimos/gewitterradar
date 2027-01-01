@@ -105,6 +105,32 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(gone["location_deleted"])
         self.assertEqual(await self.rows("SELECT count(*) FROM source_gaps WHERE location_id=?", location), [(0,)])
 
+    async def test_a_history_stays_marked_incomplete_until_everything_arrived(self):
+        data = package({"name": "Neu", "lat": 40.0, "lon": 5.0, "incoming": [2, 100, 200]})
+        request = uid()
+        [entry] = (await self.run_op("import_commit", {"package": data, "take": [0]},
+                                     request_id=request))["created"]
+        location = entry["location_id"]
+        mark = "SELECT cause,started_at,ended_at FROM source_gaps WHERE location_id=?"
+        self.assertEqual(await self.rows(mark, location), [("import_incomplete", 100, 200)])
+        batch = {"import_request_id": request, "location_id": location}
+        await self.run_op("import_events", {**batch, "reports": [report(1)]})
+        self.assertEqual(len(await self.rows(mark, location)), 1)        # a closed browser stops here
+        await self.run_op("import_events", {**batch, "reports": [report(2)]})
+        self.assertEqual(await self.rows(mark, location), [])
+
+    async def test_impossible_times_and_counts_are_refused(self):
+        for incoming in ([1, 200, 100], [1, 0, 2**61], [-1, 0, 0], "x"):
+            with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+                await self.run_op("import_commit", {"package": package(
+                    {"name": "Neu", "lat": 40.0, "lon": 5.0, "incoming": incoming}), "take": [0]})
+        request = uid()
+        [entry] = (await self.run_op("import_commit", {"package": package(
+            {"name": "Neu", "lat": 40.0, "lon": 5.0}), "take": [0]}, request_id=request))["created"]
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await self.run_op("import_events", {"import_request_id": request, "location_id": entry["location_id"],
+                                                "reports": [report(1, received_at=2**61)]})
+
     async def test_without_backup_nothing_is_written(self):
         async def broken(automatic=False):
             raise api_mod.maintenance.MaintenanceError("insufficient_space")

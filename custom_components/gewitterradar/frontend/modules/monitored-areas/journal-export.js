@@ -20,7 +20,7 @@ export const statusText=(entry,en=false,language='')=>pick(en,language)(...(STAT
  +(entry.origin==='imported'?' · '+pick(en,language)('importiert','imported'):'');
 const GAPS={restart:['Neustart','restart'],unclean_stop:['unerwarteter Stopp','unclean stop'],source_unavailable:['Quelle nicht verfügbar','source unavailable'],source_lost:['Quelle verloren','source lost'],
  source_disconnected:['Quelle getrennt','source disconnected'],source_missing:['Quelle fehlt','source missing'],not_covered:['Standort nicht abgedeckt','place not covered'],storage_failing:['Speicherfehler','storage failure'],storage_unavailable:['Speicher nicht verfügbar','storage unavailable'],
- paused:['Manuell pausiert','paused manually'],disabled:['Überwachung ausgeschaltet','monitoring switched off'],coverage_lost:['Abdeckung verloren','coverage lost'],coverage_unknown:['Abdeckung unbekannt','coverage unknown'],
+ paused:['Manuell pausiert','paused manually'],disabled:['Überwachung ausgeschaltet','monitoring switched off'],coverage_lost:['Abdeckung verloren','coverage lost'],coverage_unknown:['Abdeckung unbekannt','coverage unknown'],import_incomplete:['Import unvollständig','import incomplete'],
  no_source:['Keine Quelle eingerichtet','no source set up'],no_event_entities:['Quelle liefert keine Ereignisse','source provides no events'],status_unknown:['Status unbekannt','status unknown'],observation_unverified:['Beobachtung nicht bestätigt','observation not confirmed']};
 export const gapText=(cause,en=false,language='')=>GAPS[cause]?pick(en,language)(...GAPS[cause]):String(cause??'');
 

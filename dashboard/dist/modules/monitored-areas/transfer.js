@@ -58,8 +58,11 @@ export function parseEvents(text){
 /** New locations first (one transaction), then their reports in batches. */
 export async function runImport({call,request,files,take,withData,newId,progress=()=>{}}){
  const json=name=>JSON.parse(new TextDecoder().decode(files.get(name)??new TextEncoder().encode('[]')));
- const locations=request.locations.map((entry,index)=>withData&&take.includes(index)?{...entry,gaps:json(`locations/${index+1}/gaps.json`)}:entry);
  const reports=withData?take.map(index=>{const data=files.get(`locations/${index+1}/events.csv`);return [index,data?parseEvents(new TextDecoder().decode(data)):[]];}):[];
+ const incoming=rows=>{let first=Infinity,last=0;for(const row of rows){first=Math.min(first,row.received_at);last=Math.max(last,row.received_at);}return [rows.length,rows.length?first:0,last];};
+ const rowsOf=new Map(reports);
+ const locations=request.locations.map((entry,index)=>{const {incoming:_ignored,...own}=entry;
+  return withData&&take.includes(index)?{...own,gaps:json(`locations/${index+1}/gaps.json`),incoming:incoming(rowsOf.get(index))}:own;});
  const total=reports.reduce((n,[,rows])=>n+rows.length,0);
  const importId=newId();
  const made=await call('import_commit',{package:{...request,locations},take},importId);

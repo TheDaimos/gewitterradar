@@ -139,6 +139,8 @@ def preview(c, *, actor_user_id, profile_id, package):
 MODES = ("strikes", "storm", "both")
 MAX_GAPS = 5000
 EVENT_BATCH = 1000
+MAX_TIME_US = 4_102_444_800_000_000      # year 2100; later values cannot be shown as dates
+INCOMPLETE = "import_incomplete"
 _TIME_QUALITY = ("observed", "received_only", "estimated", "unknown")
 
 
@@ -147,7 +149,7 @@ def _flag(value, default=0):
 
 
 def _time(value):
-    return type(value) is int and 0 <= value <= 2**62
+    return type(value) is int and 0 <= value <= MAX_TIME_US
 
 
 def apply(c, *, actor_user_id, profile_id, package, take, now):
@@ -185,6 +187,7 @@ def apply(c, *, actor_user_id, profile_id, package, take, now):
                    own.get("notification_mode") if own.get("notification_mode") in MODES else "both",
                    quiet if type(quiet) is int and quiet in range(15, 61, 5) else 15))
         _gaps(c, location_id, gaps[index])
+        _expect(c, location_id, entry.get("incoming"))
         created.append({"index": index, "location_id": location_id})
     return {"created": created}
 
@@ -207,6 +210,25 @@ def _gaps(c, location_id, gaps):
                   "coverage_confidence,start_quality,evidence_json) VALUES(?,?,?,?,?,?,?,?,?)",
                   (str(uuid4()), "ha.geo_location", location_id, gap["started_at"], ended, cause,
                    "unknown", "unrecorded", '{"imported":true}'))
+
+
+def _expect(c, location_id, incoming):
+    """Mark the history as incomplete until every announced report has arrived.
+
+    The mark is stored with the location, so a closed browser or a failed batch
+    cannot make a partial history look complete.
+    """
+    if incoming is None:
+        return
+    if (not isinstance(incoming, list) or len(incoming) != 3 or type(incoming[0]) is not int
+            or incoming[0] < 0 or not _time(incoming[1]) or not _time(incoming[2]) or incoming[2] < incoming[1]):
+        raise ValueError("incoming")
+    count, first, last = incoming
+    if count:
+        c.execute("INSERT INTO source_gaps (gap_id,source_key,location_id,started_at,ended_at,cause,"
+                  "coverage_confidence,start_quality,evidence_json) VALUES(?,?,?,?,?,?,?,?,?)",
+                  (str(uuid4()), "import", location_id, first, last, INCOMPLETE, "unknown", "unrecorded",
+                   json.dumps({"expected": count})))
 
 
 def _report_id(location_id, original):
@@ -253,4 +275,10 @@ def add_reports(c, *, location_id, reports):
              number("distance_m", 0, 50_000_000), number("record_radius_m", 0, 100_000, (int,)),
              number("alarm_radius_m", 0, 100_000, (int,)),
              json.dumps(provenance, separators=(",", ":")))).rowcount
+    mark = c.execute("SELECT gap_id,evidence_json FROM source_gaps WHERE location_id=? AND source_key='import' "
+                     "AND cause=?", (location_id, INCOMPLETE)).fetchone()
+    if mark is not None and c.execute(
+            "SELECT count(*) FROM lightning_reports WHERE location_id=? AND origin='imported'",
+            (location_id,)).fetchone()[0] >= json.loads(mark[1])["expected"]:
+        c.execute("DELETE FROM source_gaps WHERE gap_id=?", (mark[0],))
     return {"added": added, "received": len(reports)}

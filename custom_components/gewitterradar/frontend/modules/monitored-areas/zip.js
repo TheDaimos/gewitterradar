@@ -35,6 +35,7 @@ export async function readZip(bytes){
    if(used!==size)fail();data=out;}
   else if(method!==0)fail();
   if(data.length!==size||crc32(data)!==crc)fail();
+  if(files.has(name))fail();
   files.set(name,data);
  }
  return files;

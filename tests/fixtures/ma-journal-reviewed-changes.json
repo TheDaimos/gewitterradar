@@ -8,7 +8,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "92c6bcb5a6d388e2470ec8ee170b5121e4c55fa7ed9e08f9442fee1022296cf5",
-      "after": "6692ec3ec5b3b461c8304cb147cc32318fc8490ac4dde5d4c151c0359f388f81"
+      "after": "ba3eb47c44c05e2e6a5ff73a47dd2a4741a976c6be14b11b0568d0d7dcd06c8a"
     },
     "custom_components/gewitterradar/monitored_areas/runtime.py": {
       "before": "7230fd9246c001c3b85ea97d899c9f67fad3eb0bb3553e9c69e341eb7b12e2cd",
@@ -20,7 +20,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/storage/database.py": {
       "before": "1f443e02c32bfa11de6586b71df8da0a8b78c02f8c7d0f7c2dc67934cd163887",
-      "after": "b4a4ac3fc0b2d741b7f29b88dca804645e9e2df2c649c06a280a1dc34d819e86"
+      "after": "95f36365d2d711d27a6b8cb98abc5cf8956b8778731de022c82e1b1bb1445fc1"
     },
     "custom_components/gewitterradar/monitored_areas/permissions.py": {
       "before": "d887ba915df074ba3de5f810c34f3ae61b2061972739566be28750a4d2d3a36c",
