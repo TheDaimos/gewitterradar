@@ -95,4 +95,4 @@ class Tests(unittest.TestCase):
 
 if __name__=="__main__":
     unittest.main(verbosity=2)
-# Schema after opening the database is V12 since 4.14.71.
+# Schema after opening the database is V12 since 4.14.72.

@@ -16,6 +16,8 @@ import json
 import math
 from uuid import UUID, uuid4
 
+from .journal import _REPEAT, REPEAT_SPAN_US
+
 FORMAT = "gewitterradar-ma-export"
 FORMAT_VERSION = 1
 MAX_LOCATIONS = 100
@@ -65,11 +67,37 @@ def manifest(c, *, actor_user_id, profile_id, location_ids, now):
         entry["gaps"] = [dict(zip(("started_at", "ended_at", "cause"), g)) for g in c.execute(
             "SELECT started_at,ended_at,cause FROM source_gaps WHERE location_id=? OR location_id IS NULL "
             "ORDER BY started_at", (location_id,))]
+        entry["summary"] = _summary(c, location_id, entry["gaps"])
         found.append(entry)
     return {"read_only": True, "format": FORMAT, "format_version": FORMAT_VERSION,
             "schema_version": c.execute("PRAGMA user_version").fetchone()[0], "created_at": now,
             # Reports arriving after this moment are not part of the package.
             "until": now, "locations": found}
+
+
+def _summary(c, location_id, gaps):
+    """What the history covers; counted and repeated reports as the journal shows them."""
+    counted, total, repeats, imported, first, last = {}, 0, 0, 0, None, None
+    for source, observed, lat, lon, received, marked, origin in c.execute(
+            f"SELECT source_key,observed_at,strike_lat,strike_lon,received_at,{_REPEAT},origin "
+            "FROM lightning_reports WHERE location_id=? ORDER BY received_at,report_id", (location_id,)):
+        total += 1
+        imported += origin == "imported"
+        first = received if first is None else first
+        last = received
+        repeat = bool(marked)
+        if observed is not None:
+            key = (source, observed, round(lat, 5), round(lon, 5))
+            before = counted.get(key)
+            if before is not None and received - before <= REPEAT_SPAN_US:
+                repeat = True
+            elif not repeat:
+                counted[key] = received
+        repeats += repeat
+    return {"first_received_at": first, "last_received_at": last, "counted": total - repeats,
+            "repeats": repeats, "imported": imported, "gaps": len(gaps),
+            "open_gaps": sum(g["ended_at"] is None for g in gaps),
+            "incomplete_import": any(g["cause"] == INCOMPLETE for g in gaps)}
 
 
 def events(c, *, actor_user_id, profile_id, location_id, until, after=None, limit=EVENT_PAGE):
@@ -108,7 +136,7 @@ def _problems(entry):
     return found
 
 
-def preview(c, *, actor_user_id, profile_id, package):
+def preview(c, *, actor_user_id, profile_id, package, is_admin=False):
     """What an import would meet. Compares by coordinates, never by name."""
     if (not isinstance(package, dict) or set(package) != {"format", "format_version", "locations"}
             or package["format"] != FORMAT or not isinstance(package["locations"], list)
@@ -118,8 +146,10 @@ def preview(c, *, actor_user_id, profile_id, package):
     if package["format_version"] != FORMAT_VERSION:
         raise ValueError("format_version")
     own = _own(c, actor_user_id, profile_id)
-    existing = [dict(zip(("location_id", "name", "lat", "lon"), row)) for row in c.execute(
-        "SELECT location_id,name,lat,lon FROM locations") if row[0] in own]
+    everything = [dict(zip(("location_id", "name", "lat", "lon"), row)) for row in c.execute(
+        "SELECT location_id,name,lat,lon FROM locations")]
+    existing = [place for place in everything if place["location_id"] in own]
+    others = [place for place in everything if place["location_id"] not in own]
     result = []
     for entry in package["locations"]:
         problems = _problems(entry)
@@ -133,7 +163,29 @@ def preview(c, *, actor_user_id, profile_id, package):
         result.append({"name": str(entry.get("name", ""))[:200], "state": state, "problems": problems,
                        "match_name": None if match is None else match["name"], "distance_m": distance,
                        "report_count": entry.get("report_count") if type(entry.get("report_count")) is int else None})
+        if state == "same_place":
+            resume = _resumable(c, actor_user_id, match["location_id"])
+            if resume is not None:
+                result[-1]["resume"] = resume
+        # Only administrators may learn that another profile already watches this spot
+        # (no name); sharing that location avoids a second, separate history.
+        if is_admin and state in ("new", "nearby"):
+            result[-1]["elsewhere"] = any(_metres(entry, other) <= SAME_PLACE_M for other in others)
     return {"read_only": True, "changes_made": False, "locations": result}
+
+
+def _resumable(c, actor_user_id, location_id):
+    """An interrupted import of this administrator that can be completed."""
+    mark = c.execute("SELECT started_at,ended_at,evidence_json FROM source_gaps WHERE location_id=? "
+                     "AND source_key='import' AND cause=?", (location_id, INCOMPLETE)).fetchone()
+    if mark is None:
+        return None
+    for request_id, result in c.execute("SELECT request_id,result_json FROM request_receipts "
+                                        "WHERE actor_user_id=? AND operation='import_commit'", (actor_user_id,)):
+        if any(made.get("location_id") == location_id for made in json.loads(result)["created"]):
+            return {"location_id": location_id, "import_request_id": request_id,
+                    "expected": json.loads(mark[2])["expected"], "first": mark[0], "last": mark[1]}
+    return None
 
 
 MODES = ("strikes", "storm", "both")

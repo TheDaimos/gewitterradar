@@ -1184,3 +1184,12 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Administratoren können eine einzelne ausgewählte Sicherung nach Bestätigung löschen. Die letzte geprüfte Sicherung und die aktive Datenbank werden nie gelöscht; automatisch wird dadurch nichts entfernt. Aufbewahrte ersetzte Stände sind nicht betroffen.
 - Zusätzliche Wiederherstellungstests: fehlende Beschreibungsdatei, neueres Schema, Fehler beim Schreiben.
 - Lokal getestet. Nicht auf Home Assistant geprüft.
+
+## V4.14.72 DEV — 2027-01-01 (Monitored Areas: Import und Export) · HA 0.25.258
+
+- Ein unterbrochener Import lässt sich mit derselben Datei fortsetzen; schon gespeicherte Meldungen werden nicht doppelt angelegt.
+- Bricht die Verbindung beim Anlegen ab, meldet die Oberfläche das Ergebnis als unbekannt statt „nichts verändert“.
+- Administratoren sehen vor dem Import, wenn dieselbe Stelle schon in einem anderen Profil überwacht wird (ohne Namen); solche Einträge sind nicht vorausgewählt.
+- Exportdateien enthalten je Standort Zeitraum, gezählte und wiederholte Meldungen, importierte Meldungen, Datenlücken und unvollständige Importe.
+- Garantien: Das Anlegen der Standorte ist eine einzige Transaktion mit vorheriger Sicherung. Die Meldungen folgen in Paketen zu 500; bis alle da sind, bleibt der Zeitraum als „Import unvollständig“ markiert. Bestehende Standorte werden nie verändert.
+- Lokal getestet. Nicht auf Home Assistant geprüft.

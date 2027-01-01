@@ -1,8 +1,8 @@
 // Export of own locations as ZIP, preview of such a file, and import as new locations.
-import {translate,usesGerman} from './i18n.js?v=41471r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41471r1';
-import {createLoader,paint} from './loading.js?v=41471r1';
-import {writeZip,readZip} from './zip.js?v=41471r1';
+import {translate,usesGerman} from './i18n.js?v=41472r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41472r1';
+import {createLoader,paint} from './loading.js?v=41472r1';
+import {writeZip,readZip} from './zip.js?v=41472r1';
 
 export const EVENT_COLUMNS=['report_id','source_key','observed_at','received_at','time_quality','strike_lat','strike_lon','location_lat','location_lon','distance_m','record_radius_m','alarm_radius_m','provenance_json'];
 export const EXPORT_MAX_EVENTS=100000;
@@ -80,6 +80,28 @@ export async function runImport({call,request,files,take,withData,newId,progress
  return {created:made.created.length,added,total};
 }
 
+/** Reports of the file that belong to an interrupted import, or null if the file does not match it. */
+export function resumeRows(files,index,resume){
+ const data=files.get(`locations/${index+1}/events.csv`);if(!data||!resume)return null;
+ const rows=parseEvents(new TextDecoder().decode(data));
+ let first=Infinity,last=0;for(const row of rows){first=Math.min(first,row.received_at);last=Math.max(last,row.received_at);}
+ return rows.length===resume.expected&&first===resume.first&&last===resume.last?rows:null;
+}
+
+/** Sends all reports again; those already stored are recognised and not added twice. */
+export async function resumeImport({call,resume,rows,newId,progress=()=>{}}){
+ let added=0;
+ for(let at=0;at<rows.length;at+=500){
+  const part=rows.slice(at,at+500);
+  added+=(await call('import_events',{import_request_id:resume.import_request_id,location_id:resume.location_id,reports:part},newId())).added;
+  progress(at+part.length,rows.length);
+ }
+ return {added,total:rows.length};
+}
+
+// Codes with which the server refuses an import before anything was written.
+const REFUSED=new Set(['invalid_request','backup_failed','forbidden','migration_pending','unavailable','maintenance_running','request_conflict','not_found']);
+
 export async function readPackage(bytes){
  const files=await readZip(bytes),json=name=>JSON.parse(new TextDecoder().decode(files.get(name)??(()=>{throw new Error('MA_ZIP_INVALID');})()));
  const head=json('manifest.json'),locations=json('locations.json');
@@ -139,17 +161,35 @@ export function openTransfer(owner,{port,call,isAdmin=false,newId=()=>crypto.ran
    const list=el('ul');
    for(const entry of found.locations)list.append(el('li',`${entry.name||'?'}: ${STATES[entry.state]?t(...STATES[entry.state]):entry.state}${entry.match_name?` – ${entry.match_name} (${entry.distance_m} m)`:''}`));
    result.append(list);status.textContent='';
+   offerResume({files,found:found.locations});
    offerImport({head,request,files,found:found.locations});
   }catch{if(alive())status.textContent=t('Die Datei ist kein lesbarer GewitterRadar-Export.','The file is not a readable GewitterRadar export.');}
   finally{loader.stop();pick.value='';}
  };
+ // An earlier import that stopped half way can be completed with the same file.
+ function offerResume({files,found}){
+  found.forEach((entry,index)=>{
+   let rows=null;try{rows=resumeRows(files,index,entry.resume);}catch{}
+   if(!rows||!isAdmin)return;
+   const again=el('button',t('Unterbrochenen Import fortsetzen','Continue the interrupted import')+': '+entry.name);again.type='button';
+   again.onclick=async()=>{
+    again.disabled=true;pick.disabled=true;status.textContent='';loader.start(t('Sicherung und Import laufen …','Backup and import running …'));
+    try{
+     const done=await resumeImport({call,resume:entry.resume,rows,newId,progress:(n,total)=>{if(alive())loader.progress(n,total,t(`${n} von ${total} Meldungen übernommen …`,`${n} of ${total} reports imported …`));}});
+     if(alive()){again.remove();status.textContent=t(`Import vervollständigt: ${done.added} fehlende Meldungen übernommen.`,`Import completed: ${done.added} missing reports imported.`);}
+    }catch{if(alive()){again.disabled=false;status.textContent=t('Noch unvollständig. Bitte erneut versuchen.','Still incomplete. Please try again.');}}
+    finally{loader.stop();pick.disabled=false;}
+   };
+   result.append(again);
+  });
+ }
  // Only new places can be created; existing ones are used as they are.
  function offerImport({head,request,files,found}){
   const open=found.map((entry,index)=>({entry,index})).filter(x=>x.entry.state==='new'||x.entry.state==='nearby');
   if(!open.length){result.append(el('p',t('Nichts anzulegen: Die Standorte sind bereits vorhanden oder ungültig.','Nothing to create: the places already exist or are invalid.')));return;}
   if(!isAdmin){result.append(el('p',t('Anlegen kann nur ein Administrator.','Only an administrator can create them.')));return;}
   const set=el('fieldset');set.append(el('legend',t('Als neue Standorte anlegen','Create as new places')));
-  const picks=open.map(({entry,index})=>{const row=checkbox(entry.name+(entry.state==='nearby'?' – '+t('in der Nähe eines vorhandenen','close to an existing one'):''),entry.state==='new');set.append(row.wrap);return {index,box:row.box};});
+  const picks=open.map(({entry,index})=>{const row=checkbox(entry.name+(entry.state==='nearby'?' – '+t('in der Nähe eines vorhandenen','close to an existing one'):'')+(entry.elsewhere?' – '+t('schon bei einem anderen Profil; Freigabe statt Kopie erwägen','already in another profile; consider sharing instead of copying'):''),entry.state==='new'&&!entry.elsewhere);set.append(row.wrap);return {index,box:row.box};});
   const history=checkbox(t('Blitzdaten und Datenlücken mit übernehmen (als importiert markiert)','Take over reports and data gaps (marked as imported)'),head.with_data===true);
   history.box.disabled=head.with_data!==true;
   const start=el('button',t('Import prüfen und starten','Check and start import'));start.type='button';
@@ -166,7 +206,7 @@ export function openTransfer(owner,{port,call,isAdmin=false,newId=()=>crypto.ran
    try{
     const done=await runImport({call,request,files,take:chosenIndexes,withData:history.box.checked,newId,progress:(n,total)=>{if(alive())loader.progress(n,total,t(`${n} von ${total} Meldungen übernommen …`,`${n} of ${total} reports imported …`));}});
     if(alive()){result.replaceChildren();status.textContent=t(`Import abgeschlossen: ${done.created} Standorte angelegt, ${done.added} Meldungen übernommen.`,`Import finished: ${done.created} places created, ${done.added} reports imported.`);}
-   }catch(error){if(alive())status.textContent=error?.code==='import_partial'?t(`Unvollständig: ${error.created} Standorte angelegt, ${error.added} von ${error.total} Meldungen übernommen. Vorhandene Daten sind unverändert; vor dem Import liegt eine Sicherung.`,`Incomplete: ${error.created} places created, ${error.added} of ${error.total} reports imported. Existing data is unchanged; a backup from before the import exists.`):t('Import nicht ausgeführt. Es wurde nichts verändert.','Import not performed. Nothing was changed.');}
+   }catch(error){if(alive())status.textContent=error?.code==='import_partial'?t(`Unvollständig: ${error.created} Standorte angelegt, ${error.added} von ${error.total} Meldungen übernommen. Vorhandene Daten sind unverändert; vor dem Import liegt eine Sicherung.`,`Incomplete: ${error.created} places created, ${error.added} of ${error.total} reports imported. Existing data is unchanged; a backup from before the import exists.`):REFUSED.has(error?.code)?t('Import nicht ausgeführt. Es wurde nichts verändert.','Import not performed. Nothing was changed.'):t('Ergebnis unbekannt (Verbindung unterbrochen?). Bitte die Datei erneut prüfen: Angelegte Standorte werden dort angezeigt.','Result unknown (connection lost?). Please check the file again: created places are shown there.');}
    finally{loader.stop();pick.disabled=false;start.disabled=false;}
   };
  }

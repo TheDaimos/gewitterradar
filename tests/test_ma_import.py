@@ -119,6 +119,35 @@ class ImportTests(unittest.IsolatedAsyncioTestCase):
         await self.run_op("import_events", {**batch, "reports": [report(2)]})
         self.assertEqual(await self.rows(mark, location), [])
 
+    async def test_an_interrupted_import_is_offered_again_and_completed_without_doubles(self):
+        two = [report(1), report(2)]
+        data = package({"name": "Neu", "lat": 40.0, "lon": 5.0,
+                        "incoming": [2, two[0]["received_at"], two[1]["received_at"]]})
+        request = uid()
+        [entry] = (await self.run_op("import_commit", {"package": data, "take": [0]},
+                                     request_id=request))["created"]
+        batch = {"import_request_id": request, "location_id": entry["location_id"]}
+        await self.run_op("import_events", {**batch, "reports": two[:1]})      # connection lost here
+        probe = package({"name": "Neu", "lat": 40.0, "lon": 5.0})
+        [found] = (await self.run_op("import_preview", probe))["locations"]
+        self.assertEqual(found["resume"], {"location_id": entry["location_id"], "import_request_id": request,
+                                           "expected": 2, "first": two[0]["received_at"],
+                                           "last": two[1]["received_at"]})
+        self.assertEqual((await self.run_op("import_events", {**batch, "reports": two}))["added"], 1)
+        [found] = (await self.run_op("import_preview", probe))["locations"]
+        self.assertNotIn("resume", found)
+        summary = (await self.run_op("export_manifest", {"location_ids": [entry["location_id"]]}))
+        summary = summary["locations"][0]["summary"]
+        self.assertEqual((summary["counted"], summary["repeats"], summary["imported"],
+                          summary["incomplete_import"]), (2, 0, 2, False))
+
+    async def test_an_administrator_is_told_about_the_same_spot_in_another_profile_without_names(self):
+        probe = package({"name": "Egal", "lat": 26.0, "lon": -66.0})
+        seen = (await self.run_op("import_preview", probe, actor="bob", profile="two"))["locations"][0]
+        self.assertEqual((seen["state"], seen["elsewhere"], seen["match_name"]), ("new", True, None))
+        plain = (await self.run_op("import_preview", probe, actor="bob", profile="two", admin=False))
+        self.assertNotIn("elsewhere", plain["locations"][0])
+
     async def test_impossible_times_and_counts_are_refused(self):
         for incoming in ([1, 200, 100], [1, 0, 2**61], [-1, 0, 0], "x"):
             with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):

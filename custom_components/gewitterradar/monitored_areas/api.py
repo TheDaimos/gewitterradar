@@ -408,7 +408,7 @@ class Api:
                 location_id=_uuid(raw.get("location_id"))
                 work=lambda c: transfer.events(c,location_id=location_id,until=until,after=after,**who)
             else:
-                work=lambda c: transfer.preview(c,package=raw,**who)
+                work=lambda c: transfer.preview(c,package=raw,is_admin=is_admin is True,**who)
             try:
                 return await self._repo._db.async_read(work)
             except transfer.NotOwned as exc:
