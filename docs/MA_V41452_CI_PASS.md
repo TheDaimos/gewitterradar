@@ -1,8 +1,8 @@
-# MA V4.14.66 strict regression PASS
+# MA V4.14.67 strict regression PASS
 
-Workflow: Build V4.14.66 MA opt-in and migration DEV mirrors
-Run ID: 53170853023
-Tested SHA: a118a80512ec0243500d46fa61da40454800c970
+Workflow: Build V4.14.67 MA opt-in and migration DEV mirrors
+Run ID: 53182421002
+Tested SHA: 039c110a081bc47c12217c4066e5568abd3bc408
 Branch: feature/v4.14-monitored-areas
 
 MA-020/021/022/023/031/032/033/034/035 frontend and backend regression shell completed with exit code 0; set -e -o pipefail prevents hidden failures.
