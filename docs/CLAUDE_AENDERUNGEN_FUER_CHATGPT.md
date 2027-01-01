@@ -201,3 +201,6 @@ Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe
 - Nur mit Wegwerf-Datenbanken getestet; keine Wiederherstellung auf VM109.
 - Grenzen: Startet die Datenbank wegen Beschädigung gar nicht, ist der Dialog nicht erreichbar; dann gilt weiter das Offline-Werkzeug `storage/recovery_tool.py` (HA gestoppt). Wird die Integration genau während einer Wiederherstellung entladen, ist das Verhalten ungetestet.
 - Gewählt und leicht änderbar: Aufbewahrung 7 automatische Sicherungen; Sicherungen liegen neben der Datenbank (kein Ersatz für HA-Backups oder Klone).
+
+## 2027-01-01 — V4.14.65 (Abschlussphase 2)
+Implementiert, lokal getestet, CI grün; nicht auf HA DEV geprüft, nicht abgenommen. Stand, offene Entscheidungen und Installationskandidat: `docs/GR_V414_MONITORED_AREAS_V41465_GESAMTSTATUS_2027-01-01.md`. Neue Texte in `frontend/modules/monitored-areas/i18n.js` (Schlüssel = englischer Text).
