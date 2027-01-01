@@ -108,3 +108,19 @@ async def test_real_platform_accepts_every_entity(hass):
     runtime.data[location].update(values=ent.values({**row, "monitoring": "paused"}, 1.5, 2.5))
     await manager.async_refresh()
     assert hass.states.get("binary_sensor.gr_lightning_active_haus").state == "unknown"
+
+
+async def test_values_become_unknown_while_the_database_is_restored(hass):
+    class Maintenance:
+        restoring = False
+
+    location = "00000000-0000-4000-8000-000000000003"
+    runtime = Runtime({location: {"name": "Haus", "enabled": True, "values": ent.values(ROW, 1.0, 2.0)}})
+    runtime.maintenance = Maintenance()
+    manager = ent.EntityManager(hass, runtime, {}, {})
+    await manager.async_refresh()
+    assert manager.available(location)
+    Maintenance.restoring = True
+    await manager.async_refresh()
+    assert not manager.available(location)
+    assert manager.value(location, "active") is None
