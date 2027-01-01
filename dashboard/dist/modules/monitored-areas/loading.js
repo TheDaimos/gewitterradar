@@ -1,3 +1,4 @@
+import {translate} from './i18n.js?v=41464r1';
 // Waiting indicator: golden ring with a lightning bolt. A percentage is only shown
 // when the progress is really known; otherwise the elapsed seconds reassure.
 // The animation uses transform and opacity only, so it keeps moving while busy.
@@ -20,7 +21,8 @@ const svg=(tag,attributes)=>{const node=document.createElementNS(SVG,tag);for(co
 // Lets the browser paint the indicator before a long calculation blocks it.
 export const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve)));
 
-export function createLoader({en=false,delay=250}={}){
+export function createLoader({en=false,delay=250,language=en?'English':'Deutsch'}={}){
+ const t=(de,english)=>translate(language,de,english);
  const make=(name,className,text)=>{const node=document.createElement(name);node.className=className;if(text)node.textContent=text;return node;};
  const element=make('div','gr-ma-load');element.hidden=true;element.setAttribute('role','status');
  const style=document.createElement('style');style.textContent=STYLE;
@@ -38,7 +40,7 @@ export function createLoader({en=false,delay=250}={}){
   pending=setTimeout(()=>{element.hidden=false;},delay);
   ticker=setInterval(()=>{if(!element.isConnected&&!element.hidden){stop();return;}
    const seconds=Math.round((Date.now()-since)/1000);
-   if(seconds>=3)time.textContent=(en?`${seconds} s`:`seit ${seconds} s`)+(seconds>=15?(en?' · still working':' · läuft noch'):'');},1000);
+   if(seconds>=3)time.textContent=t(`seit ${seconds} s`,`${seconds} s`)+(seconds>=15?' · '+t('läuft noch','still working'):'');},1000);
  }
  // Known progress only; done/total must be counted values.
  function progress(done,total,label){

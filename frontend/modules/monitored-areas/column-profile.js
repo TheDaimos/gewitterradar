@@ -1,5 +1,6 @@
 // Chooses and stores the CSV columns per profile and place (MA-041).
 // Stored in the profile's own display settings; no reports are touched.
+import {translate} from './i18n.js?v=41464r1';
 import {element as el} from './premium-dialog.js?v=41464r1';
 import {COLUMNS,FULL_COLUMNS,STANDARD_COLUMNS,validColumns} from './journal-export.js?v=41464r1';
 
@@ -9,8 +10,8 @@ export const columnsOf=profile=>profile.mode==='standard'?STANDARD_COLUMNS:profi
 export const profileFrom=settings=>{const stored=parse(settings)[KEY]||{};
  return {mode:['standard','full','custom'].includes(stored.mode)?stored.mode:'full',columns:validColumns(stored.columns)};};
 
-export function createColumnProfile({port,locationId,en=false}){
- const t=(de,english)=>en?english:de,profile={mode:'full',columns:[]};
+export function createColumnProfile({port,locationId,en=false,language=en?'English':'Deutsch'}){
+ const t=(de,english)=>translate(language,de,english),profile={mode:'full',columns:[]};
  const element=el('details'),status=el('p'),list=el('div'),mode=el('select');element.className='gr-ma-jcolumns';status.setAttribute('role','status');
  for(const [value,text] of [['full',t('Vollprofil (alle Spalten)','Full (all columns)')],['standard',t('Standard','Standard')],['custom',t('Benutzerdefiniert','Custom')]]){const option=el('option',text);option.value=value;mode.append(option);}
  const label=el('label',t('Profil','Profile'));label.append(mode);
@@ -20,7 +21,7 @@ export function createColumnProfile({port,locationId,en=false}){
  function render(focus){
   mode.value=profile.mode;list.replaceChildren();list.hidden=profile.mode!=='custom';
   for(const key of order()){
-   const row=el('div'),wrap=el('label'),box=el('input'),name=COLUMNS[key][en?1:0];row.style.cssText='display:flex;align-items:center;gap:6px';
+   const row=el('div'),wrap=el('label'),box=el('input'),name=t(...COLUMNS[key]);row.style.cssText='display:flex;align-items:center;gap:6px';
    box.type='checkbox';box.checked=profile.columns.includes(key);wrap.style.cssText='flex:1;display:flex;align-items:center;gap:8px;min-height:44px;margin:0';wrap.append(box,document.createTextNode(name));
    box.onchange=()=>{profile.columns=box.checked?[...profile.columns,key]:profile.columns.filter(k=>k!==key);render(key);};
    const move=(step,text,title)=>{const b=el('button',text);b.type='button';b.title=title;b.setAttribute('aria-label',`${name}: ${title}`);b.style.cssText='min-width:44px;min-height:44px';

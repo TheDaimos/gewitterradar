@@ -1,3 +1,4 @@
+import {translate} from './i18n.js?v=41464r1';
 import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41464r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
@@ -71,9 +72,9 @@ export function observePremiumChevrons(root){
 export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  const overlay=element('div');overlay.className='gr-ma039-overlay';
  const panel=element('section');panel.className='gr-ma039-panel gr-ma-premium-frame';panel.role='dialog';panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
- const header=element('header'),heading=element('strong',title),exit=element('button');exit.type='button';exit.className='gr-ma-topic-close';exit.setAttribute('aria-label','Schließen');
+ const header=element('header'),heading=element('strong',title),exit=element('button');exit.type='button';exit.className='gr-ma-topic-close';exit.setAttribute('aria-label',translate(owner?._languageValue?.()||'Deutsch','Schließen','Close'));
  const image=element('img');image.src=PREMIUM_CLOSE;image.alt='';exit.append(image);
- const back=element('button');back.type='button';back.className='gr-ma039-back';const chevron=element('span');chevron.className='gr-ma039-chevron';chevron.setAttribute('aria-hidden','true');back.append(chevron,element('span','Zurück'));header.append(heading,exit,back);
+ const back=element('button');back.type='button';back.className='gr-ma039-back';const chevron=element('span');chevron.className='gr-ma039-chevron';chevron.setAttribute('aria-hidden','true');back.append(chevron,element('span',translate(owner?._languageValue?.()||'Deutsch','Zurück','Back')));header.append(heading,exit,back);
  const body=element('div');body.className='gr-ma039-body';const footer=element('footer');panel.append(header,body,footer);
  const style=element('style');style.textContent=`
  .gr-ma039-overlay{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;padding:12px;box-sizing:border-box;background:#02080de0;backdrop-filter:blur(7px)}

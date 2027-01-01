@@ -1,5 +1,6 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
+import {translate,usesGerman} from './i18n.js?v=41464r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader,paint} from './loading.js?v=41464r1';
 import {createColumnProfile} from './column-profile.js?v=41464r1';
@@ -44,15 +45,15 @@ const button=(label,action)=>{const b=el('button',label);b.type='button';b.oncli
 export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone}={}){
  if(!owner?.shadow||!place?.uid||typeof port?.journalDays!=='function'||typeof port?.journalPage!=='function')return null;
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
- const en=!/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch'),t=(de,english)=>en?english:de;
+ const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  const km=v=>kilometres(v,en),day_=v=>dateText(v,timeZone,en),time_=v=>timeText(v,timeZone,en);
  owner.shadow.getElementById('gr-ma-journal')?.remove();
  const dialog=premiumDialog(owner,t('Blitzjournal · ','Lightning journal · ')+place.name,{anchor,valid:verifyContext});
  dialog.overlay.id='gr-ma-journal';dialog.panel.classList.add('gr-ma-journal');
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-jfilters';const status=el('p');status.setAttribute('role','status');const list=el('div');
- const loader=createLoader({en});
- const columnProfile=createColumnProfile({port,locationId:place.uid,en});
+ const loader=createLoader({en,language});
+ const columnProfile=createColumnProfile({port,locationId:place.uid,en,language});
  dialog.body.append(filters,columnProfile.element,status,loader.element,list);
  const choose=(label,options,selected)=>{const wrap=el('label',label),select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;wrap.append(select);filters.append(wrap);return select;};
  const range=choose(t('Zeitraum','Period'),[['all',t('Alle Tage','All days')],['1',t('Neuester Tag','Latest day')],['7',t('7 neueste Tage','Latest 7 days')],['30',t('30 neueste Tage','Latest 30 days')]],'all');
@@ -99,8 +100,8 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
    loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!alive(mine))return;
    const notes=[distance.value?t('nur bis ','only up to ')+km(Number(distance.value))+' km':'',repeats.value==='hide'?t('Wiederholungen ausgeblendet','repeats hidden'):'',places.value?t(`nur häufige Einschlagorte (ab ${places.value} Treffern, Umkreis ${radius.value} m)`,`frequent places only (${places.value} hits or more, radius ${radius.value} m)`):''].filter(Boolean).join(', ');
    const data={location:view.location,entries,gaps,zone:timeZone,en};
-   if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv({...data,columns:columnProfile.columns()})],'text/csv;charset=utf-8');
-   else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
+   if(kind==='csv')download(fileName(view.location.name,period,'csv'),[buildCsv({...data,language,columns:columnProfile.columns()})],'text/csv;charset=utf-8');
+   else download(fileName(view.location.name,period,'pdf'),[buildPdf({...data,language,logo:await loadLogo(),period,filterNote:notes?'Filter: '+notes:''})],'application/pdf');
    status.textContent=t(`${kind.toUpperCase()} mit ${entries.length} Meldungen erstellt.`,`${kind.toUpperCase()} with ${entries.length} reports created.`);
   }catch{if(alive(mine))status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
   finally{loader.stop();trigger.disabled=false;}
@@ -109,7 +110,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  function row(entry,body){
   const tr=el('tr');tr.className='gr-ma-jrow'+(entry.repeat?' gr-ma-jrepeat':'');tr.tabIndex=0;tr.setAttribute('aria-expanded','false');
   const moment=momentOf(entry)*1000;
-  for(const value of [time_(moment),km(entry.distance_m)+' km',bearing(entry,en),entry.strike_lat.toFixed(4)+', '+entry.strike_lon.toFixed(4),statusText(entry,en)])tr.append(el('td',value));
+  for(const value of [time_(moment),km(entry.distance_m)+' km',bearing(entry,en),entry.strike_lat.toFixed(4)+', '+entry.strike_lon.toFixed(4),statusText(entry,en,language)])tr.append(el('td',value));
   const map=el('td');map.append(navigationLink(entry,t('In Google Maps öffnen','Open in Google Maps')));tr.append(map);
   let detail=null;
   const toggle=()=>{if(detail){detail.remove();detail=null;}else{detail=el('tr');detail.className='gr-ma-jdetail';const cell=el('td');cell.colSpan=6;

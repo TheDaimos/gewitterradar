@@ -1,4 +1,5 @@
 // Export of own locations as ZIP and a preview of such a file. Nothing is imported.
+import {translate,usesGerman} from './i18n.js?v=41464r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader,paint} from './loading.js?v=41464r1';
 import {writeZip,readZip} from './zip.js?v=41464r1';
@@ -45,13 +46,13 @@ const STATES={new:['neu','new'],same_place:['vorhanden (gleiche Stelle)','exists
 
 export function openTransfer(owner,{port,call,verifyContext=()=>true}={}){
  if(!owner?.shadow||typeof call!=='function'||typeof port?.listPlaces!=='function')return null;
- const en=!/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch'),t=(de,english)=>en?english:de;
+ const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  owner.shadow.getElementById('gr-ma-transfer')?.remove();
  const dialog=premiumDialog(owner,t('Export & Import-Vorschau','Export & import preview'),{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-transfer';
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
- const status=el('p');status.setAttribute('role','status');const loader=createLoader({en});
+ const status=el('p');status.setAttribute('role','status');const loader=createLoader({en,language});
  const places=el('fieldset'),result=el('div');places.append(el('legend',t('Standorte','Places')));
  const checkbox=(label,checked)=>{const wrap=el('label'),box=el('input');box.type='checkbox';box.checked=checked;wrap.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere';wrap.append(box,document.createTextNode(label));return {wrap,box};};
  const data=checkbox(t('Mit Blitzdaten, Sitzungen und Datenlücken','Include reports, sessions and data gaps'),true);
@@ -89,9 +90,9 @@ export function openTransfer(owner,{port,call,verifyContext=()=>true}={}){
    if(file.size>200*1048576)throw new Error('MA_ZIP_INVALID');
    const {head,request}=await readPackage(new Uint8Array(await file.arrayBuffer()));
    const found=await call('import_preview',request);if(!alive())return;
-   result.append(el('p',t(`Vorschau: Stand ${String(head.created_at).slice(0,10)}, ${found.locations.length} Standorte, ${head.with_data?head.reports+' Meldungen':'ohne Blitzdaten'}. Es wurde nichts übernommen.`,`Preview: state ${String(head.created_at).slice(0,10)}, ${found.locations.length} places, ${head.with_data?head.reports+' reports':'without data'}. Nothing was imported.`)));
+   result.append(el('p',t(`Vorschau: Stand ${String(head.created_at).slice(0,10)}, ${found.locations.length} Standorte, ${head.with_data?head.reports+' Meldungen':'ohne Blitzdaten'}. Es wurde nichts übernommen.`,`Preview: state ${String(head.created_at).slice(0,10)}, ${found.locations.length} places, ${head.with_data?head.reports+' '+t('Meldungen','reports'):t('ohne Blitzdaten','without data')}. Nothing was imported.`)));
    const list=el('ul');
-   for(const entry of found.locations)list.append(el('li',`${entry.name||'?'}: ${STATES[entry.state]?.[en?1:0]??entry.state}${entry.match_name?` – ${entry.match_name} (${entry.distance_m} m)`:''}`));
+   for(const entry of found.locations)list.append(el('li',`${entry.name||'?'}: ${STATES[entry.state]?t(...STATES[entry.state]):entry.state}${entry.match_name?` – ${entry.match_name} (${entry.distance_m} m)`:''}`));
    result.append(list);status.textContent='';
   }catch{if(alive())status.textContent=t('Die Datei ist kein lesbarer GewitterRadar-Export.','The file is not a readable GewitterRadar export.');}
   finally{loader.stop();pick.value='';}

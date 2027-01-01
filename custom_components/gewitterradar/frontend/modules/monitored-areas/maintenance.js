@@ -1,4 +1,5 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
+import {translate,usesGerman} from './i18n.js?v=41464r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader} from './loading.js?v=41464r1';
 
@@ -11,7 +12,7 @@ const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.']
 
 export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  if(!owner?.shadow||typeof call!=='function')return null;
- const en=!/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch'),t=(de,english)=>en?english:de;
+ const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
  const when=iso=>new Intl.DateTimeFormat(en?'en-GB':'de-DE',{timeZone,dateStyle:'medium',timeStyle:'short'}).format(new Date(iso));
  owner.shadow.getElementById('gr-ma-maintenance')?.remove();
@@ -22,17 +23,17 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  const auto=el('input');auto.type='checkbox';const autoLabel=el('label');autoLabel.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px';
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
- const loader=createLoader({en});
+ const loader=createLoader({en,language});
  dialog.body.append(loader.element,health,status,autoLabel,space,capture,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),list);
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
- const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message])?.[en?1:0]??t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.');};
+ const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message]?t(...(ERRORS[error?.code]||ERRORS[error?.message])):t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.'));};
  let busy=false;
  async function run(action,label=t('Bitte warten …','Please wait …')){
   if(busy)return;busy=true;loader.start(label);dialog.body.scrollTop=0;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=true;
   try{await action();}catch(error){fail(error);}
   finally{loader.stop();busy=false;for(const b of dialog.body.querySelectorAll('button,input'))b.disabled=false;}
  }
- const rowsText=rows=>Object.entries(ROWS).map(([key,words])=>`${words[en?1:0]}: ${rows[key]??0}`).join(' · ');
+ const rowsText=rows=>Object.entries(ROWS).map(([key,words])=>`${t(...words)}: ${rows[key]??0}`).join(' · ');
  async function confirmRestore(item,box){
   const checked=await call('backup_check',{name:item.name});if(!alive())return;
   box.replaceChildren(el('p',t('Geprüft. In der Sicherung: ','Checked. In the backup: ')+rowsText(checked.backup_rows)),el('p',t('Jetzt: ','Now: ')+rowsText(checked.current_rows)),

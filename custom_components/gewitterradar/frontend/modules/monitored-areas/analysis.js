@@ -1,5 +1,6 @@
 // MA evaluations over periods, with comparison of the profile's own places.
 // Read-only. Every server value is rendered as text, never as markup.
+import {translate,usesGerman} from './i18n.js?v=41464r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader,paint} from './loading.js?v=41464r1';
 import {navigationLink} from './journal.js?v=41464r1';
@@ -31,14 +32,14 @@ const button=(label,action)=>{const b=el('button',label);b.type='button';b.oncli
 export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zone}={}){
  if(!owner?.shadow||!place?.uid||typeof port?.analysis!=='function')return null;
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
- const en=!/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch'),t=(de,english)=>en?english:de;
+ const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  owner.shadow.getElementById('gr-ma-analysis')?.remove();
  const dialog=premiumDialog(owner,t('Auswertungen · ','Analysis · ')+place.name,{anchor,valid:verifyContext});
  dialog.overlay.id='gr-ma-analysis';dialog.panel.classList.add('gr-ma-analysis');
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-afilters';const compare=el('fieldset');compare.append(el('legend',t('Vergleich mit weiteren Standorten','Compare with other places')));compare.hidden=true;
- const status=el('p');status.setAttribute('role','status');const note=el('p',caveat(en));note.className='gr-ma-anote';const out=el('div');
- const loader=createLoader({en});
+ const status=el('p');status.setAttribute('role','status');const note=el('p',caveat(en,language));note.className='gr-ma-anote';const out=el('div');
+ const loader=createLoader({en,language});
  dialog.body.append(filters,compare,status,loader.element,note,out);
  const field=(label,control)=>{const wrap=el('label',label);wrap.append(control);filters.append(wrap);return wrap;};
  const choose=(label,options,selected)=>{const select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;field(label,select);return select;};
@@ -61,7 +62,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
   else if(period.value!=='all')result.from_day=daysBack(Number(period.value));
   return result;
  }
- const filterNote=()=>{const q=view.query;return [q.from_day||q.to_day?`${q.from_day?periodLabel(q.from_day,en):'…'} – ${q.to_day?periodLabel(q.to_day,en):t('heute','today')}`:t('alle Daten','all data'),q.max_distance_m?t('nur bis ','only up to ')+kilometres(q.max_distance_m,en)+' km':''].filter(Boolean).join(', ');};
+ const filterNote=()=>{const q=view.query;return [q.from_day||q.to_day?`${q.from_day?periodLabel(q.from_day,en,language):'…'} – ${q.to_day?periodLabel(q.to_day,en,language):t('heute','today')}`:t('alle Daten','all data'),q.max_distance_m?t('nur bis ','only up to ')+kilometres(q.max_distance_m,en)+' km':''].filter(Boolean).join(', ');};
 
  function table(head,rows,extra){
   const scroll=el('div');scroll.className='gr-ma-ascroll';const result=el('table'),top=el('thead'),titles=el('tr'),body=el('tbody');
@@ -82,7 +83,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
    const names=t('Häufige Einschlagorte','Frequent strike places');
    let filled=false;const fill=()=>{if(filled)return;filled=true;
     if(location.periods_truncated)box.append(el('h4',t('Nur die neuesten Zeiträume werden angezeigt.','Only the latest periods are shown.')));
-    for(const section of sections(location,timeZone,en)){const spots=section.title===names;
+    for(const section of sections(location,timeZone,en,language)){const spots=section.title===names;
      box.append(el('h4',section.title),...table(spots?[...section.head,t('Karte','Map')]:section.head,section.rows,spots?(tr,i)=>{const cell=el('td'),spot=location.hotspots[i];cell.append(navigationLink({strike_lat:spot.lat,strike_lon:spot.lon},t('In Google Maps öffnen','Open in Google Maps')));tr.append(cell);}:undefined));}};
    box.addEventListener('toggle',()=>{if(box.open)fill();});
    if(!index){box.open=true;fill();}out.append(box);});
@@ -91,7 +92,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
   dialog.footer.replaceChildren();
   const save=(kind,type,build)=>button(t('Auswertung als ','Analysis as ')+kind.toUpperCase(),async()=>{
    loader.start(t('Datei wird erstellt …','Creating file …'));await paint();if(!view||!dialog.overlay.isConnected||!verifyContext()){loader.stop();return;}
-   try{const data={locations:view.locations,zone:timeZone,en,filterNote:filterNote()};download(fileName(t('Auswertung','Analysis')+'_'+place.name,today(),kind),[build(data)],type);status.textContent=t(`${kind.toUpperCase()} erstellt.`,`${kind.toUpperCase()} created.`);}
+   try{const data={locations:view.locations,zone:timeZone,en,language,filterNote:filterNote()};download(fileName(t('Auswertung','Analysis')+'_'+place.name,today(),kind),[build(data)],type);status.textContent=t(`${kind.toUpperCase()} erstellt.`,`${kind.toUpperCase()} created.`);}
    catch{status.textContent=t('Export fehlgeschlagen. Es wurde nichts verändert.','Export failed. Nothing was changed.');}
    finally{loader.stop();}});
   if(view)dialog.footer.append(save('csv','text/csv;charset=utf-8',buildAnalysisCsv),save('pdf','application/pdf',buildAnalysisPdf));

@@ -1,7 +1,8 @@
+import {translate,pdfLanguage} from './i18n.js?v=41464r1';
 // MA lightning journal exports: CSV and a self-contained PDF with map links.
 export const mapsUrl=(lat,lon)=>'https://www.google.com/maps/search/?api=1&query='+Number(lat).toFixed(5)+','+Number(lon).toFixed(5);
 export const momentOf=entry=>(entry.observed_at??entry.received_at)/1000;
-const pick=en=>(de,english)=>en?english:de;
+const pick=(en,language)=>(de,english)=>language?translate(language,de,english):en?english:de;
 export function bearing(entry,en=false){
  const rad=Math.PI/180,a=entry.location_lat*rad,b=entry.strike_lat*rad,d=(entry.strike_lon-entry.location_lon)*rad;
  const deg=(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))/rad+360)%360;
@@ -15,10 +16,10 @@ export const dateText=(micros,zone,en=false)=>stamp(micros,zone,en,{day:'2-digit
 export const timeText=(micros,zone,en=false)=>stamp(micros,zone,en,{hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const moment=entry=>entry.observed_at??entry.received_at;
 const STATUS={counted:['gezählt','counted'],repeat:['Wiederholung','repeat'],double:['Doppelter Einschlag','double strike'],multiple:['Mehrfacher Einschlag','multiple strike']};
-export const statusText=(entry,en=false)=>(STATUS[entry.status]||STATUS[entry.repeat?'repeat':'counted'])[en?1:0];
+export const statusText=(entry,en=false,language='')=>pick(en,language)(...(STATUS[entry.status]||STATUS[entry.repeat?'repeat':'counted']));
 const GAPS={restart:['Neustart','restart'],unclean_stop:['unerwarteter Stopp','unclean stop'],source_unavailable:['Quelle nicht verfügbar','source unavailable'],source_lost:['Quelle verloren','source lost'],
  source_disconnected:['Quelle getrennt','source disconnected'],source_missing:['Quelle fehlt','source missing'],not_covered:['Standort nicht abgedeckt','place not covered'],storage_failing:['Speicherfehler','storage failure'],storage_unavailable:['Speicher nicht verfügbar','storage unavailable']};
-export const gapText=(cause,en=false)=>GAPS[cause]?.[en?1:0]??String(cause??'');
+export const gapText=(cause,en=false,language='')=>GAPS[cause]?pick(en,language)(...GAPS[cause]):String(cause??'');
 
 // Spreadsheet programs run cells that start like a formula; names are user text.
 export const cell=(value,separator)=>{let text=String(value??'');if(/^[=+\-@\t\r]/.test(text)&&!/^-?\d+(,\d+)?$/.test(text))text="'"+text;return text.includes(separator)||/["\r\n]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;};
@@ -31,14 +32,14 @@ export const FULL_COLUMNS=Object.keys(COLUMNS);
 export const STANDARD_COLUMNS=['type','date','time','distance','direction','status','strike_lat','strike_lon','maps','end_date','end_time'];
 export const validColumns=list=>Array.isArray(list)?[...new Set(list.filter(key=>Object.hasOwn(COLUMNS,key)))]:[];
 
-export function buildCsv({location,entries,gaps=[],zone,en=false,columns=FULL_COLUMNS}){
- const t=pick(en),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=(v,d)=>decimal(v,d,en),km=v=>kilometres(v,en);
+export function buildCsv({location,entries,gaps=[],zone,en=false,language='',columns=FULL_COLUMNS}){
+ const t=pick(en,language),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=(v,d)=>decimal(v,d,en),km=v=>kilometres(v,en);
  const chosen=validColumns(columns).length?validColumns(columns):FULL_COLUMNS;
- const rows=[chosen.map(key=>COLUMNS[key][en?1:0])],add=record=>rows.push(chosen.map(key=>record[key]??''));
+ const rows=[chosen.map(key=>t(...COLUMNS[key]))],add=record=>rows.push(chosen.map(key=>record[key]??''));
  for(const e of entries){const delay=delaySeconds(e);
   add({type:t('Blitz','Strike'),date:day(moment(e)),time:time(moment(e)),zone,place:location.name,place_lat:num(e.location_lat,5),place_lon:num(e.location_lon,5),radius:km(e.record_radius_m),strike_lat:num(e.strike_lat,5),strike_lon:num(e.strike_lon,5),
-   distance:km(e.distance_m),direction:bearing(e,en),delay:delay==null?'':num(delay,1),status:statusText(e,en),source:e.source_key,maps:mapsUrl(e.strike_lat,e.strike_lon)});}
- for(const g of gaps)add({type:t('Datenlücke','Data gap'),date:day(g.started_at),time:time(g.started_at),zone,place:location.name,status:gapText(g.cause,en),end_date:g.ended_at==null?t('offen','open'):day(g.ended_at),end_time:g.ended_at==null?'':time(g.ended_at)});
+   distance:km(e.distance_m),direction:bearing(e,en),delay:delay==null?'':num(delay,1),status:statusText(e,en,language),source:e.source_key,maps:mapsUrl(e.strike_lat,e.strike_lon)});}
+ for(const g of gaps)add({type:t('Datenlücke','Data gap'),date:day(g.started_at),time:time(g.started_at),zone,place:location.name,status:gapText(g.cause,en,language),end_date:g.ended_at==null?t('offen','open'):day(g.ended_at),end_time:g.ended_at==null?'':time(g.ended_at)});
  return '\ufeff'+rows.map(r=>r.map(value=>cell(value,en?',':';')).join(en?',':';')).join('\r\n')+'\r\n';
 }
 
@@ -68,8 +69,9 @@ export function assemblePdf(pages,logo=null,linkLabel=''){
  return Uint8Array.from(out,ch=>ch.charCodeAt(0)&255);
 }
 
-export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',created=Date.now(),en=false,logo=null}){
- const t=pick(en),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=v=>decimal(v,5,en),km=v=>kilometres(v,en);
+export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',created=Date.now(),en=false,language='',logo=null}){
+ language=language&&pdfLanguage(language);
+ const t=pick(en,language),day=v=>dateText(v,zone,en),time=v=>timeText(v,zone,en),num=v=>decimal(v,5,en),km=v=>kilometres(v,en);
  const NAVY='0.043 0.102 0.157',GOLD='0.89 0.76 0.47',INK='0.09 0.13 0.18',MUTED='0.40 0.46 0.53',PALE='0.945 0.957 0.969',LINE='0.84 0.87 0.90',WHITE='1 1 1';
  const pages=[];let ops,links,y;
  const text=(x,at,value,{size=9.5,bold=false,color=INK,serif=false}={})=>{ops+=`BT ${color} rg /${serif?'F3':bold?'F2':'F1'} ${size} Tf ${x} ${at} Td ${literal(value)} Tj ET\n`;};
@@ -115,7 +117,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
   else if(y<66){followPage();dayRow(label,true);}
   if(row++%2)box(M,y-6,W-2*M,19,PALE);
   const color=e.repeat?MUTED:INK;
-  [time(moment(e)),km(e.distance_m)+' km',bearing(e,en),`${num(e.strike_lat)} / ${num(e.strike_lon)}`,statusText(e,en)]
+  [time(moment(e)),km(e.distance_m)+' km',bearing(e,en),`${num(e.strike_lat)} / ${num(e.strike_lon)}`,statusText(e,en,language)]
    .forEach((value,i)=>text(columns[i][0],y,value,{color,bold:i===1&&e.distance_m===near}));
   ops+=icon(M+491,y-2);links.push({rect:[M+484,y-5,M+508,y+13],url:mapsUrl(e.strike_lat,e.strike_lon)});y-=19;
  }
@@ -124,7 +126,7 @@ export function buildPdf({location,entries,gaps=[],zone,period,filterNote='',cre
  if(y<96)followPage();else y-=18;
  text(M,y,t('Datenlücken (Quelle nicht beobachtet)','Data gaps (source not observed)'),{size:11,bold:true});y-=18;
  if(!gaps.length){text(M,y,t('Für diesen Zeitraum ist keine Datenlücke vermerkt.','No data gap is recorded for this period.'),{color:MUTED});}
- for(const g of gaps){if(y<60)followPage();text(M,y,`${day(g.started_at)} ${time(g.started_at)}  ${t('bis','to')}  ${g.ended_at==null?t('offen','open'):day(g.ended_at)+' '+time(g.ended_at)}`);text(M+300,y,gapText(g.cause,en),{size:8.5,color:MUTED});y-=16;}
+ for(const g of gaps){if(y<60)followPage();text(M,y,`${day(g.started_at)} ${time(g.started_at)}  ${t('bis','to')}  ${g.ended_at==null?t('offen','open'):day(g.ended_at)+' '+time(g.ended_at)}`);text(M+300,y,gapText(g.cause,en,language),{size:8.5,color:MUTED});y-=16;}
  flush();
 
  pages.forEach((page,i)=>{ops='';

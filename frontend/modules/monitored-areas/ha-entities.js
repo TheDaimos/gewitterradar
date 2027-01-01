@@ -1,5 +1,6 @@
 // Admin switch for the optional HA entities of one location, with the recorder hint.
 // Read-only apart from that one switch. Server values are rendered as text only.
+import {translate,usesGerman} from './i18n.js?v=41464r1';
 import {element as el,premiumDialog} from './premium-dialog.js?v=41464r1';
 import {createLoader} from './loading.js?v=41464r1';
 
@@ -12,7 +13,7 @@ export const RECORDER_YAML=`recorder:
 
 export function openHaEntities(owner,{place,port,anchor,verifyContext=()=>true}={}){
  if(!owner?.shadow||!place?.uid||typeof port?.entitiesGet!=='function')return null;
- const en=!/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch'),t=(de,english)=>en?english:de;
+ const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
  owner.shadow.getElementById('gr-ma-entities')?.remove();
  const dialog=premiumDialog(owner,t('HA-Entitäten · ','HA entities · ')+place.name,{anchor,valid:verifyContext});
  dialog.overlay.id='gr-ma-entities';
@@ -24,7 +25,7 @@ export function openHaEntities(owner,{place,port,anchor,verifyContext=()=>true}=
  const code=el('pre',RECORDER_YAML);code.style.cssText='overflow:auto;padding:10px;border:1px solid #997749;border-radius:9px;user-select:all';
  const copy=el('button',t('Block kopieren','Copy block'));copy.type='button';
  copy.onclick=async()=>{try{await navigator.clipboard.writeText(RECORDER_YAML);status.textContent=t('Kopiert.','Copied.');}catch{status.textContent=t('Kopieren nicht möglich. Bitte den Block markieren.','Copy not available. Please select the block.');}};
- const loader=createLoader({en});
+ const loader=createLoader({en,language});
  dialog.body.append(label,loader.element,status,about,recorder,code,copy);
  let state=null;
  const alive=()=>dialog.overlay.isConnected&&verifyContext();

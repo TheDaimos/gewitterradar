@@ -1,3 +1,4 @@
+import {translate} from './i18n.js?v=41464r1';
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41464r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
@@ -364,7 +365,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     actionRow.append(activationButton);
   }
   if(mode==='db_active'&&typeof openTransfer==='function'){
-    actionRow.append(button(t===COPY.de?'Export & Import-Vorschau':'Export & import preview',async()=>{
+    actionRow.append(button(translate(owner._languageValue?.()||'Deutsch','Export & Import-Vorschau','Export & import preview'),async()=>{
       try{await openTransfer();}catch{notice(t.error,true);}
     }));
   }
