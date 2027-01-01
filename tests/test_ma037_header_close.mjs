@@ -12,7 +12,7 @@ for(const name of readdirSync(new URL('../frontend/modules/monitored-areas/',imp
  const source=read('frontend/modules/monitored-areas/'+name);
  assert.doesNotMatch(source,/gewitterradar-about-close-premium\.webp/);
  assert.doesNotMatch(source,/getElementById\(['"]settings-close['"]\)/,'stale host close icon: '+name);
- if(!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','notification-settings.js','activation-settings.js','journal.js','journal-export.js','analysis.js','analysis-export.js','ha-entities.js','premium-dialog.js','mobile-workspace.js'].includes(name))assert.ok(source.includes('gewitterradar-close-round-gold-hires.png'),name);
+ if(!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','notification-settings.js','activation-settings.js','journal.js','journal-export.js','analysis.js','analysis-export.js','ha-entities.js','maintenance.js','premium-dialog.js','mobile-workspace.js'].includes(name))assert.ok(source.includes('gewitterradar-close-round-gold-hires.png'),name);
  if(['tracker-filter.js','blitzortung-setup.js','profile-copy.js'].includes(name))assert.ok(source.includes('premiumDialog'),name+' delegates the canonical close control');
  if(name==='premium-dialog.js')assert.ok(source.includes('PREMIUM_CLOSE'),name);
 }

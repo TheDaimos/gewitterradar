@@ -194,3 +194,10 @@ Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe
 - Getroffene, leicht änderbare Entscheidungen: nur Admin darf Entitäten einschalten; Zähler = letzte 24 h; „kein Gewitter“ nur bei abgedecktem, aufgezeichnetem Standort, sonst unbekannt.
 - Offen (MA-048 Event-Bus): braucht ein eigenes Opt-in je Standort, dafür Speicherplatz (voraussichtlich Schema 12, ältere Versionen könnten die Datenbank dann nicht öffnen). Nicht umgesetzt.
 - Lokal getestet (auch mit echter HA-Testinstanz für die Entitäten); HA DEV: nein; abgenommen: nein.
+
+## V4.14.63 – Paket D (01.01.2027)
+
+- `monitored_areas/maintenance.py`, Ops `maintenance_status`, `backup_list/create/check/restore`, `backup_auto_set` (alle nur Admin), Dialog `maintenance.js`. Nutzt `storage/backup.py` und `storage/recovery_tool.restore`. Kein Schemawechsel.
+- Nur mit Wegwerf-Datenbanken getestet; keine Wiederherstellung auf VM109.
+- Grenzen: Startet die Datenbank wegen Beschädigung gar nicht, ist der Dialog nicht erreichbar; dann gilt weiter das Offline-Werkzeug `storage/recovery_tool.py` (HA gestoppt). Wird die Integration genau während einer Wiederherstellung entladen, ist das Verhalten ungetestet.
+- Gewählt und leicht änderbar: Aufbewahrung 7 automatische Sicherungen; Sicherungen liegen neben der Datenbank (kein Ersatz für HA-Backups oder Klone).

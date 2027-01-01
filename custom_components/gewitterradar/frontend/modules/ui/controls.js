@@ -1790,7 +1790,13 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               openActivationSettings(this,{verifyContext:admin,
                 load:()=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation'}),
                 set:(name,value)=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation_set',function:name,enabled:value}),
-                setLimit:value=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation_limit',value})});
+                setLimit:value=>this._hass.callWS({type:'gewitterradar/monitored_areas_activation_limit',value}),
+                openMaintenance:async()=>{
+                  const {openMaintenance}=await import('../monitored-areas/maintenance.js?v=41463r1');
+                  if(!admin())return;
+                  openMaintenance(this,{verifyContext:admin,call:(op,payload={})=>this._hass.callWS({type:'gewitterradar/monitored_areas/'+op,
+                    schema:1,request:{profile_id:String(this._settingsVault?.profile?.id||''),payload}})});
+                }});
             } : undefined,
             openNotifications:enabled && mode==='db_active' ? async place=>{
               const ensurePort=async()=>{

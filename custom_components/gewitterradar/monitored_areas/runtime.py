@@ -17,6 +17,9 @@ class MonitoredAreasRuntime:
         self.api = None
         self.capture = None
         self.entities = None
+        self.maintenance = None
+        self._capture_args = None
+        self._stop_backups = None
         self.capture_error = None
         # Why push could not start although it is switched on; capture keeps running.
         self.push_error = None
@@ -104,6 +107,7 @@ class MonitoredAreasRuntime:
                                    read_source_status=read_source_status,
                                    fetch_legacy_items=fetch_legacy_items,
                                    remove_legacy_item=remove_legacy_item)
+                    self._start_maintenance()
                 self._unsubscribe = self._hass.bus.async_listen_once(
                     "homeassistant_stop", self._async_shutdown)
                 self._status = LifecycleStatus.READY
@@ -116,6 +120,37 @@ class MonitoredAreasRuntime:
                     self.api = None
                     self._status = LifecycleStatus.ERROR
                 raise
+
+    def _start_maintenance(self) -> None:
+        from datetime import timedelta
+
+        from homeassistant.helpers.event import async_call_later, async_track_time_interval
+
+        from .maintenance import Maintenance
+
+        self.maintenance = self.api.maintenance = Maintenance(
+            self.database, self._hass.config.config_dir,
+            stop_writers=self._async_stop_capture, start_writers=self._async_resume_capture)
+        maintenance = self.maintenance
+
+        async def due(_now=None):
+            await maintenance.async_auto_backup()
+
+        cancel = [async_call_later(self._hass, 600, due),
+                  async_track_time_interval(self._hass, due, timedelta(hours=1))]
+        self._stop_backups = lambda: [stop() for stop in cancel]
+
+    async def _async_stop_capture(self) -> None:
+        async with self._lock:
+            if self.capture is not None:
+                await self.capture.async_stop()
+                self.capture = None
+                if self.api is not None:
+                    self.api.capture = None
+
+    async def _async_resume_capture(self) -> None:
+        if self._capture_args is not None:
+            await self.async_start_capture(**self._capture_args)
 
     async def async_start_entities(self, manager) -> None:
         """Optional entities; a failure here never stops capture or the API."""
@@ -139,6 +174,7 @@ class MonitoredAreasRuntime:
         async with self._lock:
             if self._status is not LifecycleStatus.READY or self.capture is not None:
                 return
+            self._capture_args = {"push": push, "limit": limit}
             from .capture import Capture
             from .storage.backup import MigrationBlocked
             from .storage.repositories import Repositories
@@ -212,6 +248,10 @@ class MonitoredAreasRuntime:
                 if self._unsubscribe is not None:
                     self._unsubscribe()
                     self._unsubscribe = None
+                if self._stop_backups is not None:
+                    self._stop_backups()
+                    self._stop_backups = None
+                self.maintenance = None
                 if self.entities is not None:
                     self.entities.async_stop()
                     self.entities = None

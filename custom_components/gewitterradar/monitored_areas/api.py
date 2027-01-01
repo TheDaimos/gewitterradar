@@ -11,7 +11,7 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
-from . import analysis, consumer, journal
+from . import analysis, consumer, journal, maintenance
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -27,7 +27,7 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "entities_get", "entities_set", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "entities_get", "entities_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
@@ -166,6 +166,7 @@ class Api:
         self.push_limit = None  # configured sending limit, set by the runtime
         self.capture = None  # running capture, set by the runtime
         self.entities_changed = None  # refreshes optional entities
+        self.maintenance = None  # backup and restore, set by the runtime
         self._list_targets = list_notify_targets
         self._source_status = read_source_status
         self._repo = sql.Repositories(database)
@@ -341,6 +342,16 @@ class Api:
                 except analysis.RangeTooLarge as exc:
                     raise ApiError("range_too_large") from exc
             return await self._repo._db.async_execute(read_status,kind="read")
+        if op in maintenance.OPS:
+            # System-wide: affects every profile's data, so administrators only.
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            if self.maintenance is None:
+                raise ApiError("maintenance_unavailable")
+            try:
+                return await self.maintenance.handle(op,request.get("payload",{}))
+            except maintenance.MaintenanceError as exc:
+                raise ApiError(exc.code) from exc
         if op in {"entities_get","entities_set"}:
             # Entities are visible to every HA user: switching is an admin action.
             if is_admin is not True:
