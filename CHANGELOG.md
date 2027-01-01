@@ -1193,3 +1193,9 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Exportdateien enthalten je Standort Zeitraum, gezählte und wiederholte Meldungen, importierte Meldungen, Datenlücken und unvollständige Importe.
 - Garantien: Das Anlegen der Standorte ist eine einzige Transaktion mit vorheriger Sicherung. Die Meldungen folgen in Paketen zu 500; bis alle da sind, bleibt der Zeitraum als „Import unvollständig“ markiert. Bestehende Standorte werden nie verändert.
 - Lokal getestet. Nicht auf Home Assistant geprüft.
+
+## V4.14.73 DEV — 2027-01-01 (Monitored Areas: Diagnosebericht und Dauerbetrieb) · HA 0.25.259
+
+- Administratoren können im Dialog „Sicherung & Wiederherstellung“ einen Diagnosebericht herunterladen (JSON): Versionen, Zustände, Zähler, UTC-Zeiten, Größen, Sicherungen. Standorte sind nur nummeriert; keine Namen, Koordinaten, Benutzer, Profile, Geräte oder Kennungen. Nichts wird automatisch versendet.
+- Neue Tests: fehlgeschlagene Starts und wiederholte Quellenausfälle hinterlassen keine Listener, Threads oder Aufgaben; bei wirklich voller Datenbank (SQLite-Seitenlimit) geht keine wartende Meldung verloren.
+- Lokal getestet. Nicht auf Home Assistant geprüft.

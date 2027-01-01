@@ -158,7 +158,12 @@ class MonitoredAreasRuntime:
     def _diagnostics(self) -> dict:
         """State of capture for the maintenance dialog: flags and counters only."""
         capture = self.capture
-        state = {"running": capture is not None, "capture_error": self.capture_error, "push_error": self.push_error}
+        from homeassistant.const import __version__ as ha_version
+
+        from ..build_info import BUILD_VERSION
+
+        state = {"running": capture is not None, "capture_error": self.capture_error, "push_error": self.push_error,
+                 "integration_version": BUILD_VERSION, "home_assistant_version": ha_version}
         if capture is not None:
             state.update(listening=capture.listening, storage_failing=capture.storage_failing,
                          pending=capture.pending, last_reception_at=capture.last_reception_at,

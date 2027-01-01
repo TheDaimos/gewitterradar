@@ -1,8 +1,8 @@
 // Chooses and stores the CSV columns per profile and place (MA-041).
 // Stored in the profile's own display settings; no reports are touched.
-import {translate} from './i18n.js?v=41472r1';
-import {element as el} from './premium-dialog.js?v=41472r1';
-import {COLUMNS,FULL_COLUMNS,STANDARD_COLUMNS,validColumns} from './journal-export.js?v=41472r1';
+import {translate} from './i18n.js?v=41473r1';
+import {element as el} from './premium-dialog.js?v=41473r1';
+import {COLUMNS,FULL_COLUMNS,STANDARD_COLUMNS,validColumns} from './journal-export.js?v=41473r1';
 
 const KEY='csv_export';
 const parse=value=>{try{const data=typeof value==='string'?JSON.parse(value):value;return data&&typeof data==='object'&&!Array.isArray(data)?data:{};}catch{return {};}};

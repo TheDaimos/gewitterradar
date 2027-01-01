@@ -1,7 +1,7 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
-import {translate,usesGerman} from './i18n.js?v=41472r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41472r1';
-import {createLoader} from './loading.js?v=41472r1';
+import {translate,usesGerman} from './i18n.js?v=41473r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41473r1';
+import {createLoader} from './loading.js?v=41473r1';
 
 const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links'],lightning_reports:['Blitzmeldungen','Lightning reports'],sessions:['Sitzungen','Sessions'],source_gaps:['Datenlücken','Data gaps']};
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],
@@ -25,7 +25,11 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
  const loader=createLoader({en,language});
- dialog.body.append(loader.element,health,status,autoLabel,space,capture,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),list);
+ dialog.body.append(loader.element,health,status,autoLabel,space,capture,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),
+  button(t('Diagnosebericht herunterladen','Download diagnostics report'),()=>run(async()=>{
+   const report=await call('diagnostics_report'),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=el('a');
+   link.href=url;link.download=`gewitterradar-diagnose-${new Date().toISOString().slice(0,10)}.json`;dialog.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status.textContent=t('Bericht erstellt. Er enthält keine Namen, Koordinaten oder Kennungen.','Report created. It contains no names, coordinates or identifiers.');},t('Datei wird erstellt …','Creating file …'))),list);
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message]?t(...(ERRORS[error?.code]||ERRORS[error?.message])):t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.'));};
  let busy=false;

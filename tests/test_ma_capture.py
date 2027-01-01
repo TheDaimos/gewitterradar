@@ -1,4 +1,5 @@
 """MA-028/029/032: lightning capture on synthetic locations in a real HA core."""
+import asyncio
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -512,3 +513,29 @@ async def test_native_opt_in_runs_without_dashboard(hass, tmp_path, options, exp
     assert entry.state is ConfigEntryState.NOT_LOADED
     if expected:
         assert not capture.listening
+
+
+async def test_a_really_full_database_loses_nothing_and_catches_up(hass, db, monkeypatch):
+    """SQLite reports "database or disk is full" (page limit), not a stand-in error."""
+    from custom_components.gewitterradar.monitored_areas import capture as module
+    monkeypatch.setattr(module, "RETRY_DELAYS", (0.01,))
+    await confirm_cutover(db)
+    add_source(hass, A)
+    home = await add_location(db, A)
+    capture = await started(hass, db)
+    await sql(db, "PRAGMA wal_checkpoint(TRUNCATE)")
+    pages = (await sql(db, "PRAGMA page_count"))[0][0]
+    await sql(db, f"PRAGMA max_page_count={pages}")
+    sent = 0
+    while not capture.storage_failing and sent < 500:
+        strike(hass, (A[0] + sent * 1e-5, A[1]), when=WHEN + timedelta(seconds=sent))
+        sent += 1
+        await hass.async_block_till_done()
+        await asyncio.sleep(0.005)
+    assert capture.storage_failing and capture.pending >= 1
+    assert (await sql(db, "PRAGMA integrity_check")) == [("ok",)]
+    await sql(db, "PRAGMA max_page_count=1073741823")
+    await settle(hass, capture)
+    assert len(await reports(db, home)) == sent and not capture.storage_failing
+    await capture.async_stop()
+    assert (await sql(db, "PRAGMA integrity_check")) == [("ok",)]

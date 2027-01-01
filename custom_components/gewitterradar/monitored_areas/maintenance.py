@@ -31,7 +31,7 @@ AUTO_SPARE = 512 * 1024 * 1024  # automatic backups leave this much free for Hom
 PATTERN = "monitored_areas-v*.sqlite3"
 SHOWN = ("locations", "profile_links", "lightning_reports", "sessions", "source_gaps")
 OPS = ("maintenance_status", "backup_list", "backup_create", "backup_check", "backup_restore", "backup_auto_set",
-       "backup_delete")
+       "backup_delete", "diagnostics_report")
 
 
 class MaintenanceError(RuntimeError):
@@ -136,6 +136,63 @@ class Maintenance:
         # The database file first: a left-over manifest is never listed on its own.
         for suffix in ("", ".json", AUTO_MARK):
             Path(f"{path}{suffix}").unlink(missing_ok=True)
+
+    async def _report(self):
+        """For troubleshooting: states, counts and UTC times only.
+
+        No names, coordinates, users, profiles, devices, entity ids or file names.
+        Places are numbered in the order they were created.
+        """
+        now = datetime.now(timezone.utc)
+        micros = int(now.timestamp() * 1_000_000)
+
+        def moment(value):
+            return None if value is None else datetime.fromtimestamp(value / 1_000_000, timezone.utc).isoformat()
+
+        def places(c):
+            rows = c.execute(
+                "SELECT location_id,monitor_enabled,paused,record_enabled,entities_enabled,events_enabled,"
+                "record_radius_m FROM locations ORDER BY created_at,location_id").fetchall()
+            found = []
+            for number, (location, monitor, paused, record, entities, events, radius) in enumerate(rows, 1):
+                count = "SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at>?"
+                gaps = c.execute("SELECT cause FROM source_gaps WHERE ended_at IS NULL AND "
+                                 "(location_id=? OR location_id IS NULL) ORDER BY cause", (location,))
+                found.append({
+                    "place": number, "monitoring": bool(monitor), "paused": bool(paused),
+                    "recording": bool(record), "entities": bool(entities), "events": bool(events),
+                    "record_radius_km": radius // 1000,
+                    "reports_last_hour": c.execute(count, (location, micros - 3600 * 10**6)).fetchone()[0],
+                    "reports_last_day": c.execute(count, (location, micros - 86400 * 10**6)).fetchone()[0],
+                    "last_report_at": moment(c.execute(
+                        "SELECT max(received_at) FROM lightning_reports WHERE location_id=?",
+                        (location,)).fetchone()[0]),
+                    "open_gaps": [cause for (cause,) in gaps],
+                    "open_session": c.execute("SELECT count(*) FROM sessions WHERE location_id=? "
+                                              "AND status='open'", (location,)).fetchone()[0] > 0})
+            totals = {"with_push": c.execute(
+                "SELECT count(*) FROM profile_preferences WHERE push_enabled=1").fetchone()[0],
+                "interrupted_imports": c.execute(
+                    "SELECT count(*) FROM source_gaps WHERE source_key='import'").fetchone()[0]}
+            return found, totals
+        try:
+            locations, totals = await self._database.async_read(places)
+        except Exception:  # the report is most wanted when the database has a problem
+            locations, totals = None, None
+        version, rows = await self._current()
+        checked_at, integrity = await self._health()
+        backups = await asyncio.to_thread(self._list)
+        live = None if self._diagnostics is None else dict(self._diagnostics())
+        if live is not None and live.get("last_reception_at"):
+            live["last_reception_at"] = moment(live["last_reception_at"])
+        return {"report": "gewitterradar-monitored-areas", "report_version": 1, "created_at": now.isoformat(),
+                "schema_version": version, "integrity": integrity, "integrity_checked_at": checked_at.isoformat(),
+                "rows": rows, "capture": live, "places": locations, "totals": totals,
+                "space": await asyncio.to_thread(self._space),
+                "backups": {"count": len(backups), "automatic": sum(b["automatic"] for b in backups),
+                            "newest_at": backups[0]["created_at"] if backups else None,
+                            "auto_enabled": await asyncio.to_thread(self._auto_enabled),
+                            "auto_error": self.auto_error}}
 
     # -- database ----------------------------------------------------------
     def _copy_database(self):
@@ -293,6 +350,8 @@ class Maintenance:
                         "capture": None if self._diagnostics is None else self._diagnostics(),
                         "schema_version": version, "rows": rows,
                         "auto_backup": await asyncio.to_thread(self._auto_enabled), "auto_keep": AUTO_KEEP}
+            if op == "diagnostics_report":
+                return await self._report()
             if op == "backup_list":
                 return {"backups": await asyncio.to_thread(self._list)}
             if op == "backup_create":

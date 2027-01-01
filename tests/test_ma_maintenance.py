@@ -136,6 +136,19 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
             await self.admin("backup_restore", {"name": name, "confirm": name})
         self.assertEqual((await self.count(), self.events), (1, []))
 
+    async def test_the_diagnostics_report_names_nobody_and_no_place(self):
+        await self.strike(self.loc, base.us(2026, 12, 1))
+        await self.admin("backup_create")
+        report = await self.admin("diagnostics_report")
+        text = json.dumps(report)
+        [(name, lat)] = await self.db.async_execute(lambda c: c.execute(
+            "SELECT name,lat FROM locations WHERE location_id=?", (self.loc,)).fetchall(), kind="read")
+        for private in (self.loc, f'"{name}"', str(lat), "alice", '"one"', "monitored_areas-v", "notify."):
+            self.assertNotIn(private, text, private)
+        self.assertEqual((report["integrity"], report["rows"]["lightning_reports"], report["backups"]["count"]),
+                         ("ok", 1, 1))
+        self.assertEqual([p["place"] for p in report["places"]], list(range(1, len(report["places"]) + 1)))
+
     async def test_only_administrators(self):
         for op in maintenance.OPS:
             with self.refused("forbidden"):
