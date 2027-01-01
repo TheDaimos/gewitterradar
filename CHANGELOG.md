@@ -1178,3 +1178,9 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - PDF-Export in allen angebotenen Sprachen: Polnisch, Tschechisch, Ungarisch und Griechisch müssen nicht mehr auf Englisch ausweichen. Schriften: siehe `docs/GR_PDF_SCHRIFTEN.md`.
 - Behoben: „…“ und einige Anführungszeichen erschienen im PDF als „?“; die Datenlücke „Meldungen verloren“ erschien als interner Code.
 - Lokal getestet (PDF gerendert und Text ausgelesen). Nicht auf Home Assistant geprüft.
+
+## V4.14.71 DEV — 2027-01-01 (Monitored Areas: Sicherungen löschen) · HA 0.25.257
+
+- Administratoren können eine einzelne ausgewählte Sicherung nach Bestätigung löschen. Die letzte geprüfte Sicherung und die aktive Datenbank werden nie gelöscht; automatisch wird dadurch nichts entfernt. Aufbewahrte ersetzte Stände sind nicht betroffen.
+- Zusätzliche Wiederherstellungstests: fehlende Beschreibungsdatei, neueres Schema, Fehler beim Schreiben.
+- Lokal getestet. Nicht auf Home Assistant geprüft.

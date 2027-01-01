@@ -1,6 +1,8 @@
 """Backup, check and restore with throw-away databases only. Standard library only."""
 import asyncio
+import hashlib
 import importlib
+import json
 import os
 import sqlite3
 import unittest
@@ -81,6 +83,56 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
         with open(self.db._path.parent / "backups" / name, "ab") as handle:
             handle.write(b"x")
         with self.refused("backup_checksum_mismatch"):
+            await self.admin("backup_restore", {"name": name, "confirm": name})
+        self.assertEqual((await self.count(), self.events), (1, []))
+
+    async def test_only_a_chosen_backup_is_deleted_and_never_the_last_sound_one(self):
+        await self.strike(self.loc, base.us(2026, 12, 1))
+        first = (await self.admin("backup_create"))["name"]
+        directory = self.db._path.parent / "backups"
+        with self.refused("last_verified_backup"):
+            await self.admin("backup_delete", {"name": first, "confirm": first})
+        second = (await self.admin("backup_create"))["name"]
+        with self.refused("confirmation_required"):
+            await self.admin("backup_delete", {"name": first, "confirm": second})
+        with self.refused("backup_not_found"):
+            await self.admin("backup_delete", {"name": "../monitored_areas.sqlite3",
+                                               "confirm": "../monitored_areas.sqlite3"})
+        # With the newer one damaged, the older one is the only sound copy and stays.
+        with open(directory / second, "ab") as handle:
+            handle.write(b"x")
+        with self.refused("last_verified_backup"):
+            await self.admin("backup_delete", {"name": first, "confirm": first})
+        await self.admin("backup_delete", {"name": second, "confirm": second})
+        self.assertFalse(list(directory.glob(second + "*")))
+        third = (await self.admin("backup_create"))["name"]
+        await self.admin("backup_delete", {"name": first, "confirm": first})
+        self.assertFalse(list(directory.glob(first + "*")))
+        self.assertEqual([b["name"] for b in (await self.admin("backup_list"))["backups"]], [third])
+        self.assertTrue(self.db._path.is_file())
+        self.assertEqual((await self.count(), self.events), (1, []))
+
+    async def test_missing_metadata_newer_schema_and_failed_writing_change_nothing(self):
+        await self.strike(self.loc, base.us(2026, 12, 1))
+        directory = self.db._path.parent / "backups"
+        name = (await self.admin("backup_create"))["name"]
+        with mock.patch("os.rename", side_effect=PermissionError):
+            with self.refused("backup_failed"):
+                await self.admin("backup_create")
+        self.assertFalse(list(directory.glob("*.partial*")))
+        manifest = directory / f"{name}.json"
+        kept = manifest.read_text(encoding="utf-8")
+        manifest.unlink()
+        with self.refused("backup_not_found"):
+            await self.admin("backup_restore", {"name": name, "confirm": name})
+        conn = sqlite3.connect(directory / name)
+        conn.execute("PRAGMA user_version=9999")
+        conn.close()
+        changed = json.loads(kept)
+        changed.update(schema_version=9999,
+                       sha256=hashlib.sha256((directory / name).read_bytes()).hexdigest())
+        manifest.write_text(json.dumps(changed), encoding="utf-8")
+        with self.refused("backup_newer_than_database"):
             await self.admin("backup_restore", {"name": name, "confirm": name})
         self.assertEqual((await self.count(), self.events), (1, []))
 

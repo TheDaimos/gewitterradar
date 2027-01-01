@@ -1,13 +1,14 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
-import {translate,usesGerman} from './i18n.js?v=41470r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41470r1';
-import {createLoader} from './loading.js?v=41470r1';
+import {translate,usesGerman} from './i18n.js?v=41471r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41471r1';
+import {createLoader} from './loading.js?v=41471r1';
 
 const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links'],lightning_reports:['Blitzmeldungen','Lightning reports'],sessions:['Sitzungen','Sessions'],source_gaps:['Datenlücken','Data gaps']};
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],
  backup_unreadable:['Sicherung nicht lesbar.','Backup not readable.'],integrity_check_failed:['Integritätsprüfung fehlgeschlagen.','Integrity check failed.'],foreign_key_check_failed:['Verknüpfungsprüfung fehlgeschlagen.','Reference check failed.'],
  backup_newer_than_database:['Die Sicherung stammt aus einer neueren Version.','The backup comes from a newer version.'],insufficient_space:['Zu wenig freier Speicherplatz.','Not enough free space.'],
  database_in_use:['Die Datenbank wird noch verwendet.','The database is still in use.'],maintenance_busy:['Eine Wartung läuft bereits.','Maintenance is already running.'],restore_failed:['Wiederherstellung fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Restore failed. The database was not replaced.'],restore_rolled_back:['Die wiederhergestellte Datenbank ließ sich nicht öffnen. Der vorherige Stand ist wieder aktiv.','The restored database could not be opened. The previous state is active again.'],
+ last_verified_backup:['Das ist die einzige geprüfte Sicherung. Sie wird nicht gelöscht. Bitte zuerst eine neue Sicherung erstellen.','This is the only verified backup. It is not deleted. Please create a new backup first.'],backup_delete_failed:['Die Sicherung konnte nicht gelöscht werden.','The backup could not be deleted.'],
  backup_failed:['Sicherung fehlgeschlagen.','Backup failed.'],maintenance_unavailable:['Die Wartung ist gerade nicht verfügbar (Integration wird neu gestartet).','Maintenance is not available right now (integration is restarting).'],forbidden:['Administratorrechte erforderlich.','Administrator rights required.']};
 
 export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
@@ -43,6 +44,12 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
    void run(async()=>{status.textContent=t('Wird wiederhergestellt …','Restoring …');const done=await call('backup_restore',{name:item.name,confirm:item.name});await load(done?.capture_resumed===false?t('Wiederhergestellt, aber die Erfassung startete nicht. Bitte die Integration neu laden.','Restored, but capture did not start. Please reload the integration.'):t('Wiederhergestellt. Der vorherige Stand wurde aufbewahrt.','Restored. The previous state was kept.'));},t('Wird wiederhergestellt. Bitte nicht unterbrechen …','Restoring. Please do not interrupt …'));});
   box.append(agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
  }
+ function confirmDelete(item,box){
+  const agree=el('input');agree.type='checkbox';const agreeLabel=el('label');agreeLabel.append(agree,document.createTextNode(' '+t('Ich habe das verstanden.','I understand this.')));
+  const go=button(t('Endgültig löschen','Delete permanently'),()=>{if(!agree.checked){status.textContent=t('Bitte zuerst bestätigen.','Please confirm first.');return;}
+   void run(async()=>{await call('backup_delete',{name:item.name,confirm:item.name});await load(t('Sicherung gelöscht.','Backup deleted.'));});});
+  box.replaceChildren(el('p',t('Diese Sicherung wird endgültig gelöscht: ','This backup is deleted permanently: ')+when(item.created_at)+' · '+rowsText(item.rows)),agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
+ }
  async function load(message=''){
   const [state,found]=[await call('maintenance_status'),await call('backup_list')];if(!alive())return;
   status.textContent=message;auto.checked=state.auto_backup;
@@ -57,7 +64,8 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
   for(const item of found.backups){
    const section=el('fieldset'),box=el('div');
    section.append(el('legend',when(item.created_at)+' · '+(item.automatic?t('automatisch','automatic'):t('manuell','manual'))),el('p',rowsText(item.rows)+` · ${(item.size/1048576).toFixed(1)} MB`),
-    button(t('Prüfen und wiederherstellen …','Check and restore …'),()=>void run(()=>confirmRestore(item,box),t('Sicherung wird geprüft …','Checking backup …'))),box);
+    button(t('Prüfen und wiederherstellen …','Check and restore …'),()=>void run(()=>confirmRestore(item,box),t('Sicherung wird geprüft …','Checking backup …'))),
+    button(t('Löschen …','Delete …'),()=>confirmDelete(item,box)),box);
    list.append(section);
   }
   if(!found.backups.length)list.append(el('p',t('Noch keine Sicherung vorhanden.','No backup yet.')));

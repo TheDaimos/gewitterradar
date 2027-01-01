@@ -1,4 +1,4 @@
-"""Backup, check and restore of the Monitored Areas database (MA-050–052).
+"""Backup, check, restore and deletion of backups of the Monitored Areas database (MA-050–052).
 
 Admin only (enforced by the API). Restore replaces the whole shared database;
 there is no merge. The replaced database is kept beside the backups. Nothing
@@ -30,7 +30,8 @@ SETTINGS = "auto-backup.json"
 AUTO_SPARE = 512 * 1024 * 1024  # automatic backups leave this much free for Home Assistant
 PATTERN = "monitored_areas-v*.sqlite3"
 SHOWN = ("locations", "profile_links", "lightning_reports", "sessions", "source_gaps")
-OPS = ("maintenance_status", "backup_list", "backup_create", "backup_check", "backup_restore", "backup_auto_set")
+OPS = ("maintenance_status", "backup_list", "backup_create", "backup_check", "backup_restore", "backup_auto_set",
+       "backup_delete")
 
 
 class MaintenanceError(RuntimeError):
@@ -115,6 +116,26 @@ class Maintenance:
             base = self._directory / old["name"]
             for suffix in ("", ".json", AUTO_MARK):
                 Path(f"{base}{suffix}").unlink(missing_ok=True)
+
+    def _delete(self, name):
+        """One explicitly chosen backup. The last verified copy is never removed."""
+        path = self._path_of(name)
+        if path.is_symlink():
+            raise MaintenanceError("backup_path_invalid")
+
+        def sound(candidate):
+            try:
+                verify_backup(candidate)
+            except MigrationBlocked:
+                return False
+            return True
+
+        # A damaged backup is no fallback, so removing it takes nothing away.
+        if sound(path) and not any(sound(self._directory / b["name"]) for b in self._list() if b["name"] != name):
+            raise MaintenanceError("last_verified_backup")
+        # The database file first: a left-over manifest is never listed on its own.
+        for suffix in ("", ".json", AUTO_MARK):
+            Path(f"{path}{suffix}").unlink(missing_ok=True)
 
     # -- database ----------------------------------------------------------
     def _copy_database(self):
@@ -253,7 +274,7 @@ class Maintenance:
 
     async def handle(self, op, payload):
         expected = {"backup_check": {"name"}, "backup_restore": {"name", "confirm"},
-                    "backup_auto_set": {"enabled"}}.get(op, set())
+                    "backup_auto_set": {"enabled"}, "backup_delete": {"name", "confirm"}}.get(op, set())
         if op not in OPS or not isinstance(payload, dict) or set(payload) != expected:
             raise MaintenanceError("invalid_request")
         if self._closing:
@@ -288,4 +309,10 @@ class Maintenance:
                 return {"auto_backup": payload["enabled"]}
             if payload["confirm"] != payload["name"]:
                 raise MaintenanceError("confirmation_required")
+            if op == "backup_delete":
+                try:
+                    await asyncio.to_thread(self._delete, payload["name"])
+                except OSError as exc:
+                    raise MaintenanceError("backup_delete_failed") from exc
+                return {"deleted": payload["name"]}
             return await self._restore(payload["name"])
