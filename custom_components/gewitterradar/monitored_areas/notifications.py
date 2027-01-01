@@ -230,6 +230,8 @@ class Notifier:
 
     def wake(self):
         """Send in the background; capture never waits for a push service."""
+        if len(self._tasks) >= 2:  # one sending and one waiting see every stored message
+            return
         task = self._hass.async_create_task(self.async_process(), "gewitterradar-ma-notify")
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
