@@ -1,4 +1,4 @@
-import {APPLICATION_RELEASE} from "./version.js?v=41479r1";
+import {APPLICATION_RELEASE} from "./version.js?v=41480r1";
 const PANEL_TAG="gewitterradar-panel";
 const CARD_TAG="gewitterradar-card";
 

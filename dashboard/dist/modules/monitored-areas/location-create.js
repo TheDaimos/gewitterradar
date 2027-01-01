@@ -1,10 +1,15 @@
 /** MA-023: explicit manual SQLite location create, no implicit tracker creation. */
 import {parseCoordinates} from './location-port.js';
+import {localize} from './i18n.js?v=41480r1';
 const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
 const button=(text,handler)=>{const el=node('button',text);el.type='button';el.addEventListener('click',handler);return el;};
 export function candidateMatches(places,candidate,epsilon=0.00001){
   return places.filter(p=>Number.isFinite(p.latitude)&&Number.isFinite(p.longitude)&&
     Math.abs(p.latitude-candidate.latitude)<=epsilon&&Math.abs(p.longitude-candidate.longitude)<=epsilon);
+}
+export function nameMatches(places,name){
+  const key=v=>String(v||'').normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  return places.filter(p=>key(p.name||p.summary)===key(name));
 }
 export function validateManualLocation(name,coordinates){
   const clean=typeof name==='string'?name.trim():'';
@@ -14,19 +19,20 @@ export function validateManualLocation(name,coordinates){
 export function openLocationCreate(owner,{places=[],create,verifyContext,onCreated,bindKeys}={}){
   if(!owner?.shadow||typeof create!=='function'||typeof verifyContext!=='function')return null;
   owner.shadow.getElementById('gr-ma-location-create')?.remove();
-  const de=/Deutsch|Boarisch|Platt|Sächs|Schwäb/i.test(owner._languageValue?.()||'Deutsch');
-  const t=de?{title:'Neuer SQLite-Standort',back:'Zurück',name:'Standortname',coords:'Breitengrad, Längengrad',preview:'Vorschau prüfen',
+  const t=localize(owner._languageValue?.()||'Deutsch',{title:'Neuer SQLite-Standort',back:'Zurück',name:'Standortname',coords:'Breitengrad, Längengrad',preview:'Vorschau prüfen',
     save:'Standort speichern',close:'Schließen',invalid:'Name oder Koordinaten ungültig',
     same:'Bestehende Einträge mit diesen Koordinaten',sameHint:'Mehrere physische Standorte am selben Ort sind zulässig; keine automatische Zusammenführung',
+    sameName:'Bestehende Einträge mit gleichem Namen',sameNameHint:'Gleiche Namen sind zulässig; bitte prüfen, ob ein bestehender Eintrag gemeint ist',
     ready:'Speichern erfordert eine ausdrückliche Bestätigung',confirm:'Diesen Standort dauerhaft in SQLite anlegen?',
     success:'Standort gespeichert',error:'Speichern fehlgeschlagen oder Profil gewechselt',
-    warning:'Diese Aktion legt keinen HA-Tracker und keine Blitzortung-Verknüpfung an'}:{
+    warning:'Diese Aktion legt keinen HA-Tracker und keine Blitzortung-Verknüpfung an'},{
     title:'New SQLite location',back:'Back',name:'Location name',coords:'Latitude, longitude',preview:'Check preview',
     save:'Save location',close:'Close',invalid:'Invalid name or coordinates',
     same:'Existing entries at these coordinates',sameHint:'Multiple physical locations may share coordinates; never merged automatically',
+    sameName:'Existing entries with the same name',sameNameHint:'Same names are allowed; check whether you mean an existing entry',
     ready:'Saving requires explicit confirmation',confirm:'Create this location in SQLite?',
     success:'Location saved',error:'Saving failed or profile changed',
-    warning:'This action does not create an HA tracker or Blitzortung binding'};
+    warning:'This action does not create an HA tracker or Blitzortung binding'});
   const root=node('div');root.id='gr-ma-location-create';
   const style=node('style');style.textContent=`#gr-ma-location-create{position:fixed;inset:0;z-index:2147483609;background:#02070be0;display:grid;place-items:center;padding:12px;box-sizing:border-box}
 #gr-ma-location-create .panel{width:min(510px,100%);max-height:calc(100dvh - 24px);overflow:hidden;display:flex;flex-direction:column;border:2px solid #d5b16b;border-radius:18px;background:linear-gradient(170deg,#26394a,#0a1823);color:#f6e8cd;padding:16px;box-sizing:border-box;font:14px/1.5 system-ui}
@@ -84,6 +90,11 @@ export function openLocationCreate(owner,{places=[],create,verifyContext,onCreat
       if(overlap.length){
         preview.append(node('p',t.same+': '+overlap.map(p=>p.name||p.summary||'').join(', ')));
         preview.append(node('p',t.sameHint));
+      }
+      const named=nameMatches(places,candidate.name);
+      if(named.length){
+        preview.append(node('p',t.sameName+': '+named.map(p=>(p.name||p.summary||'')+(Number.isFinite(p.latitude)?' ('+p.latitude.toFixed(4)+', '+p.longitude.toFixed(4)+')':'')).join(', ')));
+        preview.append(node('p',t.sameNameHint));
       }
       preview.append(node('p',t.ready),node('p',t.warning));saveButton.disabled=false;
     }catch{preview.append(node('p',t.invalid));}

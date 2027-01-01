@@ -1,4 +1,4 @@
-import {translate,localize} from './i18n.js?v=41479r1';
+import {translate,localize} from './i18n.js?v=41480r1';
 // MA-020: optional, profile-owned cleanup reminder. Never acts on To-do data.
 import { registerModule } from "../core/registry.js?v=4141r1";
 import { openMigrationWizard } from "./migration-wizard.js?v=41440r1";

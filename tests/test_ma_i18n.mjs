@@ -69,3 +69,14 @@ test('every text of every dialog has an entry in all 13 tables with the same pla
   assert.deepEqual(keys.filter((key,i)=>!table[i]?.trim()||marks(table[i])!==marks(key)),[],code);
  }
 });
+
+test('the new-location window warns about equal names and coordinates in every language',async()=>{
+ const {nameMatches,candidateMatches}=await import('../frontend/modules/monitored-areas/location-create.js');
+ const places=[{name:'Garten  Haus',latitude:1,longitude:2},{summary:'Other',latitude:3,longitude:4}];
+ assert.equal(nameMatches(places,' garten haus ').length,1);
+ assert.equal(nameMatches(places,'Garten').length,0);
+ assert.equal(candidateMatches(places,{latitude:3,longitude:4}).length,1);
+ for(const language of ['Dansk','Ελληνικά','Suomi','Magyar'])
+  for(const english of ['Existing entries with the same name','Saving requires explicit confirmation','Check preview'])
+   assert.notEqual(translate(language,'x',english),english);
+});

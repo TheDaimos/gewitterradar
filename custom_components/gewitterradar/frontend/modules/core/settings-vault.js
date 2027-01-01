@@ -1,4 +1,4 @@
-import {APPLICATION_RELEASE} from '../../version.js?v=41479r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41480r1';
 
 export const VAULT_SCHEMA = 1;
 const PREFIX = 'gewitterradar/settings/';

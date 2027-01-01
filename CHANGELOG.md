@@ -1237,3 +1237,8 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Befund am Telefon mit V4.14.74: Die Listen „Sortierung“ und „Alle Standorte“ in der Standortverwaltung waren nach dem Antippen nicht zu sehen.
 - Die Liste schließt nicht mehr durch ein doppelt gemeldetes Antippen, durch Scrollen an anderer Stelle oder durch eine kleine Größenänderung.
 - Stand: implementiert; die drei Auslöser in der Browser-Nachbildung mit der ganzen Karte nachgestellt (vorher zu, jetzt offen). Welcher davon am Telefon wirkt, ist nicht belegt. Nicht auf HA DEV geprüft, nicht abgenommen.
+
+## V4.14.80 DEV — 2027-01-02 (Master-Auftrag V, Paket 4: Doppelstandorte) · HA 0.25.266
+- „Neuer Standort“: Die Vorschau weist jetzt auch auf bestehende Einträge mit gleichem Namen hin (bisher nur gleiche Koordinaten). Nur Hinweis; nichts wird zusammengeführt oder gelöscht.
+- Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
+- Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.

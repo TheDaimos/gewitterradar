@@ -87,7 +87,7 @@
     },
     "frontend/modules/monitored-areas/i18n.js": {
       "before": "ca41b59f747d112666c9e2216ed44a254ab7f83fd25a9597615aba278d41d08f",
-      "after": "97d3188e01f0b762c7ea9ea80067ed0a200d8c6804d056844ad74fa8822ef150"
+      "after": "d1966b4d49da06dce6f7f76ffc9007e223f0f7f88d93a824bc72a295707b0f41"
     },
     "frontend/modules/monitored-areas/index.js": {
       "before": "ee1151e6cdfc9fb710b75aa630738518e569f30dcc10c377e23822bc926e62fb",
@@ -104,6 +104,10 @@
     "frontend/modules/monitored-areas/loading.js": {
       "before": "7720ad0cf9fc5a3397855ee843b892c69321dd324f6e628a5b978b565cd83d3f",
       "after": "7720ad0cf9fc5a3397855ee843b892c69321dd324f6e628a5b978b565cd83d3f"
+    },
+    "frontend/modules/monitored-areas/location-create.js": {
+      "before": "ea5650426e0428ff254737515f88d13706286b950469b95423c00c887be9a0ff",
+      "after": "37619acbafefd9402c3ae7b9a8203a7c24375dbbf2ca1e512dd5f5ab162f04a4"
     },
     "frontend/modules/monitored-areas/location-manager.js": {
       "before": "41291488dd865acfb3717f6723ab8c6777a1f8ca606b0a2c0faf795826d042be",
