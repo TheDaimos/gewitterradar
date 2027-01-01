@@ -1,0 +1,37 @@
+{
+  "baseline": "5d210ff0e348e83b318a8169250fa820c9fdba13",
+  "files": {
+    "custom_components/gewitterradar/monitored_areas/api.py": {
+      "before": "63c6dd0d81e344bc4517d1dc856ef7d5fedb023ebf344f7be18f8e15bfdeadca",
+      "after": "4a5b261cb601a02f7576df1bbe00c9802e4a17e8bd5e7047f688861a28b9ae75"
+    },
+    "custom_components/gewitterradar/monitored_areas/maintenance.py": {
+      "before": "cf168cd79b198597d08401176bf634529742348ce7dcf051c35a10a1f8ca5b0c",
+      "after": "0f2b69b361ec6721d70f047a5ee605b0536d6dba787c7712ea110b27374a1e3e"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/backup.py": {
+      "before": "30716627304828483b70b56e034f14fa5df091a0a3c87be5d54ec68f6ea04592",
+      "after": "230a1771f93dc9e550dc7bafdae31b497de8e524f8937f3961ad67fdcdd3d007"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/capture_schema.py": {
+      "before": "85c65774bc984232eb5c4b61e01981263c8ae049cc9c8e47b6f76b8601a4818b",
+      "after": "7f20d257dc0457f77086545729c9896a009172168dfe355d1308c1ec751ea0c7"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/database.py": {
+      "before": "b248df07b3f0aa013a3a4c4394aaef9e4342187427a3761ad2ac0787b797213b",
+      "after": "5d56584494d082e683ec19ace0fe55a5636c20825241c99ddcfac2d109191c97"
+    },
+    "frontend/modules/monitored-areas/i18n.js": {
+      "before": "ca41b59f747d112666c9e2216ed44a254ab7f83fd25a9597615aba278d41d08f",
+      "after": "97d3188e01f0b762c7ea9ea80067ed0a200d8c6804d056844ad74fa8822ef150"
+    },
+    "frontend/modules/monitored-areas/maintenance.js": {
+      "before": "ac9969fe9e9a65fd1b29ef9a2ebdfaca6de54c4be1cfd047a3c3a49f14043e47",
+      "after": "edff0859f7d3d6457766938a58c34941606a5a882d89d621abf2a2f2e11bb7d0"
+    },
+    "frontend/modules/ui/skeleton.js": {
+      "before": "774b530f73c35f733f6456b4dfa444ea6e3c8da65fdf1095d2335cebd2ee3b98",
+      "after": "23e6959ced62ea3c8e221b9e267a4c554aa43870bf89414a143a80da20caf201"
+    }
+  }
+}

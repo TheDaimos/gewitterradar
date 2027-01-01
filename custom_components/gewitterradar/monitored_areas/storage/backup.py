@@ -69,7 +69,7 @@ def _drop_stale_partials(directory):
             continue
 
 
-def create_backup(conn, db_path, *, free_bytes=None):
+def create_backup(conn, db_path, *, free_bytes=None, origin="manual"):
     """Write a new verified backup beside the database; never overwrite or delete one."""
     partial = None
     try:
@@ -103,7 +103,7 @@ def create_backup(conn, db_path, *, free_bytes=None):
         partial = None
         with open(f"{final}.json", "x", encoding="utf-8") as handle:
             json.dump({"schema_version": version, "created_at": created.isoformat(),
-                       "sha256": file_sha256(final), "rows": counts}, handle)
+                       "sha256": file_sha256(final), "rows": counts, "origin": origin}, handle)
             handle.flush()
             os.fsync(handle.fileno())
         _sync(directory)

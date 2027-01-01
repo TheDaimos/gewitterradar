@@ -276,6 +276,14 @@ class Api:
         except ValueError as exc:
             raise ApiError("invalid_request") from exc
 
+    async def _maintain(self, op, request):
+        if self.maintenance is None:
+            raise ApiError("maintenance_unavailable")
+        try:
+            return await self.maintenance.handle(op, request.get("payload", {}))
+        except maintenance.MaintenanceError as exc:
+            raise ApiError(exc.code) from exc
+
     async def dispatch(self, *, actor_user_id, is_admin, op, request):
         if not actor_user_id:
             raise ApiError("unauthorized")
@@ -294,6 +302,8 @@ class Api:
                 "saved_places_mode":mode,
                 "migration_preview":self._migration is not None,
                 "migration_finalize":self._finalizer is not None}}
+        if op in maintenance.SYSTEM_READ_OPS and is_admin is True:
+            return await self._maintain(op, request)
         profile=request.get("profile_id")
         await self._links.require_profile(actor_user_id,profile)
         if op == "profile_access_list":
@@ -443,12 +453,7 @@ class Api:
             # System-wide: affects every profile's data, so administrators only.
             if is_admin is not True:
                 raise ApiError("forbidden")
-            if self.maintenance is None:
-                raise ApiError("maintenance_unavailable")
-            try:
-                return await self.maintenance.handle(op,request.get("payload",{}))
-            except maintenance.MaintenanceError as exc:
-                raise ApiError(exc.code) from exc
+            return await self._maintain(op, request)
         if op in {"entities_get","entities_set","events_get","events_set"}:
             column="entities_enabled" if op.startswith("entities") else "events_enabled"
             reading=op.endswith("_get")

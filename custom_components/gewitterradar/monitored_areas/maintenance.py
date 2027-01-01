@@ -9,8 +9,10 @@ browser connection cannot interrupt them half way.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
+import re
 import shutil
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -31,13 +33,28 @@ AUTO_SPARE = 512 * 1024 * 1024  # automatic backups leave this much free for Hom
 PATTERN = "monitored_areas-v*.sqlite3"
 SHOWN = ("locations", "profile_links", "lightning_reports", "sessions", "source_gaps")
 OPS = ("maintenance_status", "backup_list", "backup_create", "backup_check", "backup_restore", "backup_auto_set",
-       "backup_delete", "diagnostics_report")
+       "backup_delete", "diagnostics_report", "replaced_delete")
+# Admin reads of the whole system: no profile of their own is needed.
+SYSTEM_READ_OPS = ("maintenance_status", "backup_list", "diagnostics_report")
+ORIGINS = ("manual", "automatic", "pre_migration", "pre_restore")
+REPLACED = re.compile(r"replaced-\d{8}T\d{6}Z-[0-9a-f]{8}\.sqlite3")
+SIDECARS = ("-wal", "-shm", "-journal")
 
 
 class MaintenanceError(RuntimeError):
     def __init__(self, code):
         super().__init__(code)
         self.code = code
+
+
+def _backend_hash():
+    """Fingerprint of the installed backend sources, to compare with a commit."""
+    root = Path(__file__).resolve().parent.parent
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*.py")):
+        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 class Maintenance:
@@ -51,6 +68,7 @@ class Maintenance:
         self._start_writers = start_writers
         self._lock = asyncio.Lock()
         self._closing = False
+        self._origin = "manual"
         self._tasks = set()
         self.restoring = False
         self.auto_error = None
@@ -80,13 +98,45 @@ class Maintenance:
         for path in self._directory.glob(PATTERN) if self._directory.is_dir() else ():
             try:
                 manifest = json.loads(Path(f"{path}.json").read_text(encoding="utf-8"))
-                found.append({"name": path.name, "created_at": str(manifest["created_at"]),
+                automatic = Path(f"{path}{AUTO_MARK}").exists()
+                origin = "automatic" if automatic else manifest.get("origin")
+                found.append({"name": path.name, "origin": origin if origin in ORIGINS else "manual", "created_at": str(manifest["created_at"]),
                               "schema_version": int(manifest["schema_version"]), "size": path.stat().st_size,
-                              "automatic": Path(f"{path}{AUTO_MARK}").exists(),
+                              "automatic": automatic,
                               "rows": {k: int(manifest["rows"].get(k, 0)) for k in SHOWN}})
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 continue       # files without a readable manifest are left alone
         return sorted(found, key=lambda b: (b["created_at"], b["name"]), reverse=True)
+
+    def _replaced(self):
+        """Database states that a restore put aside; newest first."""
+        found = []
+        for path in self._directory.iterdir() if self._directory.is_dir() else ():
+            if not REPLACED.fullmatch(path.name) or path.is_symlink():
+                continue
+            try:
+                size = sum(p.stat().st_size for p in [path] + [Path(f"{path}{s}") for s in SIDECARS]
+                           if p.is_file() and not p.is_symlink())
+            except OSError:
+                continue
+            stamp = datetime.strptime(path.name[9:25], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            found.append({"name": path.name, "created_at": stamp.isoformat(), "size": size})
+        return sorted(found, key=lambda b: b["name"], reverse=True)
+
+    def _delete_replaced(self, name):
+        """One explicitly chosen replaced state, only while a verified backup exists."""
+        if name not in {r["name"] for r in self._replaced()}:
+            raise MaintenanceError("backup_not_found")
+        for backup in self._list():
+            try:
+                verify_backup(self._directory / backup["name"])
+                break
+            except MigrationBlocked:
+                continue
+        else:
+            raise MaintenanceError("last_verified_backup")
+        for suffix in ("",) + SIDECARS:
+            Path(f"{self._directory / name}{suffix}").unlink(missing_ok=True)
 
     def _space(self):
         """Bytes used by the database, by everything kept beside it, and what is free."""
@@ -102,6 +152,7 @@ class Maintenance:
         kept = list(self._directory.iterdir()) if self._directory.is_dir() else []
         replaced = [p for p in kept if p.name.startswith("replaced-")]
         return {"database_bytes": size([self._path, Path(f"{self._path}-wal")]),
+                "wal_bytes": size([Path(f"{self._path}-wal")]),
                 "backup_bytes": size(p for p in kept if p not in replaced), "replaced_bytes": size(replaced),
                 "free_bytes": shutil.disk_usage(self._path.parent).free,
                 "backup_needs_bytes": required_bytes(self._path)}
@@ -136,6 +187,10 @@ class Maintenance:
         # The database file first: a left-over manifest is never listed on its own.
         for suffix in ("", ".json", AUTO_MARK):
             Path(f"{path}{suffix}").unlink(missing_ok=True)
+
+    async def async_report(self):
+        """The diagnostics report for Home Assistant's own download."""
+        return await self._own_task(self._report())
 
     async def _report(self):
         """For troubleshooting: states, counts and UTC times only.
@@ -186,6 +241,7 @@ class Maintenance:
         if live is not None and live.get("last_reception_at"):
             live["last_reception_at"] = moment(live["last_reception_at"])
         return {"report": "gewitterradar-monitored-areas", "report_version": 1, "created_at": now.isoformat(),
+                "backend_sha256": await asyncio.to_thread(_backend_hash),
                 "schema_version": version, "integrity": integrity, "integrity_checked_at": checked_at.isoformat(),
                 "rows": rows, "capture": live, "places": locations, "totals": totals,
                 "space": await asyncio.to_thread(self._space),
@@ -202,18 +258,19 @@ class Maintenance:
                                    timeout=30, isolation_level=None)
             try:
                 conn.execute("BEGIN")
-                return create_backup(conn, self._path)
+                return create_backup(conn, self._path, origin=self._origin)
             finally:
                 conn.close()
         except sqlite3.Error as exc:
             raise MigrationBlocked("backup_failed") from exc
 
-    async def _create(self, automatic=False):
+    async def _create(self, automatic=False, origin="manual"):
         try:
             if automatic:
                 space = await asyncio.to_thread(self._space)
                 if space["free_bytes"] < space["backup_needs_bytes"] + AUTO_SPARE:
                     raise MaintenanceError("insufficient_space")
+            self._origin = "automatic" if automatic else origin  # under the lock
             made = await asyncio.to_thread(self._copy_database)
         except MigrationBlocked as exc:
             raise MaintenanceError(exc.code) from exc
@@ -241,6 +298,8 @@ class Maintenance:
             try:
                 if c.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
                     return "integrity_check_failed"
+                if c.execute("PRAGMA foreign_key_check").fetchone() is not None:
+                    return "foreign_key_check_failed"
             except sqlite3.DatabaseError:
                 return "integrity_check_failed"
             return "ok"
@@ -291,7 +350,7 @@ class Maintenance:
         # A copy of the present state is made first. Only a damaged database, which
         # cannot be copied consistently, is replaced without one (it is still kept).
         try:
-            safety = await self._create()
+            safety = await self._create(origin="pre_restore")
         except MaintenanceError as exc:
             if exc.code not in ("integrity_check_failed", "foreign_key_check_failed", "backup_failed"):
                 raise
@@ -331,7 +390,8 @@ class Maintenance:
 
     async def handle(self, op, payload):
         expected = {"backup_check": {"name"}, "backup_restore": {"name", "confirm"},
-                    "backup_auto_set": {"enabled"}, "backup_delete": {"name", "confirm"}}.get(op, set())
+                    "backup_auto_set": {"enabled"}, "backup_delete": {"name", "confirm"},
+                    "replaced_delete": {"name", "confirm"}}.get(op, set())
         if op not in OPS or not isinstance(payload, dict) or set(payload) != expected:
             raise MaintenanceError("invalid_request")
         if self._closing:
@@ -353,7 +413,8 @@ class Maintenance:
             if op == "diagnostics_report":
                 return await self._report()
             if op == "backup_list":
-                return {"backups": await asyncio.to_thread(self._list)}
+                return {"backups": await asyncio.to_thread(self._list),
+                        "replaced": await asyncio.to_thread(self._replaced)}
             if op == "backup_create":
                 return {"name": await self._create()}
             if op == "backup_check":
@@ -368,6 +429,12 @@ class Maintenance:
                 return {"auto_backup": payload["enabled"]}
             if payload["confirm"] != payload["name"]:
                 raise MaintenanceError("confirmation_required")
+            if op == "replaced_delete":
+                try:
+                    await asyncio.to_thread(self._delete_replaced, payload["name"])
+                except OSError as exc:
+                    raise MaintenanceError("backup_delete_failed") from exc
+                return {"deleted": payload["name"]}
             if op == "backup_delete":
                 try:
                     await asyncio.to_thread(self._delete, payload["name"])

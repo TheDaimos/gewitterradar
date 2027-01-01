@@ -22,7 +22,8 @@ def upgrade_to_current(conn: sqlite3.Connection, db_path, *, fresh=False, free_b
         expected = {9: _expected_v9, CAPTURE_SCHEMA_VERSION: _expected_v10, PUSH_SCHEMA_VERSION: _expected_v11}
         if version not in expected or _objects(conn) != expected[version]():
             raise MigrationBlocked("unexpected_schema")
-        backup = None if fresh else create_backup(conn, db_path, free_bytes=free_bytes)
+        backup = None if fresh else create_backup(conn, db_path, free_bytes=free_bytes,
+                                                   origin="pre_migration")
         conn.execute("BEGIN IMMEDIATE")
         try:
             apply_v12(conn)

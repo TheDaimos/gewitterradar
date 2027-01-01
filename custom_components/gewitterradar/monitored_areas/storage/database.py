@@ -73,6 +73,8 @@ class Database:
             if conn.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() != "wal":
                 raise sqlite3.DatabaseError("WAL unavailable")
             conn.execute("PRAGMA synchronous=FULL")
+            # A long reader lets the log grow; cut it back once it can be reset.
+            conn.execute("PRAGMA journal_size_limit=67108864")
             if tuple(conn.execute("PRAGMA quick_check").fetchall()) != (("ok",),):
                 raise StorageIntegrityError("database integrity check failed")
             fresh = conn.execute("PRAGMA user_version").fetchone()[0] == 0

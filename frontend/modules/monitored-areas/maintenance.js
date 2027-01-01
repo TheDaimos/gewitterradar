@@ -1,7 +1,7 @@
 // Admin dialog for backup, check and restore. Server values are rendered as text only.
-import {translate,usesGerman} from './i18n.js?v=41476r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41476r1';
-import {createLoader} from './loading.js?v=41476r1';
+import {translate,usesGerman} from './i18n.js?v=41477r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41477r1';
+import {createLoader} from './loading.js?v=41477r1';
 
 const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links'],lightning_reports:['Blitzmeldungen','Lightning reports'],sessions:['Sitzungen','Sessions'],source_gaps:['Datenlücken','Data gaps']};
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],
@@ -54,6 +54,14 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
    void run(async()=>{await call('backup_delete',{name:item.name,confirm:item.name});await load(t('Sicherung gelöscht.','Backup deleted.'));});});
   box.replaceChildren(el('p',t('Diese Sicherung wird endgültig gelöscht: ','This backup is deleted permanently: ')+when(item.created_at)+' · '+rowsText(item.rows)),agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
  }
+ const originText=item=>item.origin==='pre_migration'?t('vor Datenbankumstellung','before database upgrade')
+  :item.origin==='pre_restore'?t('vor Wiederherstellung gesichert','saved before a restore'):item.automatic?t('automatisch','automatic'):t('manuell','manual');
+ function confirmReplaced(item,box){
+  const agree=el('input');agree.type='checkbox';const agreeLabel=el('label');agreeLabel.append(agree,document.createTextNode(' '+t('Ich habe das verstanden.','I understand this.')));
+  const go=button(t('Endgültig löschen','Delete permanently'),()=>{if(!agree.checked){status.textContent=t('Bitte zuerst bestätigen.','Please confirm first.');return;}
+   void run(async()=>{await call('replaced_delete',{name:item.name,confirm:item.name});await load(t('Stand gelöscht.','State deleted.'));});});
+  box.replaceChildren(el('p',t('Dieser Stand wird endgültig gelöscht: ','This state is deleted permanently: ')+when(item.created_at)),agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
+ }
  async function load(message=''){
   const [state,found]=[await call('maintenance_status'),await call('backup_list')];if(!alive())return;
   status.textContent=message;auto.checked=state.auto_backup;
@@ -67,9 +75,15 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
   list.replaceChildren(el('p',t(`Automatische Sicherungen: die letzten ${state.auto_keep} bleiben erhalten. Eigene Sicherungen werden nie automatisch gelöscht.`,`Automatic backups: the last ${state.auto_keep} are kept. Manual backups are never removed automatically.`)));
   for(const item of found.backups){
    const section=el('fieldset'),box=el('div');
-   section.append(el('legend',when(item.created_at)+' · '+(item.automatic?t('automatisch','automatic'):t('manuell','manual'))),el('p',rowsText(item.rows)+` · ${(item.size/1048576).toFixed(1)} MB`),
+   section.append(el('legend',when(item.created_at)+' · '+originText(item)),el('p',rowsText(item.rows)+` · ${(item.size/1048576).toFixed(1)} MB`),
     button(t('Prüfen und wiederherstellen …','Check and restore …'),()=>void run(()=>confirmRestore(item,box),t('Sicherung wird geprüft …','Checking backup …'))),
     button(t('Löschen …','Delete …'),()=>confirmDelete(item,box)),box);
+   list.append(section);
+  }
+  if(found.replaced?.length)list.append(el('p',t('Ersetzte Datenbankstände','Replaced database states')),el('p',t('Bei einer Wiederherstellung beiseitegelegt. Löschen nur, wenn eine geprüfte Sicherung vorhanden ist.','Set aside by a restore. Can only be deleted while a verified backup exists.')));
+  for(const item of found.replaced||[]){
+   const section=el('fieldset'),box=el('div');
+   section.append(el('legend',when(item.created_at)),el('p',`${(item.size/1048576).toFixed(1)} MB`),button(t('Löschen …','Delete …'),()=>confirmReplaced(item,box)),box);
    list.append(section);
   }
   if(!found.backups.length)list.append(el('p',t('Noch keine Sicherung vorhanden.','No backup yet.')));
