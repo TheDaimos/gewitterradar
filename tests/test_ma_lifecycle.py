@@ -13,7 +13,8 @@ def snapshot(hass):
             sum(t.name.startswith("gewitterradar") and t.is_alive() for t in threading.enumerate()))
 
 
-async def test_five_reloads_return_to_the_starting_state(hass):
+async def test_five_reloads_return_to_the_starting_state(hass, tmp_path):
+    hass.config.config_dir = str(tmp_path)      # never into the shared test configuration
     add_source(hass, A)
     entry = SimpleNamespace(options={config.CONF_MONITORED_AREAS_ENABLED: True,
                                      config.CONF_MONITORED_AREAS_CAPTURE_ENABLED: True,
