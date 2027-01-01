@@ -68,6 +68,7 @@ class Maintenance:
         self._start_writers = start_writers
         self._lock = asyncio.Lock()
         self._closing = False
+        self._busy = False
         self._origin = "manual"
         self._tasks = set()
         self.restoring = False
@@ -396,11 +397,18 @@ class Maintenance:
             raise MaintenanceError("invalid_request")
         if self._closing:
             raise MaintenanceError("maintenance_unavailable")
-        if self._lock.locked():
+        if self._busy or self._lock.locked():
             raise MaintenanceError("maintenance_busy")
+        self._busy = True  # claimed here: the task itself starts only later
         return await self._own_task(self._locked(op, payload))
 
     async def _locked(self, op, payload):
+        try:
+            return await self._perform(op, payload)
+        finally:
+            self._busy = False
+
+    async def _perform(self, op, payload):
         async with self._lock:
             if op == "maintenance_status":
                 version, rows = await self._current()

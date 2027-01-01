@@ -1,4 +1,4 @@
-import {translate} from './i18n.js?v=41478r1';
+import {translate} from './i18n.js?v=41479r1';
 // Waiting indicator: golden ring with a lightning bolt. A percentage is only shown
 // when the progress is really known; otherwise the elapsed seconds reassure.
 // The animation uses transform and opacity only, so it keeps moving while busy.

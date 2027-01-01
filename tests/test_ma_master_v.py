@@ -3,8 +3,10 @@ import asyncio
 import json
 import sqlite3
 import unittest
+from unittest import mock
 
 import test_ma_analysis as base
+import test_ma_import as imports
 import test_ma_maintenance as mt
 
 api_mod, maintenance = base.api_mod, mt.maintenance
@@ -56,6 +58,76 @@ class MasterVTests(mt.MaintenanceTests):
             c.execute("PRAGMA foreign_keys=ON")
         await self.db.async_execute(orphan)
         self.assertEqual((await self.admin("maintenance_status"))["integrity"], "foreign_key_check_failed")
+
+    async def test_import_capture_analysis_export_and_backup_run_together(self):
+        request = base.uid()
+
+        async def run(op, payload, request_id=None):
+            return await self.api.dispatch(actor_user_id="alice", is_admin=True, op=op, request={
+                "profile_id": "one", "request_id": request_id or base.uid(), "payload": payload})
+        data = imports.package({"name": "Neu", "lat": 40.0, "lon": 5.0})
+        location = (await run("import_commit", {"package": data, "take": [0]}, request))["created"][0]["location_id"]
+
+        async def imported():
+            for block in range(8):
+                await run("import_events", {"import_request_id": request, "location_id": location,
+                                            "reports": [imports.report(block * 100 + n) for n in range(100)]})
+
+        async def captured():
+            for n in range(200):
+                await self.strike(self.loc, base.us(2026, 12, 1) + n * 1_000_000)
+
+        async def read():
+            for _ in range(15):
+                await run("analysis", {"location_ids": [self.loc, location], "time_zone": "UTC"})
+                await run("export_manifest", {"location_ids": [self.loc, location]})
+
+        async def save():
+            for _ in range(3):
+                name = (await self.admin("backup_create"))["name"]
+                self.assertTrue((await self.admin("backup_check", {"name": name}))["ok"])
+
+        await asyncio.gather(imported(), captured(), read(), save())
+        self.assertEqual(await self.count(), 1000)
+        state = await self.db.async_execute(lambda c: (
+            c.execute("PRAGMA integrity_check").fetchall(), c.execute("PRAGMA foreign_key_check").fetchall(),
+            c.execute("SELECT count(*) FROM sessions").fetchone()[0],
+            c.execute("SELECT count(*) FROM alarm_windows").fetchone()[0],
+            c.execute("SELECT count(*) FROM notification_outbox").fetchone()[0]), kind="read")
+        # Imported history is inert: no session, alarm window or message comes from it.
+        self.assertEqual(state, ([("ok",)], [], 0, 0, 0))
+
+    async def test_a_full_size_import_batch_is_accepted_but_other_requests_stay_small(self):
+        request = base.uid()
+
+        async def run(op, payload, request_id=None):
+            return await self.api.dispatch(actor_user_id="alice", is_admin=True, op=op, request={
+                "profile_id": "one", "request_id": request_id or base.uid(), "payload": payload})
+        data = imports.package({"name": "Neu", "lat": 40.0, "lon": 5.0, "gaps": [
+            {"started_at": n * 10, "ended_at": n * 10 + 5, "cause": "paused"} for n in range(1, 400)]})
+        location = (await run("import_commit", {"package": data, "take": [0]}, request))["created"][0]["location_id"]
+        batch = {"import_request_id": request, "location_id": location,
+                 "reports": [imports.report(n) for n in range(500)]}
+        self.assertEqual((await run("import_events", batch))["added"], 500)
+        with self.assertRaisesRegex(api_mod.ApiError, "invalid_request"):
+            await run("location_create", {"name": "x" * 20000, "lat": 1.0, "lon": 1.0})
+
+    async def test_a_second_maintenance_task_is_refused_while_one_runs(self):
+        await self.strike(self.loc, base.us(2026, 12, 1))
+        results = await asyncio.gather(self.admin("backup_create"), self.admin("backup_create"),
+                                       return_exceptions=True)
+        self.assertEqual(sorted(getattr(r, "code", "ok") if isinstance(r, Exception) else "ok" for r in results),
+                         ["maintenance_busy", "ok"])
+
+    async def test_a_file_error_during_restore_changes_nothing_and_capture_returns(self):
+        await self.strike(self.loc, base.us(2026, 12, 1))
+        name = (await self.admin("backup_create"))["name"]
+        await self.strike(self.loc, base.us(2026, 12, 2))
+        with mock.patch.object(maintenance, "restore", side_effect=PermissionError("synthetic")):
+            with self.refused("restore_failed"):
+                await self.admin("backup_restore", {"name": name, "confirm": name})
+        self.assertEqual(await self.count(), 2)
+        self.assertEqual(self.events, ["stop", "start"])
 
     async def test_the_log_is_cut_back_after_a_long_reader_ends(self):
         path = self.db._path

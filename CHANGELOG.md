@@ -1208,6 +1208,12 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Keine Änderung an Datenbank, Erfassung oder Versand.
 - Stand: implementiert und lokal getestet (pytest, Node-Vergleich ohne neue Fehler, Browser-Nachbildung eines Android-Telefons). Nicht auf HA DEV geprüft, nicht vom Betreiber abgenommen.
 
+## V4.14.79 DEV — 2027-01-02 (Master-Auftrag V, Paket 3) · HA 0.25.265
+- **Fehler behoben (Import):** Der Server wies jede Anfrage über 16 KB ab. Der Import sendet Pakete zu 500 Meldungen – mit echten Daten brach er daher nach dem Anlegen der Standorte ab („unvollständig“). Import und Übernahme dürfen jetzt 4 MB senden, alle anderen Anfragen bleiben klein.
+- Wartung: zwei gleichzeitig gestartete Aufgaben werden nicht mehr nacheinander ausgeführt, die zweite wird abgewiesen.
+- Tests: Import, Erfassung, Auswertung, Export und Sicherung gleichzeitig; Dateifehler bei Wiederherstellung.
+- Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
 ## V4.14.78 DEV — 2027-01-02 (Master-Auftrag V, Paket 2) · HA 0.25.264
 - Fenster: auch Themenfenster der Standortverwaltung und Übernahme-Assistent halten die Systemleisten frei (nicht am Gerät geprüft).
 - Tests: Rechte-Durchlauf deckt jeden API-Befehl ab (mit Vollständigkeitsprüfung); „Diagnose herunterladen“ in HA-Testkern auf private Angaben geprüft; Dauerlauf `tests/soak_ma.py`.

@@ -37,6 +37,9 @@ MUTATIONS = {"migration_commit","location_create", "location_update", "monitorin
              "notification_settings_set", "entities_set", "events_set",
              "import_commit", "import_events"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
+# Normal requests are tiny; imports and the migration carry whole batches (Home Assistant allows 4 MB).
+REQUEST_LIMIT = 16_384
+IMPORT_LIMIT = 4 * 1024 * 1024
 
 
 class ApiError(RuntimeError):
@@ -79,7 +82,7 @@ def _hash(op, request):
                           separators=(",", ":"), ensure_ascii=True).encode("ascii")
     except (TypeError, ValueError, OverflowError) as exc:
         raise ApiError("invalid_request") from exc
-    if len(blob) > 16384:
+    if len(blob) > (IMPORT_LIMIT if op in ("import_commit", "import_events", "migration_commit") else REQUEST_LIMIT):
         raise ApiError("invalid_request")
     return hashlib.sha256(blob).hexdigest()
 
