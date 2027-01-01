@@ -27,14 +27,14 @@ OPS = (
     "status", "locations_list", "places_list", "migration_preview", "migration_commit",
     "migration_finalize_preview", "migration_finalize_commit", "location_get", "location_create", "location_update",
     "location_archive", "location_restore",
-    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "links_list", "links_share", "links_transfer", "links_remove",
+    "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "entities_get", "entities_set", "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
 )
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
              "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant",
-             "notification_settings_set"}
+             "notification_settings_set", "entities_set"}
 MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 
 
@@ -165,6 +165,7 @@ class Api:
         self.notifier = None
         self.push_limit = None  # configured sending limit, set by the runtime
         self.capture = None  # running capture, set by the runtime
+        self.entities_changed = None  # refreshes optional entities
         self._list_targets = list_notify_targets
         self._source_status = read_source_status
         self._repo = sql.Repositories(database)
@@ -340,6 +341,35 @@ class Api:
                 except analysis.RangeTooLarge as exc:
                     raise ApiError("range_too_large") from exc
             return await self._repo._db.async_execute(read_status,kind="read")
+        if op in {"entities_get","entities_set"}:
+            # Entities are visible to every HA user: switching is an admin action.
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
+                raise ApiError("migration_pending")
+            data=_payload(request,{"location_id"} if op=="entities_get" else {"location_id","enabled"})
+            location_id=_uuid(data.get("location_id"))
+            def state(c):
+                _actor_link(c,location_id,actor_user_id,profile)
+                item=_location(c,location_id)
+                return {"location_id":location_id,"enabled":bool(item["entities_enabled"]),
+                        "revision":item["revision"]}
+            if op=="entities_get":
+                return await self._repo._db.async_execute(state,kind="read")
+            enabled=data.get("enabled")
+            if type(enabled) is not bool:
+                raise ApiError("invalid_request")
+            expected=_revision(request)
+            await self._repo._db.async_execute(state,kind="read")
+            def mutate(c):
+                _actor_link(c,location_id,actor_user_id,profile)
+                item=sql._update(c,"locations",location_id,expected,
+                    {"entities_enabled":int(enabled),"updated_at":time.time_ns()//1000})
+                return {"location_id":location_id,"enabled":enabled,"revision":item["revision"]}
+            result=await self._write(actor_user_id,op,request,mutate,is_admin=is_admin)
+            if self.entities_changed is not None:
+                await self.entities_changed()
+            return result
         if op=="analysis":
             if self._finalizer is not None and await self._finalizer.mode(actor_user_id,profile)!="db_active":
                 raise ApiError("migration_pending")

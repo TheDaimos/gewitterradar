@@ -24,6 +24,8 @@ def arguments(payload):
 
 
 def _own_window(c, link_id):
+    if link_id is None:  # entity view: nothing personal
+        return None
     # The table only exists once capture has run; before that the state is unknown.
     if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='alarm_windows'").fetchone():
         return None

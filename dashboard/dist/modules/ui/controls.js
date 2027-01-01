@@ -1880,6 +1880,14 @@ export const installControls=defineModule(MODULE_META,(deps)=>{const { CARD_VERS
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               return entries;
             } : undefined,
+            openEntities:loaded && mode==='db_active' && this._hass?.user?.is_admin ? async place=>{
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              const port=await v407MonitoredAreasPort();
+              if(port?.mode!=='db_active'||!sameProfile())throw new Error('MA_PLACE_DB_NOT_ACTIVE');
+              const {openHaEntities}=await import('../monitored-areas/ha-entities.js?v=41463r1');
+              if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
+              if(!openHaEntities(this,{place,port,verifyContext:sameProfile}))throw new Error('MA_ENTITIES_UNAVAILABLE');
+            } : undefined,
             openJournal:loaded && mode==='db_active' ? async place=>{
               if(!sameProfile())throw new Error('MA_PROFILE_CHANGED');
               const port=await v407MonitoredAreasPort();

@@ -1117,3 +1117,5 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - CSV- und PDF-Export der Auswertung. Grenze je Standort: 200 000 Meldungen pro Berechnung, darüber Hinweis „Zeitraum verkürzen“.
 - Nur lesend, keine Schemaänderung. Lokal getestet (inkl. Headless-Browser mit synthetischen Daten), nicht auf HA DEV geprüft, nicht abgenommen.
 - Ausgeblendete Filterfelder werden jetzt wirklich ausgeblendet.
+- Consumer-Schnittstelle `consumer_status` (Vertrag 1, `docs/MA_CONSUMER_SCHNITTSTELLE_V1.md`): nur lesend, nur eigene Standorte.
+- Optionale HA-Entitäten je Standort (`sensor.gr_*`, `binary_sensor.gr_*`), Standard aus, Einschalten nur durch Administratoren, Ausschalten deaktiviert in der Entity-Registry. Dialog mit Recorder-Ausschlussblock. „Zähler“ = gezählte Blitze der letzten 24 h. Kein Event-Bus (offene Entscheidung). Auf HA DEV nicht geprüft.

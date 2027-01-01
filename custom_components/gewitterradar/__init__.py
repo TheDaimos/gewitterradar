@@ -6,7 +6,7 @@ import asyncio
 import logging
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from math import isfinite
 from pathlib import Path
 from typing import Any
@@ -305,6 +305,8 @@ class GewitterradarRuntimeData:
     entry: ConfigEntry[GewitterradarRuntimeData]
     tracker_entity_id: str | None = None
     monitored_areas: MonitoredAreasRuntime | None = None
+    # add-entities callbacks of the optional Monitored Areas platforms
+    ma_adders: dict[str, Any] = field(default_factory=dict)
 
     def get(self, key: str) -> Any:
         """Return a setting from the canonical Config Entry options."""
@@ -876,6 +878,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: GewitterradarConfigEntry
     if ma is not None and ma.api is not None:
         from .monitored_areas.api import register_websocket_api
         register_websocket_api(hass)
+    if ma is not None and ma.api is not None:
+        from .binary_sensor import MonitoredAreaActive
+        from .monitored_areas.entities import EntityManager
+        from .sensor import MonitoredAreaSensor
+        await ma.async_start_entities(EntityManager(
+            hass, ma, entry.runtime_data.ma_adders,
+            {"sensor": MonitoredAreaSensor, "binary_sensor": MonitoredAreaActive}))
     if ma is not None:
         from .monitored_areas.activation import register_activation_api
         register_activation_api(hass)

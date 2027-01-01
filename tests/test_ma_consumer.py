@@ -46,6 +46,20 @@ class ConsumerTests(unittest.IsolatedAsyncioTestCase):
         await store.EventStore(self.api._repo).ensure_capture_schema()
         self.assertFalse((await self.status())[0]["own_alarm_window_open"])
 
+    async def test_entities_are_off_by_default_and_admin_only(self):
+        with self.assertRaises(api_mod.ApiError):
+            await self.call("entities_get", {"location_id": self.loc})
+
+        async def admin(op, payload, **extra):
+            return await self.api.dispatch(actor_user_id="alice", is_admin=True, op=op,
+                                           request={"profile_id": "one", "payload": payload, **extra})
+
+        state = await admin("entities_get", {"location_id": self.loc})
+        self.assertFalse(state["enabled"])
+        changed = await admin("entities_set", {"location_id": self.loc, "enabled": True},
+                              request_id=uid(), expected_revision=state["revision"])
+        self.assertEqual((changed["enabled"], changed["revision"]), (True, state["revision"] + 1))
+
     async def test_strikes_sessions_and_gaps_in_period(self):
         await self.monitoring(monitor_enabled=1, paused=0, record_enabled=1)
         hour = 3600 * 1_000_000

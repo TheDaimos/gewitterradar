@@ -16,6 +16,7 @@ class MonitoredAreasRuntime:
         self.database = None
         self.api = None
         self.capture = None
+        self.entities = None
         self.capture_error = None
         # Why push could not start although it is switched on; capture keeps running.
         self.push_error = None
@@ -116,6 +117,19 @@ class MonitoredAreasRuntime:
                     self._status = LifecycleStatus.ERROR
                 raise
 
+    async def async_start_entities(self, manager) -> None:
+        """Optional entities; a failure here never stops capture or the API."""
+        if self.api is None:
+            return
+        try:
+            await manager.async_start()
+        except Exception:
+            manager.async_stop()
+            _LOGGER.exception("Monitored Areas entities could not start")
+            return
+        self.entities = manager
+        self.api.entities_changed = manager.async_refresh
+
     async def _user_active(self, user_id) -> bool:
         user = await self._hass.auth.async_get_user(user_id)
         return bool(user is not None and user.is_active)
@@ -198,6 +212,9 @@ class MonitoredAreasRuntime:
                 if self._unsubscribe is not None:
                     self._unsubscribe()
                     self._unsubscribe = None
+                if self.entities is not None:
+                    self.entities.async_stop()
+                    self.entities = None
                 if self.capture is not None:
                     await self.capture.async_stop()
                     self.capture = None

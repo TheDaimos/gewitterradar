@@ -10,6 +10,8 @@ LEGACY_IMPORT_VERSION: Final = 1
 CONF_LEGACY_IMPORT_VERSION: Final = "legacy_import_version"
 
 PLATFORMS: Final = (
+    Platform.SENSOR,
+    Platform.BINARY_SENSOR,
     Platform.SELECT,
     Platform.NUMBER,
     Platform.SWITCH,

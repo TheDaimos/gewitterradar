@@ -186,3 +186,11 @@ Implementiert und lokal getestet; nicht installiert, nicht abgenommen. Übergabe
 - Implementiert und lokal getestet: ja. HA DEV geprüft: nein. Betreiberabnahme: nein.
 - Bekannte Grenze: Pausen/ausgeschaltete Überwachung hinterlassen keine Lückeneinträge; Zeiträume heißen deshalb nie „vollständig“.
 - Das Journal selbst lädt je Standort weiterhin alle Meldungen in den Speicher (1-Eintrag-Cache); bei sehr großen Beständen noch zu prüfen.
+
+## V4.14.63 – Pakete B und C (01.01.2027)
+
+- B: Wiederholregeln geprüft und Grenzen getestet, keine Regeländerung (`docs/GR_V414_MONITORED_AREAS_WIEDERHOLREGELN_PRUEFUNG_2027-01-01.md`).
+- C: `consumer.py` (Op `consumer_status`), `entities.py` + `entity_base.py`, Plattformen `sensor.py`/`binary_sensor.py`, Ops `entities_get`/`entities_set` (nur Admin), Dialog `ha-entities.js` (vierte Karte „Home Assistant“ in den Standortdetails, noch nicht visuell abgenommen).
+- Getroffene, leicht änderbare Entscheidungen: nur Admin darf Entitäten einschalten; Zähler = letzte 24 h; „kein Gewitter“ nur bei abgedecktem, aufgezeichnetem Standort, sonst unbekannt.
+- Offen (MA-048 Event-Bus): braucht ein eigenes Opt-in je Standort, dafür Speicherplatz (voraussichtlich Schema 12, ältere Versionen könnten die Datenbank dann nicht öffnen). Nicht umgesetzt.
+- Lokal getestet (auch mit echter HA-Testinstanz für die Entitäten); HA DEV: nein; abgenommen: nein.

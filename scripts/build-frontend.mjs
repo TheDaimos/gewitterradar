@@ -55,7 +55,7 @@ export async function expectedPayload(){
   if(series==='414'&&Number(releasePatch)>=57)support.push('modules/monitored-areas/notification-settings.js');
   if(series==='414'&&Number(releasePatch)>=59)support.push('modules/monitored-areas/activation-settings.js');
   if(series==='414'&&Number(releasePatch)>=61)support.push('modules/monitored-areas/journal.js','modules/monitored-areas/journal-export.js');
-  if(series==='414'&&Number(releasePatch)>=63)support.push('modules/monitored-areas/analysis.js','modules/monitored-areas/analysis-export.js');
+  if(series==='414'&&Number(releasePatch)>=63)support.push('modules/monitored-areas/analysis.js','modules/monitored-areas/analysis-export.js','modules/monitored-areas/ha-entities.js');
   if(series==='414'&&Number(releasePatch)>=47)support.push('modules/map/map-engine.js','modules/map/map-engine-locales.js');
   if(series==='414'&&Number(releasePatch)>=52)support.push(...['lunar-assets','lunar-cache','lunar-eclipse','lunar-engine','lunar-geometry','lunar-masters','lunar-renderer'].map(n=>'modules/lunar-engine/'+n+'.js'));
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
@@ -88,7 +88,7 @@ export async function expectedPayload(){
   if(series==='414'&&Number(releasePatch)>=57)support.push('modules/monitored-areas/notification-settings.js');
   if(series==='414'&&Number(releasePatch)>=59)support.push('modules/monitored-areas/activation-settings.js');
   if(series==='414'&&Number(releasePatch)>=61)support.push('modules/monitored-areas/journal.js','modules/monitored-areas/journal-export.js');
-  if(series==='414'&&Number(releasePatch)>=63)support.push('modules/monitored-areas/analysis.js','modules/monitored-areas/analysis-export.js');
+  if(series==='414'&&Number(releasePatch)>=63)support.push('modules/monitored-areas/analysis.js','modules/monitored-areas/analysis-export.js','modules/monitored-areas/ha-entities.js');
   const expected=[...new Set([...modules.map(item=>item.file),...support])].sort();
   if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error('V4.11.108 module inventory mismatch');
   const runtimeVersions=new Map(runtime.modules.map(item=>[item.id,item.version]));

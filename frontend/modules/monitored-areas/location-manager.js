@@ -287,7 +287,7 @@ const bindPremiumModalKeys=(container,close)=>{
     else if(!event.shiftKey&&(active===last||!container.contains(active))){event.preventDefault();first.focus();}
   });
 };
-export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
+export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,createPlace,openSearch,verifyContext,rename,archive,restore,focus,migrate,getDetailView,setDetailView,updateMonitoring,listJournal,openJournal,isAdmin=false}={}){
   if(!owner?.shadow||typeof refresh!=='function')return null;
   const previous=owner.shadow.getElementById('gr-ma-location-manager');
   if(previous){previous.__dispose?.();previous.remove();}
@@ -685,6 +685,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     addTheme(t.themeLocation||'Standort',t.themeLocationNote||'Koordinaten & Hauptkarte','location');
     addTheme(t.themeJournal||'Blitzjournal',t.themeJournalNote||'Ereignisse & Verlauf','journal');
     addTheme(t.themeMonitoring||'Überwachung',t.themeMonitoringNote||'Radien & Aufzeichnung','monitoring');
+    if(typeof openEntities==='function')addTheme('Home Assistant',t.themeEntitiesNote||'Entitäten & Recorder','entities');
 
     const functions=document.createElement('details');functions.open=true;functions.className='gr-ma-functions';const functionSummary=node('summary','Funktionen');viewSwitch.addEventListener('click',event=>event.stopPropagation());functionSummary.append(viewSwitch);functions.append(functionSummary,themes);content.append(functions);
     const accordion=document.createElement('details'); // intentionally closed initially
@@ -747,7 +748,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     let topicWindow=null;
     const topicTitles={
       location:t.themeLocation||'Standort',monitoring:t.themeMonitoring||'Überwachung',
-      journal:t.themeJournal||'Blitzjournal',advanced:t.themeAdvanced||'Weitere Angaben'
+      entities:'Home Assistant',journal:t.themeJournal||'Blitzjournal',advanced:t.themeAdvanced||'Weitere Angaben'
     };
     async function openTheme(kind,trigger){
       if(topicWindow||!Object.hasOwn(topicTitles,kind)||!widget.isConnected)return;
@@ -778,6 +779,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
             latestLocation=received;
         }catch{/* retained read-only fallback */}
       }
+      if(kind==='entities'&&typeof openEntities==='function'){closeTopic();notice('');Promise.resolve().then(()=>openEntities(place)).catch(()=>notice(t.journalOpenError,true));return;}
       if(kind==='journal'&&state.mode==='db_active'&&typeof openJournal==='function'){closeTopic();notice('');Promise.resolve().then(()=>openJournal(place)).catch(()=>notice(t.journalOpenError,true));return;}
       let journalRows=null;
       if(kind==='journal'&&state.mode==='db_active'&&typeof listJournal==='function'){
