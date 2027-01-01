@@ -166,7 +166,8 @@ def _latest(c, location_id, before, until):
     found = [c.execute(
         "SELECT max(observed_at) FROM lightning_reports WHERE location_id=? AND observed_at<? AND received_at<=?",
         (location_id, before, until)).fetchone()[0], c.execute(
-        "SELECT max(received_at) FROM lightning_reports WHERE location_id=? AND observed_at IS NULL "
+        "SELECT max(received_at) FROM lightning_reports INDEXED BY idx_reports_observed "
+        "WHERE location_id=? AND observed_at IS NULL "
         "AND received_at<? AND received_at<=?", (location_id, before, until)).fetchone()[0]]
     return max((value for value in found if value is not None), default=None)
 
