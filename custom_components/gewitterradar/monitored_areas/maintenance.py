@@ -2,19 +2,23 @@
 
 Admin only (enforced by the API). Restore replaces the whole shared database;
 there is no merge. The replaced database is kept beside the backups. Nothing
-is ever reset or repaired automatically.
+is ever reset or repaired automatically. Automatic backups are off until an
+admin switches them on. Backups and restores run in their own task, so a lost
+browser connection cannot interrupt them half way.
 """
 from __future__ import annotations
 
 import asyncio
 import json
 import logging
+import shutil
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .storage.backup import BACKUP_DIR, MigrationBlocked, check_integrity, create_backup, row_counts, verify_backup
-from .storage.recovery_tool import restore
+from .storage.backup import (BACKUP_DIR, MigrationBlocked, check_integrity, create_backup, required_bytes,
+                             row_counts, verify_backup)
+from .storage.recovery_tool import restore, roll_back
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -22,6 +26,7 @@ AUTO_MARK = ".auto"            # marker file beside an automatic backup
 AUTO_KEEP = 7                  # only automatic backups are ever removed
 AUTO_AGE = timedelta(hours=24)
 SETTINGS = "auto-backup.json"
+AUTO_SPARE = 512 * 1024 * 1024  # automatic backups leave this much free for Home Assistant
 PATTERN = "monitored_areas-v*.sqlite3"
 SHOWN = ("locations", "profile_links", "lightning_reports", "sessions", "source_gaps")
 OPS = ("maintenance_status", "backup_list", "backup_create", "backup_check", "backup_restore", "backup_auto_set")
@@ -42,13 +47,29 @@ class Maintenance:
         self._stop_writers = stop_writers
         self._start_writers = start_writers
         self._lock = asyncio.Lock()
+        self._closing = False
+        self._tasks = set()
+        self.restoring = False
+        self.auto_error = None
+
+    async def async_close(self):
+        """Refuse new work and wait until a running backup or restore has finished."""
+        self._closing = True
+        while self._tasks:
+            await asyncio.wait(set(self._tasks))
+
+    async def _own_task(self, coroutine):
+        task = asyncio.ensure_future(coroutine)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return await asyncio.shield(task)
 
     # -- files (run in a thread) -------------------------------------------
     def _auto_enabled(self):
         try:
-            return json.loads((self._directory / SETTINGS).read_text(encoding="utf-8"))["enabled"] is not False
+            return json.loads((self._directory / SETTINGS).read_text(encoding="utf-8"))["enabled"] is True
         except (OSError, ValueError, KeyError, TypeError):
-            return True        # default ON
+            return False       # opt-in
 
     def _list(self):
         found = []
@@ -63,6 +84,24 @@ class Maintenance:
                 continue       # files without a readable manifest are left alone
         return sorted(found, key=lambda b: (b["created_at"], b["name"]), reverse=True)
 
+    def _space(self):
+        """Bytes used by the database, by everything kept beside it, and what is free."""
+        def size(paths):
+            total = 0
+            for path in paths:
+                try:
+                    if path.is_file() and not path.is_symlink():
+                        total += path.stat().st_size
+                except OSError:
+                    continue
+            return total
+        kept = list(self._directory.iterdir()) if self._directory.is_dir() else []
+        replaced = [p for p in kept if p.name.startswith("replaced-")]
+        return {"database_bytes": size([self._path, Path(f"{self._path}-wal")]),
+                "backup_bytes": size(p for p in kept if p not in replaced), "replaced_bytes": size(replaced),
+                "free_bytes": shutil.disk_usage(self._path.parent).free,
+                "backup_needs_bytes": required_bytes(self._path)}
+
     def _path_of(self, name):
         if not isinstance(name, str) or name not in {b["name"] for b in self._list()}:
             raise MaintenanceError("backup_not_found")
@@ -75,11 +114,26 @@ class Maintenance:
                 Path(f"{base}{suffix}").unlink(missing_ok=True)
 
     # -- database ----------------------------------------------------------
-    async def _create(self, automatic=False):
-        def op(c):
-            return create_backup(c, self._path)
+    def _copy_database(self):
+        """Own read connection and one snapshot: capture keeps writing meanwhile."""
         try:
-            made = await self._database.async_execute(op, kind="read")
+            conn = sqlite3.connect(f"{self._path.resolve().as_uri()}?mode=ro", uri=True,
+                                   timeout=30, isolation_level=None)
+            try:
+                conn.execute("BEGIN")
+                return create_backup(conn, self._path)
+            finally:
+                conn.close()
+        except sqlite3.Error as exc:
+            raise MigrationBlocked("backup_failed") from exc
+
+    async def _create(self, automatic=False):
+        try:
+            if automatic:
+                space = await asyncio.to_thread(self._space)
+                if space["free_bytes"] < space["backup_needs_bytes"] + AUTO_SPARE:
+                    raise MaintenanceError("insufficient_space")
+            made = await asyncio.to_thread(self._copy_database)
         except MigrationBlocked as exc:
             raise MaintenanceError(exc.code) from exc
         if automatic:
@@ -91,7 +145,10 @@ class Maintenance:
         def op(c):
             rows = row_counts(c)
             return c.execute("PRAGMA user_version").fetchone()[0], {k: rows.get(k, 0) for k in SHOWN}
-        return await self._database.async_execute(op, kind="read")
+        try:
+            return await self._database.async_execute(op, kind="read")
+        except Exception:  # a damaged database must not block looking at backups
+            return None, None
 
     async def _check(self, name):
         path = await asyncio.to_thread(self._path_of, name)
@@ -100,44 +157,75 @@ class Maintenance:
         except MigrationBlocked as exc:
             raise MaintenanceError(exc.code) from exc
         version, rows = await self._current()
-        if manifest["schema_version"] > version:
+        if version is not None and manifest["schema_version"] > version:
             raise MaintenanceError("backup_newer_than_database")
         return {"name": name, "ok": True, "schema_version": manifest["schema_version"],
                 "created_at": manifest["created_at"],
                 "backup_rows": {k: manifest["rows"].get(k, 0) for k in SHOWN}, "current_rows": rows}
 
     async def async_auto_backup(self, now=None):
-        """Make the daily backup if it is due. Failures are logged, never fatal."""
+        """Make the daily backup if it is switched on and due. Failures are logged, never fatal."""
         try:
-            async with self._lock:
-                if not await asyncio.to_thread(self._auto_enabled):
-                    return None
-                limit = (now or datetime.now(timezone.utc)) - AUTO_AGE
-                for item in await asyncio.to_thread(self._list):
-                    if item["automatic"] and datetime.fromisoformat(item["created_at"]) > limit:
-                        return None
-                return await self._create(automatic=True)
+            if self._closing:
+                return None
+            return await self._own_task(self._auto(now))
         except Exception as exc:
-            _LOGGER.error("Monitored Areas automatic backup failed (%s)", getattr(exc, "code", type(exc).__name__))
+            self.auto_error = getattr(exc, "code", "backup_failed")
+            _LOGGER.error("Monitored Areas automatic backup failed (%s)", self.auto_error)
             return None
+
+    async def _auto(self, now):
+        async with self._lock:
+            if not await asyncio.to_thread(self._auto_enabled):
+                return None
+            limit = (now or datetime.now(timezone.utc)) - AUTO_AGE
+            for item in await asyncio.to_thread(self._list):
+                if item["automatic"] and datetime.fromisoformat(item["created_at"]) > limit:
+                    return None
+            made = await self._create(automatic=True)
+            self.auto_error = None
+            return made
 
     async def _restore(self, name):
         await self._check(name)
-        # A copy of the present state is made first; without it nothing is replaced.
-        safety = await self._create()
-        await self._stop_writers()
+        # A copy of the present state is made first. Only a damaged database, which
+        # cannot be copied consistently, is replaced without one (it is still kept).
         try:
+            safety = await self._create()
+        except MaintenanceError as exc:
+            if exc.code not in ("integrity_check_failed", "foreign_key_check_failed", "backup_failed"):
+                raise
+            safety = None
+        if self._closing:
+            raise MaintenanceError("maintenance_unavailable")
+        self.restoring = True
+        resumed = True
+        try:
+            await self._stop_writers()
             await self._database.async_stop()
             try:
                 report = await asyncio.to_thread(restore, self._config, name)
             except (MigrationBlocked, OSError, sqlite3.Error) as exc:
-                raise MaintenanceError(getattr(exc, "code", "restore_failed")) from exc
-            finally:
                 await self._database.async_start()
-            await self._database.async_execute(_drop_pending, kind="write")
+                raise MaintenanceError(getattr(exc, "code", "restore_failed")) from exc
+            try:
+                await self._database.async_start()
+            except Exception as exc:
+                previous = report["preserved_previous"]
+                if previous is None:
+                    raise MaintenanceError("restore_failed") from exc
+                await asyncio.to_thread(roll_back, self._config, previous)
+                await self._database.async_start()
+                raise MaintenanceError("restore_rolled_back") from exc
         finally:
-            await self._start_writers()
-        return {"restored_from": name, "safety_backup": safety,
+            self.restoring = False
+            if not self._closing:
+                try:
+                    await self._start_writers()
+                except Exception:
+                    resumed = False
+                    _LOGGER.exception("Monitored Areas capture could not resume after maintenance")
+        return {"restored_from": name, "safety_backup": safety, "capture_resumed": resumed,
                 "preserved_previous": report["preserved_previous"], "backup_created_at": report["backup_created_at"]}
 
     async def handle(self, op, payload):
@@ -145,18 +233,28 @@ class Maintenance:
                     "backup_auto_set": {"enabled"}}.get(op, set())
         if op not in OPS or not isinstance(payload, dict) or set(payload) != expected:
             raise MaintenanceError("invalid_request")
+        if self._closing:
+            raise MaintenanceError("maintenance_unavailable")
         if self._lock.locked():
             raise MaintenanceError("maintenance_busy")
+        return await self._own_task(self._locked(op, payload))
+
+    async def _locked(self, op, payload):
         async with self._lock:
             if op == "maintenance_status":
                 def health(c):
                     try:
                         check_integrity(c)
-                    except MigrationBlocked as exc:
-                        return exc.code
+                    except (MigrationBlocked, sqlite3.DatabaseError):
+                        return "integrity_check_failed"
                     return "ok"
                 version, rows = await self._current()
-                return {"integrity": await self._database.async_execute(health, kind="read"),
+                try:
+                    integrity = await self._database.async_execute(health, kind="read")
+                except Exception:
+                    integrity = "unavailable"
+                return {"integrity": integrity, "space": await asyncio.to_thread(self._space),
+                        "auto_error": self.auto_error,
                         "schema_version": version, "rows": rows,
                         "auto_backup": await asyncio.to_thread(self._auto_enabled), "auto_keep": AUTO_KEEP}
             if op == "backup_list":
@@ -176,9 +274,3 @@ class Maintenance:
             if payload["confirm"] != payload["name"]:
                 raise MaintenanceError("confirmation_required")
             return await self._restore(payload["name"])
-
-
-def _drop_pending(c):
-    """Messages that were waiting at backup time must not be sent after a restore."""
-    if c.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='notification_outbox'").fetchone():
-        c.execute("UPDATE notification_outbox SET status='skipped' WHERE status='pending'")

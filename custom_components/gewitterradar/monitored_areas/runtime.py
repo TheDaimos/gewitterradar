@@ -39,7 +39,13 @@ class MonitoredAreasRuntime:
                     self._hass.config.path("gewitterradar", "monitored_areas", "monitored_areas.sqlite3"),
                     config_root=self._hass.config.config_dir,
                 )
-                await self.database.async_start()
+                try:
+                    await self.database.async_start()
+                except Exception:
+                    _LOGGER.error("Monitored Areas database could not be opened. Nothing was changed. "
+                                  "With Home Assistant stopped, list and restore backups with "
+                                  "monitored_areas/storage/recovery_tool.py")
+                    raise
                 # API remains unavailable unless the private Vault ownership port
                 # is registered. No fallback to browser-supplied profile IDs.
                 vault = getattr(self._hass, "data", {}).get("gewitterradar_settings_vault")
@@ -174,6 +180,8 @@ class MonitoredAreasRuntime:
         async with self._lock:
             if self._status is not LifecycleStatus.READY or self.capture is not None:
                 return
+            if self.maintenance is not None and self.maintenance.restoring:
+                return
             self._capture_args = {"push": push, "limit": limit}
             from .capture import Capture
             from .storage.backup import MigrationBlocked
@@ -240,6 +248,9 @@ class MonitoredAreasRuntime:
         await self.async_stop()
 
     async def async_stop(self) -> None:
+        # Before taking the lock: a running restore needs it to stop and resume capture.
+        if self.maintenance is not None:
+            await self.maintenance.async_close()
         async with self._lock:
             if self._status is LifecycleStatus.STOPPED:
                 return

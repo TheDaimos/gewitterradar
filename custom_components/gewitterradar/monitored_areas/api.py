@@ -225,6 +225,8 @@ class Api:
     async def dispatch(self, *, actor_user_id, is_admin, op, request):
         if not actor_user_id:
             raise ApiError("unauthorized")
+        if self.maintenance is not None and self.maintenance.restoring and op not in maintenance.OPS:
+            raise ApiError("maintenance_running")
         if op not in OPS or not isinstance(request,dict) or not set(request) <= {
             "profile_id", "payload", "request_id", "expected_revision"}:
             raise ApiError("invalid_request")

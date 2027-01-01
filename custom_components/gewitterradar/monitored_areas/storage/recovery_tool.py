@@ -20,9 +20,9 @@ from pathlib import Path
 from uuid import uuid4
 
 try:
-    from .backup import BACKUP_DIR, MigrationBlocked, verify_backup
+    from .backup import BACKUP_DIR, RESERVE_BYTES, MigrationBlocked, _sync, verify_backup
 except ImportError:  # run as a plain script
-    from backup import BACKUP_DIR, MigrationBlocked, verify_backup
+    from backup import BACKUP_DIR, RESERVE_BYTES, MigrationBlocked, _sync, verify_backup
 
 NOTE = "Changes made after created_at of the backup are not contained in the restored state."
 
@@ -48,30 +48,80 @@ def _require_unused(db_path):
         conn.close()
 
 
+def _drop_pending(path):
+    """Messages that were waiting at backup time must not be sent after a restore."""
+    conn = sqlite3.connect(path)
+    try:
+        if conn.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='notification_outbox'").fetchone():
+            conn.execute("UPDATE notification_outbox SET status='skipped' WHERE status='pending'")
+        conn.commit()
+        conn.execute("PRAGMA journal_mode=DELETE")
+    finally:
+        conn.close()
+
+
+def _keep(source, target):
+    try:
+        os.link(source, target)  # same file, no extra space
+    except OSError:
+        shutil.copy2(source, target)
+
+
+def swap(db_path, staged, preserved):
+    """Put staged in place of the database. db_path exists at every moment."""
+    if db_path.exists():
+        _require_unused(db_path)
+        _keep(db_path, preserved)
+        for suffix in ("-wal", "-shm", "-journal"):
+            current = Path(f"{db_path}{suffix}")
+            if current.exists():
+                os.replace(current, f"{preserved}{suffix}")
+    os.replace(staged, db_path)
+    _sync(db_path.parent)
+
+
 def restore(config_dir, name):
     db_path, directory = _paths(config_dir)
     if Path(name).name != name:
+        raise MigrationBlocked("backup_path_invalid")
+    if db_path.is_symlink() or directory.is_symlink():
         raise MigrationBlocked("backup_path_invalid")
     source = directory / name
     manifest = verify_backup(source)
     stamp = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{uuid4().hex[:8]}"
     staged = db_path.with_name(f"restore-{stamp}.partial")
-    shutil.copyfile(source, staged)
-    preserved = None
-    if db_path.exists():
-        _require_unused(db_path)
-        preserved = directory / f"replaced-{stamp}.sqlite3"
-        for suffix in ("-wal", "-shm", "-journal", ""):
-            current = Path(f"{db_path}{suffix}")
-            if current.exists():
-                os.rename(current, f"{preserved}{suffix}")
-    os.rename(staged, db_path)
+    for old in db_path.parent.glob("restore-*.partial"):
+        old.unlink()  # unfinished copy of an interrupted restore
+    if shutil.disk_usage(db_path.parent).free < source.stat().st_size + RESERVE_BYTES:
+        raise MigrationBlocked("insufficient_space")
+    try:
+        shutil.copyfile(source, staged)
+        _drop_pending(staged)
+        _sync(staged)
+        preserved = directory / f"replaced-{stamp}.sqlite3" if db_path.exists() else None
+        swap(db_path, staged, preserved)
+    finally:
+        staged.unlink(missing_ok=True)
     report = {"restored_from": name, "schema_version": manifest["schema_version"],
               "backup_created_at": manifest["created_at"],
               "preserved_previous": None if preserved is None else preserved.name, "note": NOTE}
     with open(directory / f"restore-{stamp}.json", "x", encoding="utf-8") as handle:
         json.dump(report, handle)
     return report
+
+
+def roll_back(config_dir, preserved_name):
+    """Put the database that a restore just replaced back; the restored one is dropped."""
+    db_path, directory = _paths(config_dir)
+    staged = db_path.with_name(f"restore-{uuid4().hex[:8]}.partial")
+    shutil.copyfile(directory / preserved_name, staged)
+    for suffix in ("-wal", "-shm", "-journal"):
+        Path(f"{db_path}{suffix}").unlink(missing_ok=True)
+    wal = directory / f"{preserved_name}-wal"
+    if wal.exists():
+        shutil.copyfile(wal, f"{db_path}-wal")
+    os.replace(staged, db_path)
+    _sync(db_path.parent)
 
 
 def main(argv=None):

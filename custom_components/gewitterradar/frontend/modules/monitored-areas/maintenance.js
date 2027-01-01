@@ -5,7 +5,8 @@ const ROWS={locations:['Standorte','Places'],profile_links:['Zuordnungen','Links
 const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.'],backup_checksum_mismatch:['Prüfsumme stimmt nicht. Die Sicherung wurde verändert.','Checksum mismatch. The backup was changed.'],
  backup_unreadable:['Sicherung nicht lesbar.','Backup not readable.'],integrity_check_failed:['Integritätsprüfung fehlgeschlagen.','Integrity check failed.'],foreign_key_check_failed:['Verknüpfungsprüfung fehlgeschlagen.','Reference check failed.'],
  backup_newer_than_database:['Die Sicherung stammt aus einer neueren Version.','The backup comes from a newer version.'],insufficient_space:['Zu wenig freier Speicherplatz.','Not enough free space.'],
- database_in_use:['Die Datenbank wird noch verwendet.','The database is still in use.'],maintenance_busy:['Eine Wartung läuft bereits.','Maintenance is already running.'],forbidden:['Administratorrechte erforderlich.','Administrator rights required.']};
+ database_in_use:['Die Datenbank wird noch verwendet.','The database is still in use.'],maintenance_busy:['Eine Wartung läuft bereits.','Maintenance is already running.'],restore_failed:['Wiederherstellung fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Restore failed. The database was not replaced.'],restore_rolled_back:['Die wiederhergestellte Datenbank ließ sich nicht öffnen. Der vorherige Stand ist wieder aktiv.','The restored database could not be opened. The previous state is active again.'],
+ backup_failed:['Sicherung fehlgeschlagen.','Backup failed.'],maintenance_unavailable:['Die Wartung ist gerade nicht verfügbar (Integration wird neu gestartet).','Maintenance is not available right now (integration is restarting).'],forbidden:['Administratorrechte erforderlich.','Administrator rights required.']};
 
 export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  if(!owner?.shadow||typeof call!=='function')return null;
@@ -16,11 +17,11 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  const dialog=premiumDialog(owner,t('Sicherung & Wiederherstellung','Backup & restore'),{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-maintenance';
- const status=el('p'),health=el('div'),list=el('div');status.setAttribute('role','status');
+ const status=el('p'),health=el('div'),list=el('div'),space=el('p');status.setAttribute('role','status');
  const auto=el('input');auto.type='checkbox';const autoLabel=el('label');autoLabel.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px';
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
- dialog.body.append(health,status,autoLabel,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));})),list);
+ dialog.body.append(health,status,autoLabel,space,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));})),list);
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  const fail=error=>{if(alive())status.textContent=(ERRORS[error?.code]||ERRORS[error?.message])?.[en?1:0]??t('Fehlgeschlagen. Die Datenbank wurde nicht ersetzt.','Failed. The database was not replaced.');};
  let busy=false;
@@ -36,12 +37,14 @@ export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
    el('p',t('Wiederherstellen ersetzt die gesamte Datenbank für alle Benutzer. Es wird nichts zusammengeführt; alles seit der Sicherung fehlt danach, auch entzogene Freigaben kommen zurück. Vorher wird der jetzige Stand gesichert.','Restoring replaces the whole database for all users. Nothing is merged; everything since the backup is missing afterwards and removed shares come back. The present state is saved first.')));
   const agree=el('input');agree.type='checkbox';const agreeLabel=el('label');agreeLabel.append(agree,document.createTextNode(' '+t('Ich habe das verstanden.','I understand this.')));
   const go=button(t('Jetzt wiederherstellen','Restore now'),()=>{if(!agree.checked){status.textContent=t('Bitte zuerst bestätigen.','Please confirm first.');return;}
-   void run(async()=>{status.textContent=t('Wird wiederhergestellt …','Restoring …');await call('backup_restore',{name:item.name,confirm:item.name});await load(t('Wiederhergestellt. Der vorherige Stand wurde aufbewahrt.','Restored. The previous state was kept.'));});});
+   void run(async()=>{status.textContent=t('Wird wiederhergestellt …','Restoring …');const done=await call('backup_restore',{name:item.name,confirm:item.name});await load(done?.capture_resumed===false?t('Wiederhergestellt, aber die Erfassung startete nicht. Bitte die Integration neu laden.','Restored, but capture did not start. Please reload the integration.'):t('Wiederhergestellt. Der vorherige Stand wurde aufbewahrt.','Restored. The previous state was kept.'));});});
   box.append(agreeLabel,go,button(t('Abbrechen','Cancel'),()=>box.replaceChildren()));
  }
  async function load(message=''){
   const [state,found]=[await call('maintenance_status'),await call('backup_list')];if(!alive())return;
   status.textContent=message;auto.checked=state.auto_backup;
+  const mb=bytes=>`${(bytes/1048576).toFixed(1)} MB`,free=state.space;
+  space.textContent=free?t(`Datenbank ${mb(free.database_bytes)} · Sicherungen ${mb(free.backup_bytes)} · ersetzte Stände ${mb(free.replaced_bytes)} · frei ${mb(free.free_bytes)}`,`Database ${mb(free.database_bytes)} · backups ${mb(free.backup_bytes)} · replaced states ${mb(free.replaced_bytes)} · free ${mb(free.free_bytes)}`)+(free.free_bytes<free.backup_needs_bytes?' · '+t('Für eine weitere Sicherung ist zu wenig Platz.','Not enough space for another backup.'):'')+(state.auto_error?' · '+t('Letzte automatische Sicherung fehlgeschlagen.','The last automatic backup failed.'):''):'';
   health.replaceChildren(el('p',state.integrity==='ok'?t('Datenbankprüfung: in Ordnung.','Database check: ok.'):t('Datenbankprüfung fehlgeschlagen. Nichts wird automatisch zurückgesetzt. Bitte eine geprüfte Sicherung wiederherstellen.','Database check failed. Nothing is reset automatically. Please restore a checked backup.')),el('p',rowsText(state.rows)));
   list.replaceChildren(el('p',t(`Automatische Sicherungen: die letzten ${state.auto_keep} bleiben erhalten. Eigene Sicherungen werden nie automatisch gelöscht.`,`Automatic backups: the last ${state.auto_keep} are kept. Manual backups are never removed automatically.`)));
   for(const item of found.backups){
