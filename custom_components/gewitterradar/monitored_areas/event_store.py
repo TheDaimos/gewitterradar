@@ -7,7 +7,7 @@ import logging
 from collections import OrderedDict
 from uuid import UUID, uuid4
 
-from . import journal, notifications, sessions
+from . import journal, notifications, sessions, states
 from .storage.repositories import Repositories, _insert
 
 SOURCE_KEY = "blitzortung"
@@ -269,29 +269,92 @@ class EventStore:
             return closed
         return await self._repo._write(op)
 
-    async def sync_gaps(self, states, *, since):
-        """states: location_id -> cause, or None when no gap may stay open."""
-        now_states = dict(states)
-        def op(c):
-            open_gaps = {r[1]: r[0] for r in c.execute(
-                "SELECT gap_id,location_id FROM source_gaps WHERE source_key=? AND ended_at IS NULL",
-                (SOURCE_KEY,))}
-            end = since["now"]
-            for location, gap in open_gaps.items():
-                if now_states.get(location) is None:
-                    c.execute("UPDATE source_gaps SET ended_at=max(started_at,?) WHERE gap_id=?", (end, gap))
-            for location, cause in now_states.items():
-                if cause is not None and location not in open_gaps:
-                    _insert(c, "source_gaps", {"gap_id": str(uuid4()), "source_key": SOURCE_KEY,
-                        "location_id": location, "started_at": since["start"], "cause": cause})
-        await self._repo._write(op)
+    async def apply_states(self, observations, *, now, last_healthy):
+        """Store what was just observed; return (causes, outage events).
 
-    async def add_closed_gap(self, location_ids, cause, started_at, ended_at):
+        observations: location_id -> {status, geometry, source, evidence} for all
+        confirmed, switched-on locations. A gap starts when the outage is seen,
+        never after a debounce; only the events wait.
+        """
+        def op(c):
+            previous = {row["location_id"]: row for row in _rows(c.execute("SELECT * FROM location_state"))}
+            # Switched off after it had been observed: visible, and no failure.
+            for row in _rows(c.execute(
+                    "SELECT location_id FROM locations WHERE monitor_enabled=0 AND location_id IN "
+                    "(SELECT location_id FROM location_state)")):
+                observations[row["location_id"]] = {"status": states.DISABLED, "geometry": None,
+                                                    "source": None, "evidence": {}}
+            open_gaps = {row["location_id"]: row for row in _rows(c.execute(
+                "SELECT gap_id,location_id,cause FROM source_gaps WHERE source_key=? AND ended_at IS NULL",
+                (SOURCE_KEY,)))}
+            events = {row["location_id"]: row["events_enabled"]
+                      for row in _rows(c.execute("SELECT location_id,events_enabled FROM locations"))}
+            causes = {}
+            for location, gap in open_gaps.items():
+                if location not in observations:
+                    c.execute("UPDATE source_gaps SET ended_at=max(started_at,?) WHERE gap_id=?",
+                              (now, gap["gap_id"]))
+            announce = []
+            for location, seen in observations.items():
+                row = previous.get(location)
+                status = seen["status"]
+                cause = states.decide(status, row, seen["geometry"], seen["source"])
+                causes[location] = cause
+                gap = open_gaps.get(location)
+                if gap is not None and gap["cause"] != cause:
+                    c.execute("UPDATE source_gaps SET ended_at=max(started_at,?) WHERE gap_id=?",
+                              (now, gap["gap_id"]))
+                if cause is not None and (gap is None or gap["cause"] != cause):
+                    # A fresh outage may have begun right after the last good check.
+                    seen_now = gap is not None or cause in states.INTENTIONAL or last_healthy is None
+                    _insert(c, "source_gaps", {"gap_id": str(uuid4()), "source_key": SOURCE_KEY,
+                        "location_id": location, "started_at": now if seen_now else last_healthy,
+                        "cause": cause, "start_quality": "observed" if seen_now and gap is not None
+                        or cause in states.INTENTIONAL else "earliest",
+                        "evidence_json": json.dumps(seen["evidence"], separators=(",", ":"), sort_keys=True)})
+                new = {"covered_at": None, "source_fingerprint": None, "geometry_fingerprint": None,
+                       "disruption_announced": 0} if row is None else dict(row)
+                since = new.get("cause_since")
+                if cause is None:
+                    new.update(covered_at=now, source_fingerprint=seen["source"],
+                               geometry_fingerprint=seen["geometry"])
+                    since = None
+                    if new["disruption_announced"]:
+                        announce.append({"type": "restored", "location_id": location, "at": now})
+                        new["disruption_announced"] = 0
+                elif cause == states.DISABLED:
+                    new.update(covered_at=None, disruption_announced=0)
+                    since = now
+                else:
+                    if new["covered_at"] is not None and new["geometry_fingerprint"] != seen["geometry"] \
+                            and seen["geometry"] is not None:
+                        new["covered_at"] = None      # the user changed the location
+                    old = new.get("cause")
+                    if old != cause and not (old in states.ANNOUNCED and cause in states.ANNOUNCED):
+                        since = now
+                    if (cause in states.ANNOUNCED and new["covered_at"] is not None
+                            and not new["disruption_announced"] and events.get(location)
+                            and now - since >= states.EVENT_DEBOUNCE_US):
+                        announce.append({"type": "disrupted", "location_id": location, "at": since,
+                                         "cause": cause})
+                        new["disruption_announced"] = 1
+                c.execute(
+                    "INSERT INTO location_state (location_id,covered_at,source_fingerprint,geometry_fingerprint,"
+                    "cause,cause_since,disruption_announced) VALUES (?,?,?,?,?,?,?) ON CONFLICT(location_id) "
+                    "DO UPDATE SET covered_at=excluded.covered_at,source_fingerprint=excluded.source_fingerprint,"
+                    "geometry_fingerprint=excluded.geometry_fingerprint,cause=excluded.cause,"
+                    "cause_since=excluded.cause_since,disruption_announced=excluded.disruption_announced",
+                    (location, new["covered_at"], new["source_fingerprint"], new["geometry_fingerprint"],
+                     cause, since, new["disruption_announced"]))
+            return causes, announce
+        return await self._repo._write(op)
+
+    async def add_closed_gap(self, location_ids, cause, started_at, ended_at, *, quality="observed"):
         def op(c):
             for location in location_ids:
                 _insert(c, "source_gaps", {"gap_id": str(uuid4()), "source_key": SOURCE_KEY,
                     "location_id": location, "started_at": started_at,
-                    "ended_at": max(started_at, ended_at), "cause": cause})
+                    "ended_at": max(started_at, ended_at), "cause": cause, "start_quality": quality})
         await self._repo._write(op)
 
     async def open_restart_gaps(self):
@@ -312,7 +375,7 @@ class EventStore:
                     continue
                 _insert(c, "source_gaps", {"gap_id": str(uuid4()), "source_key": SOURCE_KEY,
                     "location_id": loc, "started_at": last,
-                    "cause": "restart" if clean else "unclean_stop"})
+                    "cause": "restart" if clean else "unclean_stop", "start_quality": "earliest"})
                 opened += 1
             return opened
         return await self._repo._write(op)

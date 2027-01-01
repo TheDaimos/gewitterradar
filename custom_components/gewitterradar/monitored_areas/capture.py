@@ -23,6 +23,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.start import async_at_started
 
+from . import states
 from .event_store import EventStore, monitored
 from .geo import distance_m, source_filter_km
 from .notifications import SOURCE_DEBOUNCE_US as STORAGE_DEBOUNCE_US
@@ -340,37 +341,43 @@ class Capture:
                 return
             try:
                 sources = read_sources(self._hass)
-                states, gaps = {}, {}
+                raw, observations = {}, {}
+                fingerprint = states.source_fingerprint(sources)
                 for location in await self._store.locations():
                     loc = location["location_id"]
                     if not location["confirmed"]:
-                        status = "migration_unconfirmed"
-                    elif location["paused"]:
-                        status = "paused"
-                    else:
-                        radius = location["alarm_radius_m"]
-                        if location["record_enabled"]:
-                            radius = max(radius, location["record_radius_m"])
-                        status = coverage_status(sources, location["lat"], location["lon"], radius)
-                        gaps[loc] = None if status == "covered" else status
-                    states[loc] = status
-                self.locations = states
+                        raw[loc] = "migration_unconfirmed"
+                        continue
+                    radius = location["alarm_radius_m"]
+                    if location["record_enabled"]:
+                        radius = max(radius, location["record_radius_m"])
+                    raw[loc] = "paused" if location["paused"] else coverage_status(
+                        sources, location["lat"], location["lon"], radius)
+                    observations[loc] = {
+                        "status": raw[loc], "source": fingerprint,
+                        "geometry": states.geometry_fingerprint(location["lat"], location["lon"], radius),
+                        "evidence": {"check": raw[loc], "sources": len(sources),
+                                     "loaded": sum(1 for s in sources if s.loaded),
+                                     "connected": sum(1 for s in sources if s.connected is True)}}
                 if not self._stopping:
-                    self._set_listening(not _LISTEN_STATUSES.isdisjoint(states.values()))
+                    self._set_listening(not _LISTEN_STATUSES.isdisjoint(raw.values()))
                 now = _now_us()
-                # A newly found outage started at the latest after the last check.
-                await self._store.sync_gaps(gaps, since={"now": now, "start": self._last_healthy or now})
+                causes, changes = await self._store.apply_states(
+                    observations, now=now, last_healthy=self._last_healthy)
+                self.locations = {loc: status if loc not in causes else causes[loc] or "covered"
+                                  for loc, status in raw.items()}
                 await self._flush_gaps()
                 if (not self._write_failed and self._last_healthy
                         and now - self._last_healthy > MAX_UNCHECKED_US):
                     await self._store.add_closed_gap(
-                        list(gaps), "observation_unverified", self._last_healthy, now)
+                        [loc for loc, status in raw.items() if status not in ("paused", "migration_unconfirmed")],
+                        "observation_unverified", self._last_healthy, now, quality="earliest")
                 # Never judge quiet while reports are still waiting to be stored.
                 if not self._queue and not self._write_failed:
                     self._down_since = {loc: self._down_since.get(loc, now)
-                                        for loc, status in states.items() if status == "source_unavailable"}
+                                        for loc, status in self.locations.items() if status == "source_unavailable"}
                     await self._store.close_quiet(
-                        [loc for loc, status in states.items() if status == "covered"], now,
+                        [loc for loc, status in self.locations.items() if status == "covered"], now,
                         down_since=self._down_since)
                     if self.notifier is not None:
                         self.notifier.wake()

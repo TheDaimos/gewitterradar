@@ -445,7 +445,7 @@ async def test_source_coverage_loss_detaches_and_return_reattaches(hass, db):
     entry.runtime_data.radius = 5.0                                  # smaller than the location
     await capture.async_check()
     assert not capture.listening and listeners(hass) == before and capture.monitored == []
-    assert [g[0] for g in await gaps(db, home)] == ["not_covered"]
+    assert [g[0] for g in await gaps(db, home)] == ["coverage_lost"]
     entry.runtime_data.radius = 200.0
     await capture.async_check()
     assert capture.monitored == [home]

@@ -1057,6 +1057,8 @@ class Api:
                 c.execute("DELETE FROM profile_preferences WHERE link_id=?",(link_id,))
                 c.execute("DELETE FROM profile_links WHERE link_id=?",(link_id,))
                 if total==1:
+                    # Gap records alone are no lightning history.
+                    c.execute("DELETE FROM source_gaps WHERE location_id=?",(location_id,))
                     c.execute("DELETE FROM locations WHERE location_id=?",(location_id,))
                 else:
                     c.execute("UPDATE locations SET revision=revision+1 WHERE location_id=?",(location_id,))
