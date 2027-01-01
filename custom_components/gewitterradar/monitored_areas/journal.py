@@ -60,6 +60,7 @@ SORTS = {
 }
 # One snapshot is read again for every page of it; keep the last one.
 _CACHE: dict = {}
+_SPOTS: dict = {}     # clustering a long history takes seconds; pages must not repeat it
 
 
 def _moment(entry):
@@ -174,9 +175,18 @@ def _history(c, location_id, until):
     """The newest reports for frequent strike places; True when older ones are left out."""
     count = c.execute("SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at<=?",
                       (location_id, until)).fetchone()[0]
-    entries = _cached(c, (location_id, "history", until, count), lambda: _entries(c.execute(
-        f"SELECT {','.join(_NAMES)},{_REPEAT} FROM lightning_reports WHERE location_id=? AND received_at<=? "
-        "ORDER BY received_at DESC LIMIT ?", (location_id, until, MAX_REPORTS))))
+    def load():
+        # Only what places need; the journal columns would double the memory.
+        entries = [{"report_id": r[0], "source_key": r[1], "observed_at": r[2], "received_at": r[3],
+                    "strike_lat": r[4], "strike_lon": r[5], "distance_m": r[6], "repeat": bool(r[7])}
+                   for r in c.execute(
+                       "SELECT report_id,source_key,observed_at,received_at,strike_lat,strike_lon,distance_m,"
+                       f"{_REPEAT} FROM lightning_reports WHERE location_id=? AND received_at<=? "
+                       "ORDER BY received_at DESC LIMIT ?", (location_id, until, MAX_REPORTS))]
+        _mark_repeats(entries)
+        return entries
+
+    entries = _cached(c, (location_id, "history", until, count), load)
     return entries, count > MAX_REPORTS
 
 
@@ -236,6 +246,21 @@ def _select(entries, max_distance_m, hide_repeats, members=None):
             and (members is None or e["report_id"] in members)]
 
 
+def _places(c, location_id, until, min_hits, radius_m, tz):
+    history, capped = _history(c, location_id, until)
+    path = c.execute("PRAGMA database_list").fetchone()[2]
+    count = c.execute("SELECT count(*) FROM lightning_reports WHERE location_id=? AND received_at<=?",
+                      (location_id, until)).fetchone()[0]
+    key = (path, location_id, until, count, min_hits, radius_m, str(tz))
+    found = _SPOTS.get(key) if path else None
+    if found is None:
+        found = _hotspots(history, min_hits, radius_m, tz)
+        _SPOTS.clear()
+        if path:
+            _SPOTS[key] = found
+    return (*found, capped)
+
+
 def days(c, location_id, time_zone, max_distance_m=None, hide_repeats=False,
          hotspot_min=None, hotspot_radius_m=1000, until=None, before=None, limit=DAYS_DEFAULT):
     """Local calendar days with reports, newest first, plus location and gaps.
@@ -248,8 +273,7 @@ def days(c, location_id, time_zone, max_distance_m=None, hide_repeats=False,
                           (location_id,)).fetchone()[0]
     hotspots, members, capped = [], None, False
     if hotspot_min is not None:
-        history, capped = _history(c, location_id, until)
-        hotspots, members = _hotspots(history, hotspot_min, hotspot_radius_m, tz)
+        hotspots, members, capped = _places(c, location_id, until, hotspot_min, hotspot_radius_m, tz)
     found, cursor, scanned = [], 2**62 if before is None else before, 0
     while len(found) < limit and scanned < DAYS_SCANNED:
         newest = _latest(c, location_id, cursor, until)
@@ -278,12 +302,13 @@ def days(c, location_id, time_zone, max_distance_m=None, hide_repeats=False,
 
 
 def page(c, location_id, *, start, end, until, sort="time_desc", offset=0, limit=100,
-         max_distance_m=None, hide_repeats=False, hotspot_min=None, hotspot_radius_m=1000):
+         max_distance_m=None, hide_repeats=False, hotspot_min=None, hotspot_radius_m=1000,
+         time_zone=None):
     """One page of the reports whose time lies in [start, end)."""
     members = None
     if hotspot_min is not None:
-        history = _history(c, location_id, until)[0]
-        members = _hotspots(history, hotspot_min, hotspot_radius_m, timezone.utc)[1]
+        tz = zone(time_zone) if time_zone else timezone.utc
+        members = _places(c, location_id, until, hotspot_min, hotspot_radius_m, tz)[1]
     chosen = _select(_window(c, location_id, start, end, until), max_distance_m, hide_repeats, members)
     key, reverse = SORTS[sort]
     chosen = sorted(chosen, key=key, reverse=reverse)
