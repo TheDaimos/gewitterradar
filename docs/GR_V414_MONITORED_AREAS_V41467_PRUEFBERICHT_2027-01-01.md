@@ -123,3 +123,14 @@ Frühere Stände wurden teils auf VM109 beobachtet; für 4.14.67 gilt durchgehen
 
 Verhalten bei starkem echtem Gewitter auf VM109, Zustellung auf Geräten, Langzeitverhalten und Bedienung sind
 nicht nachgewiesen. Häufige Einschlagorte kosten bei sehr langer Historie viel Speicher.
+
+## 10. Tests, CI und Installationskandidat
+
+Lokal: 354 Python-Tests (1 übersprungen), 48 Node-Tests, Isolationsschutz, alle MA-Skripttests und die
+Oberflächen-Durchläufe ohne Fehler. Das lokale Sammelskript meldet vier bekannte Scheinfehler („NO TESTS RAN“).
+Browser-Skripte außerhalb von MA (Eye/Radar) schlagen lokal fehl und wurden nicht untersucht.
+
+CI: `039c110a` 19 Läufe grün, 1 rot (MA-005, ungepinnte Testabhängigkeit `habluetooth`); behoben in
+`95b82c92`, dort alle 4 ausgelösten Läufe grün. Pfadgefilterte Läufe liefen nur zu `039c110a`.
+
+**Installationskandidat (nur DEV):** `95b82c92ebd3b4ce5a6373b2bcc20829357d6370`, V4.14.67.
