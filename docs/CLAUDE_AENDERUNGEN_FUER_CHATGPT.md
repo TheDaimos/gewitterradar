@@ -10,6 +10,15 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.74–80 DEV · 01./02.01.2027 · Auswahllisten, Fenster, Import-Fehler, Diagnose
+
+- **Stand:** 4.14.74–76 von Christian installiert; Auswahllisten und Fenster am Telefon abgenommen. 4.14.77–80 (Master-Auftrag V) implementiert und lokal getestet, CI grün, nicht installiert. Kein Schemawechsel (V12).
+- **Commits:** `bb89da68` (.77), `9c7c3b7f` (.78), `a94bdab9` (.79), `92fabae9` (.80).
+- **Wichtig:** 4.14.79 behebt einen echten Importfehler (Anfragen über 16 KB wurden abgewiesen).
+- **Inhalt:** siehe CHANGELOG. **Bericht:** [Abschlussbericht V](GR_V414_MONITORED_AREAS_V41480_ABSCHLUSSBERICHT_2027-01-02.md).
+
+---
+
 ## V4.14.68–73 DEV · 01.01.2027 · Langzeitbetrieb, Übersetzungen, PDF, Sicherungen, Import, Diagnose
 
 - **Stand:** implementiert und lokal getestet; nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen. Kein Schemawechsel (V12).
