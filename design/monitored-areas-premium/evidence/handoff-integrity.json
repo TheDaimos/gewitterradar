@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "checks": [
+    "HTML local links: bericht.html",
+    "HTML local links: index.html",
+    "Markdown links: CHATGPT_HANDOFF.md",
+    "Markdown links: COMPLETENESS.md",
+    "Markdown links: CONCEPT.md",
+    "Markdown links: FUNCTION_INVENTORY.md",
+    "Markdown links: IMPLEMENTATION_PLAN.md",
+    "Markdown links: MENU.md",
+    "Markdown links: PROTECTION_MATRIX.md",
+    "Markdown links: README.md",
+    "Markdown links: RESPONSIVE.md",
+    "Markdown links: VARIANTS.md",
+    "7 original assets: SHA256 exact",
+    "Preview file hash manifest",
+    "ZIP: CRC and exact current file bytes",
+    "No known token/private LAN URL pattern in text artifacts",
+    "Preview CSP denies backend connections"
+  ],
+  "localOnly": true
+}

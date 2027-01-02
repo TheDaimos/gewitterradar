@@ -1,0 +1,280 @@
+[
+  {
+    "file": "frontend/modules/monitored-areas/activation-settings.js",
+    "bytes": 7654,
+    "blob": "555f660dce7fb462ee280cfd94e15d2cf670bed9",
+    "entrypoints": [
+      {
+        "line": 28,
+        "declaration": "export function openActivationSettings(owner,{load,set,setLimit,openMaintenance,verifyContext}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/analysis-export.js",
+    "bytes": 7041,
+    "blob": "42fb1d93ddd15b0f8e0495e6f8e7ed581449682a",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/analysis.js",
+    "bytes": 12080,
+    "blob": "33cc75f985f3d0ff96b78325e9529f1b7b593759",
+    "entrypoints": [
+      {
+        "line": 33,
+        "declaration": "export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zone}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/blitzortung-setup.js",
+    "bytes": 8440,
+    "blob": "e8c3b40bc69beb44b339bec73521758ab238593a",
+    "entrypoints": [
+      {
+        "line": 10,
+        "declaration": "export function openBlitzortungSetup(owner,{reminder=false}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/column-profile.js",
+    "bytes": 4228,
+    "blob": "5587f177a752d83fe693a9dbf09e4e076c9b8d74",
+    "entrypoints": [
+      {
+        "line": 13,
+        "declaration": "export function createColumnProfile({port,locationId,en=false,language=en?'English':'Deutsch'}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/geopoint-window.js",
+    "bytes": 9067,
+    "blob": "e16d5cb722262f5f37af1f6acfe3c2053f987ad3",
+    "entrypoints": [
+      {
+        "line": 11,
+        "declaration": "export function openGeoPointWindow(owner,{source,verifyContext}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/ha-entities.js",
+    "bytes": 6042,
+    "blob": "2c705eeeef6b89a4307edc604236331ffab1f71f",
+    "entrypoints": [
+      {
+        "line": 14,
+        "declaration": "export function openHaEntities(owner,{place,port,anchor,verifyContext=()=>true}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/i18n.js",
+    "bytes": 442489,
+    "blob": "26ca74ac0a147ef4cced0e730d23cbd48c89f89f",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/index.js",
+    "bytes": 17389,
+    "blob": "c3a2e1fe1af3eabbeea45b34325e4088aac62762",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/journal-export.js",
+    "bytes": 19418,
+    "blob": "a8d1271cddf217b162322156cbcf487c24110d80",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/journal.js",
+    "bytes": 18843,
+    "blob": "691e5542399a7f99c6d46132ae2b07159118c557",
+    "entrypoints": [
+      {
+        "line": 46,
+        "declaration": "export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/loading.js",
+    "bytes": 4427,
+    "blob": "da07f5b4eb0a7914aeb4351c13e0b1280a89f60d",
+    "entrypoints": [
+      {
+        "line": 24,
+        "declaration": "export function createLoader({en=false,delay=250,language=en?'English':'Deutsch'}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/location-create.js",
+    "bytes": 13360,
+    "blob": "d5ed5ac51fc568b21d745a88579257f3ad8eb8f1",
+    "entrypoints": [
+      {
+        "line": 19,
+        "declaration": "export function openLocationCreate(owner,{places=[],create,verifyContext,onCreated,bindKeys}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/location-manager.js",
+    "bytes": 133798,
+    "blob": "1d073297be3b4599da45e8949c74741100c45323",
+    "entrypoints": [
+      {
+        "line": 292,
+        "declaration": "export const MONITOR_FILTERS=Object.freeze(["
+      },
+      {
+        "line": 327,
+        "declaration": "export function openLocationManager(owner,{enabled=false,mode='legacy',places=[],removed=[],refresh,readDetails,openGeoPoint,openProfiles,openNotifications,openActivation,openEntities,readStatus,openTransfer,createPlace,openSearch,verifyContext,renam"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/location-overview.js",
+    "bytes": 36969,
+    "blob": "0171d5a9e4d64d2d04156297aa0228037bbd703e",
+    "entrypoints": [
+      {
+        "line": 35,
+        "declaration": "export function openLocationOverview(owner,{places=[],onDetails,onMap,onGeoPoint,verifyContext,bindKeys,getPlaces,onSelection,initialLocationId,monitoring}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/location-port.js",
+    "bytes": 22754,
+    "blob": "198277e1318775f7a963d2cff62cc43d93bc292c",
+    "entrypoints": [
+      {
+        "line": 36,
+        "declaration": "export function createLocationPort({hass, profileId, legacy=defaultLegacy, focusMap, selectReference, openDetails}={}) {"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/maintenance.js",
+    "bytes": 12832,
+    "blob": "b8e005664db738ddae98bb8ba9d2aff314612422",
+    "entrypoints": [
+      {
+        "line": 14,
+        "declaration": "export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/migration-wizard.js",
+    "bytes": 38845,
+    "blob": "e6e6321db573b1ca06faff6e41d97b19492dc20b",
+    "entrypoints": [
+      {
+        "line": 35,
+        "declaration": "export async function openMigrationWizard(owner) {"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/mobile-workspace.js",
+    "bytes": 13244,
+    "blob": "0961a94f2cb32a080efa62499c15e16f58baf515",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/notification-settings.js",
+    "bytes": 9807,
+    "blob": "dac7ee2a30fb2af7a0732ffd16a700198e369573",
+    "entrypoints": [
+      {
+        "line": 25,
+        "declaration": "export function openNotificationSettings(owner,{placeName='',load,save:persist,test,verifyContext}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/pdf-fonts.js",
+    "bytes": 1278,
+    "blob": "fe1864cbabd036979a44dd10e379efbb31509423",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/premium-dialog.js",
+    "bytes": 16178,
+    "blob": "48b4eb68178f3210ee16b5383e3eaed348eaa056",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/profile-copy.js",
+    "bytes": 21721,
+    "blob": "1966ad90c7e69d0828b89ae86b69079fe633faaa",
+    "entrypoints": [
+      {
+        "line": 34,
+        "declaration": "export async function openProfileCopy(owner,{anchor,listShareTargets,copyProfile,listProfileAccess,valid,refresh,mount,timeoutMs=12000,makeRequestId=migrationRequestUUID}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/profile-sharing.js",
+    "bytes": 53121,
+    "blob": "aba569a73621459a92bc98f9d3e2589761bf054d",
+    "entrypoints": [
+      {
+        "line": 87,
+        "declaration": "export function openProfileSharing(owner,{mode=\"legacy\",places=[],listLinks,getPreferences,"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/tracker-filter.js",
+    "bytes": 3625,
+    "blob": "1f1e07646e9cd923be708fce649db9a7495e68aa",
+    "entrypoints": [
+      {
+        "line": 20,
+        "declaration": "export function openTrackerFilter(owner,{anchor,onApply,valid=()=>true}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/tracker-settings.js",
+    "bytes": 14577,
+    "blob": "70226fa3d4aa4423e27eb627db5e0d7ff30413d4",
+    "entrypoints": [
+      {
+        "line": 22,
+        "declaration": "export function openTrackerSettings(owner,{locations=[],checkName,inventory,verifyContext}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/transfer.js",
+    "bytes": 17742,
+    "blob": "7006d0edcaaec151165d7ea982914bbc40de4e4b",
+    "entrypoints": [
+      {
+        "line": 114,
+        "declaration": "export function openTransfer(owner,{port,call,isAdmin=false,newId=()=>crypto.randomUUID(),verifyContext=()=>true}={}){"
+      }
+    ]
+  },
+  {
+    "file": "frontend/modules/monitored-areas/world-atlas.js",
+    "bytes": 148047,
+    "blob": "0015b85025c28a1a85b85e6feb6dd4609fdb393d",
+    "entrypoints": []
+  },
+  {
+    "file": "frontend/modules/monitored-areas/zip.js",
+    "bytes": 2990,
+    "blob": "3928a52d6aa3c972d934e65ba83af3ef0c61897a",
+    "entrypoints": []
+  }
+]

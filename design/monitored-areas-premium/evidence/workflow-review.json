@@ -1,0 +1,803 @@
+{
+  "base": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "branch": "design/monitored-areas-premium-concept",
+  "tip_commit_message_requires": "[skip ci]",
+  "notes": "validate.yml and shared-frontend.yml have unfiltered push triggers; skip-ci commit used. No PR, dispatch or workflow changes. No create/workflow_run/schedule trigger found in scanned snapshot. Remote CI availability checked after push.",
+  "workflows": [
+    {
+      "file": "diagnostic-contract.yml",
+      "blob": "1f7517d68c9037f0de561f44036355b2668e403d",
+      "on": "pull_request:\n    paths:\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'dashboard/dist/**'\n      - 'scripts/verify-diagnostic-contract.mjs'\n      - 'tests/contracts/**'\n      - 'docs/DIAGNOSTIC_PROTECTION_V4_07_56.md'\n      - 'PROJECT_DEFAULTS.md'\n      - 'docs/RELEASE_PROCESS.md'\n      - '.github/workflows/diagnostic-contract.yml'\n  push:\n    branches:\n      - main\n      - 'freeze/**'\n      - 'frozen/**'\n      - 'feature/**'\n    paths:\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'dashboard/dist/**'\n      - 'scripts/verify-diagnostic-contract.mjs'\n      - 'tests/contracts/**'\n      - 'docs/DIAGNOSTIC_PROTECTION_V4_07_56.md'\n      - 'PROJECT_DEFAULTS.md'\n      - 'docs/RELEASE_PROCESS.md'\n      - '.github/workflows/diagnostic-contract.yml'"
+    },
+    {
+      "file": "finalize-v40756-promotion.yml",
+      "blob": "82e2a8da4e7613770395f18b408f33624c76d471",
+      "on": "push:\n    branches:\n      - finalize/v4.07.56-main-promotion\n    paths:\n      - 'docs/archive-triggers/V4_07_56_FINALIZE.trigger'"
+    },
+    {
+      "file": "gr-flow-curves-01.yml",
+      "blob": "f8f44e0c3f59e61d174b632914a8f7ebf55bb8ed",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-legend-ui-06.yml",
+      "blob": "91509b8b44fc033da12072a9c3292b09f7d12b84",
+      "on": "workflow_dispatch:\n  workflow_call:"
+    },
+    {
+      "file": "gr-menu-architecture.yml",
+      "blob": "034726e62c8f80eb5b29b59edebbcabfadaafcb9",
+      "on": "workflow_call:\n    inputs:\n      eye_bubble_only:\n        type: boolean\n        default: false\n  workflow_dispatch:\n    inputs:\n      eye_bubble_only:\n        description: 'Only focused Eye Bubble Hub acceptance'\n        type: boolean\n        default: false"
+    },
+    {
+      "file": "gr-precipitation-icon.yml",
+      "blob": "4abe2139e06cddd2801c83949554c664691c13a1",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-premium-ui.yml",
+      "blob": "22ea98104e506961e2d2810f0d807f2d1e53d44b",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-prepare-v413-final.yml",
+      "blob": "1aa3cec05e7ef0e8d2c09ab2f7e0e2bb8f39ae00",
+      "on": "push:\n    branches:\n      - release/v4.13-final-candidate\n    paths:\n      - '.github/workflows/gr-prepare-v413-final.yml'\n      - 'scripts/prepare-v413-final.py'\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-release-final.yml",
+      "blob": "3da7009b519ccd1333eecd6d4e72345a35c28e0c",
+      "on": "workflow_dispatch:\n    inputs:\n      version:\n        description: \"Final version, e.g. 4.13\"\n        required: true\n        type: string\n      integration_version:\n        description: \"Native HA integration version\"\n        required: true\n        type: string\n      old_main_sha:\n        description: \"Old main SHA from the PRE-MERGE backup\"\n        required: true\n        type: string\n      premerge_run_id:\n        description: \"Successful PRE-MERGE workflow run ID\"\n        required: true\n        type: string\n      backup_verified:\n        description: \"Independent off-GitHub backup of PRE-MERGE verified\"\n        required: true\n        type: boolean\n  push:\n    branches: [main]\n    paths:\n      - docs/release-control/publish-request.json"
+    },
+    {
+      "file": "gr-release-premerge.yml",
+      "blob": "da1eff0fb23ef7f870627a2dff8813aa71d395c4",
+      "on": "workflow_dispatch:\n    inputs:\n      version:\n        description: \"Final product version, e.g. 4.13\"\n        required: true\n        type: string\n      expected_main_sha:\n        description: \"Exact old main commit (40 hex chars)\"\n        required: true\n        type: string\n  push:\n    branches:\n      - 'release/premerge/**'\n    paths:\n      - 'docs/release-control/premerge-request.json'"
+    },
+    {
+      "file": "gr-settings-vault.yml",
+      "blob": "9114ce690521231699bd28c31ac443cc0379e3ff",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - '.github/workflows/gr-settings-vault.yml'\n      - 'custom_components/gewitterradar/**'\n      - 'frontend/**'\n      - 'dashboard/dist/**'\n      - 'scripts/test-settings-vault-browser.cjs'\n      - 'scripts/test-map-gesture-recovery-browser.cjs'\n      - 'scripts/test-eye-hub-model.mjs'\n      - 'scripts/test-eye-wow-model.mjs'\n      - 'scripts/test-v41140-module-manifest.mjs'\n      - 'scripts/test-v41168-radius-render-guard.mjs'\n      - 'tests/*settings-vault*'\n      - 'tests/test_settings_vault.py'\n      - 'tests/gr-premium-ui.test.mjs'\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-sync-candidate-frontend.yml",
+      "blob": "b753ebab61bc7a1183e1e0ccb7ed1a0e3431a9da",
+      "on": "push:\n    branches:\n      - release/v4.13-final-candidate\n    paths:\n      - .github/workflows/gr-sync-candidate-frontend.yml\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-synoptic-build-sync.yml",
+      "blob": "59b8c6030590c2f23ff321615161a6935999eb86",
+      "on": "push:\n    branches: [deploy/dev]\n    paths: ['.github/workflows/gr-synoptic-build-sync.yml', 'frontend/version.js']\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-synoptic-close-209.yml",
+      "blob": "9649ae41b3544a83ebbfa15210d00080f9561f43",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - '.github/workflows/gr-synoptic-close-209.yml'\n      - 'frontend/modules/weather/synoptic-display.js'\n      - 'tests/synoptic-close-icon-411209.test.mjs'\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-synoptic-dev.yml",
+      "blob": "cb54d554f2e05b62f42843d3e933a34a41a25030",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'frontend/modules/weather/synoptic-display.js'\n      - 'frontend/modules/weather/eye-hub*.js'\n      - 'frontend/modules/weather/display-menu.js'\n      - 'frontend/modules/weather/clouds-control.js'\n      - 'frontend/modules/weather/wind-display.js'\n      - 'frontend/gewitterradar.js'\n      - 'frontend/module-manifest.js'\n      - 'frontend/version.js'\n      - 'frontend/assets/gewitterradar-runtime-manifest.json'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'dashboard/dist/**'\n      - 'tests/synoptic-dev-v411198.test.mjs'\n      - 'scripts/test-synoptic-browser.cjs'\n      - 'scripts/test-clouds-eye-browser.cjs'\n      - 'scripts/test-eye-edge-browser.cjs'\n      - 'scripts/test-delayed-eye-recovery-browser.cjs'\n      - 'frontend/modules/weather/control-touch.js'\n      - 'frontend/modules/ui/help-topics.js'\n      - 'scripts/test-gr-pro-branding-browser.cjs'\n      - '.github/workflows/gr-synoptic-dev.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "gr-temp-world-01.yml",
+      "blob": "21ba5abfb27037e78b389f346ecd4c2d5e2d4946",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-v412-aura.yml",
+      "blob": "e0a26d6f9e2fd74c43ce09ebd676edddf9032637",
+      "on": "workflow_dispatch:\n  workflow_call:"
+    },
+    {
+      "file": "gr-wind-anim-01.yml",
+      "blob": "0376062e2e87ed5fd38acb10e587431a167ee6dd",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-wind-fix-01.yml",
+      "blob": "a17e9a9d432c90e78ed497666e47b4e87770f7a9",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-wind-perf-01.yml",
+      "blob": "eff636bd0522d51de777bb8427d03db54d166ada",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-wind-quicktoggle-01.yml",
+      "blob": "ec373a5bf062a86b494b03b98acf2f6384cf90f4",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "gr-wind-ui-03.yml",
+      "blob": "a8d04244686b408ae0ad029884b4dcd26d528745",
+      "on": "workflow_call:"
+    },
+    {
+      "file": "hires-asset-retention.yml",
+      "blob": "e0542ef0414bb4a895c5a0be8b64b935ccbb36b7",
+      "on": "pull_request:\n  push:\n    branches:\n      - main\n      - 'freeze/**'\n      - 'frozen/**'\n      - 'feature/**'\n      - 'finalize/**'"
+    },
+    {
+      "file": "ma-004-targeted.yml",
+      "blob": "acf1b39c754cb8462fdeda3e036805194fde637d",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'frontend/**'\n      - 'dashboard/dist/**'\n      - 'custom_components/gewitterradar/**'\n      - 'SHA256SUMS_FRONTEND.txt'\n      - 'scripts/**'\n      - '.github/workflows/ma-004-targeted.yml'"
+    },
+    {
+      "file": "ma-005-dev-package.yml",
+      "blob": "12b43443d723d612a897695dc402f87b1bc704d4",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['scripts/build-dev-packages.py','.github/workflows/ma-005-dev-package.yml']"
+    },
+    {
+      "file": "ma-005-dev-register.yml",
+      "blob": "bdff7d539176ee68a1f2fd005e7a6303344ba560",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['.github/workflows/ma-005-dev-register.yml']"
+    },
+    {
+      "file": "ma-005-p00.yml",
+      "blob": "3ab11c269e301784eabdd18552605f7f703a9465",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['tests/test_ma005_off.py','scripts/test-ma-005-browser.cjs','.github/workflows/ma-005-p00.yml']"
+    },
+    {
+      "file": "ma-006.yml",
+      "blob": "f2c486c2cc42dba39ccd26bdcd2df493e156eacd",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['custom_components/gewitterradar/monitored_areas/**','scripts/test-ma-006.py','scripts/test-ma-003.py','.github/workflows/ma-006.yml']"
+    },
+    {
+      "file": "ma-007.yml",
+      "blob": "3a279b8992bf24843648322583922a783a5c945b",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['custom_components/gewitterradar/monitored_areas/storage/**','scripts/test-ma-007.py','.github/workflows/ma-007.yml']"
+    },
+    {
+      "file": "ma-008.yml",
+      "blob": "a4bc768acc7a8b71db7f17d18d225ab96969e2dd",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['custom_components/gewitterradar/monitored_areas/storage/**','scripts/test-ma-008.py','.github/workflows/ma-008.yml']"
+    },
+    {
+      "file": "ma-009.yml",
+      "blob": "8c069ac1e3e4936d5b21335111b0ad35e09e5af0",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/storage/**'\n      - 'scripts/test-ma-009.py'\n      - 'scripts/test-ma-008.py'\n      - 'scripts/test-ma-007.py'\n      - 'scripts/test-ma-006.py'\n      - '.github/workflows/ma-009.yml'"
+    },
+    {
+      "file": "ma-010.yml",
+      "blob": "9b8a03382f73ef88e65d69c1eab11c72382b0aa3",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['custom_components/gewitterradar/monitored_areas/storage/**','scripts/test-ma-010.py','.github/workflows/ma-010.yml']"
+    },
+    {
+      "file": "ma-011.yml",
+      "blob": "6be9986afb21643eba2efec30e59cd34a8fa9b77",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['custom_components/gewitterradar/monitored_areas/storage/**','scripts/test-ma-011.py','.github/workflows/ma-011.yml']"
+    },
+    {
+      "file": "ma-012.yml",
+      "blob": "9e188e6c106c6cb55daddd03e2b57577c0b862cf",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/locations.py'\n      - 'scripts/test-ma-012.py'\n      - '.github/workflows/ma-012.yml'"
+    },
+    {
+      "file": "ma-013.yml",
+      "blob": "757be0ffb30b2e4a3b887e4f462079da2f229b87",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/settings_vault.py'\n      - 'custom_components/gewitterradar/monitored_areas/identity.py'\n      - 'scripts/test-ma-013.py'\n      - '.github/workflows/ma-013.yml'"
+    },
+    {
+      "file": "ma-014.yml",
+      "blob": "0dbab9e0fbd96f6115232f3d7584e13b10da8395",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/permissions.py'\n      - 'scripts/test-ma-014.py'\n      - '.github/workflows/ma-014.yml'"
+    },
+    {
+      "file": "ma-015.yml",
+      "blob": "4bf6d47704c3329f48e55c7378b97e21e9b013a2",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/**'\n      - 'custom_components/gewitterradar/settings_vault.py'\n      - 'custom_components/gewitterradar/__init__.py'\n      - 'scripts/test-ma-015.py'\n      - 'tests/test_settings_vault.py'\n      - 'tests/test_ma015_native_ws.py'\n      - '.github/workflows/ma-015.yml'"
+    },
+    {
+      "file": "ma-016.yml",
+      "blob": "0b5a46f746e9465c79cc47b70ba817e71650f1ad",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'scripts/test-ma-016.py'\n      - 'scripts/test-ma-016.mjs'\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'dashboard/dist/modules/monitored-areas/location-port.js'\n      - 'custom_components/gewitterradar/frontend/modules/monitored-areas/location-port.js'\n      - '.github/workflows/ma-016.yml'"
+    },
+    {
+      "file": "ma-017.yml",
+      "blob": "897ed1d9f5c0e80bf285d64bb3f275f2dcab217c",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'dashboard/dist/modules/monitored-areas/location-port.js'\n      - 'custom_components/gewitterradar/frontend/modules/monitored-areas/location-port.js'\n      - 'scripts/test-ma-017.mjs'\n      - '.github/workflows/ma-017.yml'"
+    },
+    {
+      "file": "ma-018.yml",
+      "blob": "6673bedc29cc06ab9b322522c5e16d354e83482d",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/migration.py'\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'custom_components/gewitterradar/monitored_areas/runtime.py'\n      - 'scripts/test-ma-018.py'\n      - '.github/workflows/ma-018.yml'"
+    },
+    {
+      "file": "ma-019.yml",
+      "blob": "5a059a4a2abbce9095d02bd5eb60a32179ce7369",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'scripts/test-ma-019.py'\n      - '.github/workflows/ma-019.yml'"
+    },
+    {
+      "file": "ma-020.yml",
+      "blob": "c0a826779dd607e9e4e3310de5d5f76666bd171c",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'custom_components/gewitterradar/monitored_areas/storage/schema.py'\n      - 'custom_components/gewitterradar/monitored_areas/finalization.py'\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'custom_components/gewitterradar/monitored_areas/runtime.py'\n      - 'scripts/test-ma-020-finalization.py'\n      - 'scripts/test-ma-020-ui.mjs'\n      - 'scripts/test-ma-020-reminder-browser.cjs'\n      - 'scripts/build-frontend.mjs'\n      - 'scripts/test-v41169-data-sources.mjs'\n      - 'SHA256SUMS_FRONTEND.txt'\n      - 'frontend/assets.json'\n      - 'frontend/assets/gewitterradar-runtime-manifest.json'\n      - 'custom_components/gewitterradar/vault_schema.py'\n      - 'frontend/modules/monitored-areas/**'\n      - 'frontend/modules/ui/controls.js'\n      - 'frontend/module-manifest.js'\n      - 'dashboard/dist/modules/monitored-areas/**'\n      - 'dashboard/dist/modules/ui/controls.js'\n      - 'dashboard/dist/module-manifest.js'\n      - 'custom_components/gewitterradar/frontend/modules/monitored-areas/**'\n      - 'custom_components/gewitterradar/frontend/modules/ui/controls.js'\n      - 'custom_components/gewitterradar/frontend/module-manifest.js'\n      - 'scripts/test-ma-020.py'\n      - 'tests/test_ma_location_origin.py'\n      - 'tests/test_ma_instance_identity.py'\n      - '.github/workflows/ma-020.yml'"
+    },
+    {
+      "file": "ma-023-tracker-name.yml",
+      "blob": "7bd928d465492909be5a61f4ff38500653f6ffdf",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - '.github/workflows/ma-023-tracker-name.yml'\n      - 'custom_components/gewitterradar/monitored_areas/tracker_names.py'\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'frontend/modules/monitored-areas/location-manager.js'\n      - 'frontend/modules/monitored-areas/tracker-settings.js'\n      - 'frontend/modules/monitored-areas/location-overview.js'\n      - 'frontend/modules/monitored-areas/location-create.js'\n      - 'frontend/modules/ui/skeleton.js'\n      - 'frontend/modules/ui/controls.js'\n      - 'tests/test_ma023_tracker_name.py'\n      - 'tests/test_ma023_tracker_name.mjs'"
+    },
+    {
+      "file": "ma-025-blitzortung-inventory.yml",
+      "blob": "2e638277286e8e41e6ab74f1842da5b1eee13f97",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - '.github/workflows/ma-025-blitzortung-inventory.yml'\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'custom_components/gewitterradar/monitored_areas/blitzortung_inventory.py'\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'frontend/modules/monitored-areas/location-manager.js'\n      - 'frontend/modules/monitored-areas/tracker-settings.js'\n      - 'frontend/modules/monitored-areas/location-overview.js'\n      - 'frontend/modules/monitored-areas/location-create.js'\n      - 'frontend/modules/ui/skeleton.js'\n      - 'frontend/modules/ui/controls.js'\n      - 'tests/test_ma025_blitzortung_inventory.py'\n      - 'tests/test_ma025_blitzortung_inventory.mjs'"
+    },
+    {
+      "file": "ma-frontend-registration.yml",
+      "blob": "d7b1796b42e951f6de383064830323d4d26f92be",
+      "on": "push:\n    branches:\n      - feature/v4.14-monitored-areas\n    paths:\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'custom_components/gewitterradar/manifest.json'\n      - 'custom_components/gewitterradar/build_info.py'\n      - 'tests/test_ma_frontend_module_registration.py'\n      - 'tests/test_ma_location_manager.mjs'\n      - 'tests/test_ma034_location_premium_ui.mjs'\n      - 'tests/test_ma034_source_popup_layer.mjs'\n      - 'tests/test_ma035_blitzortung_multi_tracker.mjs'\n      - 'docs/GR_4145_MA023_LOCATION_MANAGER_2026-11-26.md'\n      - '.github/workflows/ma-frontend-registration.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "ma-gate-p01.yml",
+      "blob": "2f81e58d35fe12b04ee38fb2736e6c2aa1a5ce54",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths: ['scripts/test-ma-gate-p01.py','.github/workflows/ma-gate-p01.yml','custom_components/gewitterradar/monitored_areas/**']"
+    },
+    {
+      "file": "ma-gate-p02.yml",
+      "blob": "d48341703a461ac8cb01095eb652171f3950af76",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - 'scripts/test-ma-gate-p02.py'\n      - 'scripts/test-ma-015.py'\n      - 'custom_components/gewitterradar/monitored_areas/**'\n      - 'custom_components/gewitterradar/settings_vault.py'\n      - 'tests/test_ma015_native_ws.py'\n      - '.github/workflows/ma-gate-p02.yml'"
+    },
+    {
+      "file": "ma-v41410-dev-build-sync.yml",
+      "blob": "15b6d812bde357416265b10fac693b52e8afb1f6",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41411-dev-build-sync.yml",
+      "blob": "c5c50e0606433e38a876cc84272229fca6f26d58",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41412-dev-build-sync.yml",
+      "blob": "e7ee5df5ee39e711ba73900df6287305c8b60c72",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41413-dev-build-sync.yml",
+      "blob": "9ef2b199edb8ae3a62971633f9579b817af67b4a",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41414-dev-build-sync.yml",
+      "blob": "4195719f176154dcd466fc76f866b3a8ee2bbbb5",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41415-dev-build-sync.yml",
+      "blob": "fbdf2ef939ab37a84e3152f03ca4006e7604b18a",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41416-dev-build-sync.yml",
+      "blob": "f6e6e0d3c41f097f1f88b8b17a72df0a47351efd",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41417-dev-build-sync.yml",
+      "blob": "7e03eac93a7b3ba4221fea13ebddb1ca93520d79",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41418-dev-build-sync.yml",
+      "blob": "4a390297e0225a95b8a50f08ca7985e1a808fa0c",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41419-dev-build-sync.yml",
+      "blob": "0ce4c77ab5d0ea07bcbdee1cc753a358e914afe5",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41420-dev-build-sync.yml",
+      "blob": "23adc96314ed580e091a5f911ee27ee1bbd62615",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41421-dev-build-sync.yml",
+      "blob": "78a2e639cab1c4a146541afb8f2de79f90b41810",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41422-dev-build-sync.yml",
+      "blob": "8d9381b5675c20486ed1213f8f8393432228eb54",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41423-dev-build-sync.yml",
+      "blob": "0bd56790111223e9c2bafc40af37a57bbf3e3b82",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41424-dev-build-sync.yml",
+      "blob": "3c5c5959d0f7532648a511b38e16c44ca3ef8871",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41425-dev-build-sync.yml",
+      "blob": "c99b897a60e78ee1b5296f343bd5687c21c537d9",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v41426-dev-build-sync.yml",
+      "blob": "962e12ad4d877e955028a21bbeb831250efa8d0f",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - '.github/workflows/ma-v41426-dev-build-sync.yml'\n      - 'frontend/version.js'\n      - 'frontend/module-manifest.js'\n      - 'frontend/assets/gewitterradar-runtime-manifest.json'\n      - 'custom_components/gewitterradar/dra-deployment-provenance.json'\n      - 'frontend/modules/monitored-areas/migration-wizard.js'\n      - 'custom_components/gewitterradar/monitored_areas/migration.py'\n      - 'custom_components/gewitterradar/monitored_areas/api.py'\n      - 'scripts/test-ma-020-finalization.py'\n      - 'tests/test_ma_existing_reconcile.mjs'\n      - 'frontend/modules/monitored-areas/location-manager.js'\n      - 'frontend/modules/monitored-areas/geopoint-window.js'\n      - 'tests/test_ma026_navigation_geopoint.mjs'\n      - 'docs/GR_41426_MA_NAVIGATION_GEOPOINT_2026-11-28.md'\n      - 'tests/test_ma025_mobile_layout.mjs'\n      - 'tests/test_ma031_manager_compact_layout.mjs'\n      - 'tests/test_ma034_location_premium_ui.mjs'\n      - 'tests/test_ma036_behavior.mjs'\n      - 'tests/test_ma037_header_close.mjs'\n      - 'tests/test_ma038_frameless_close.mjs'\n      - 'tests/test_ma039_filters_profiles.mjs'\n      - 'tests/fixtures/ma039-reviewed-changes.json'\n      - 'tests/fixtures/ma041-reviewed-changes.json'\n      - 'tests/test_ma041_workspace.mjs'\n      - 'scripts/test-ma-041-profile-access.py'\n      - 'scripts/test-ma-039.py'\n      - 'custom_components/gewitterradar/tracker_catalog.py'\n      - 'scripts/test-ma-036-browser.cjs'\n      - 'scripts/test-ma-043-profile-flow.cjs'\n      - 'scripts/test-ma-044-mobile-atlas.cjs'\n      - 'scripts/test-ma-045-premium-polish.cjs'\n      - 'scripts/test-moon-41446-silver-glass.cjs'\n      - 'tests/test_gr_map_engine.mjs'\n      - 'tests/test_gr_pme_radar_handoff.mjs'\n      - 'frontend/modules/map/map-engine.js'\n      - 'scripts/test-v412-vault-schema.py'\n      - 'tests/fixtures/ma043_backend_bridge.py'\n      - 'tests/fixtures/ma043-reviewed-changes.json'\n      - 'tests/settings-vault-client.test.mjs'\n      - 'frontend/modules/core/settings-vault.js'\n      - 'frontend/modules/ui/settings-vault-setup.js'\n      - 'tests/test_ma035_blitzortung_multi_tracker.mjs'\n      - 'tests/test_ma035_blitzortung_multi_tracker.py'\n      - 'custom_components/gewitterradar/device_tracker.py'\n      - 'frontend/modules/sources/blitzortung.js'\n      - 'tests/test_ma034_source_popup_layer.mjs'\n      - 'docs/GR_V414_STANDORTDETAILS_UI_FEINSCHLIFF_SAMMELLISTE_2026-11-29.md'\n      - 'frontend/modules/weather/consumer-client.js'\n      - 'frontend/modules/weather/display-menu.js'\n      - 'frontend/modules/monitored-areas/tracker-settings.js'\n      - 'tests/test_ma032_weather_source_controls.mjs'\n      - 'tests/test_ma033_blitzortung_binding.mjs'\n      - 'tests/test_ma033_blitzortung_binding.py'\n      - 'custom_components/gewitterradar/__init__.py'\n      - 'custom_components/gewitterradar/const.py'\n      - 'frontend/modules/sources/blitzortung.js'\n      - 'frontend/modules/ui/i18n-settings.js'\n      - 'frontend/modules/ui/scroll-guard.js'\n      - 'tests/test_ma_location_manager.mjs'\n      - 'docs/GR_414_MA_MANAGER_COMPACT_LAYOUT_2026-11-29.md'\n      - 'docs/GR_41426_MOBILE_LOCATION_UI_2026-11-28.md'\n      - 'frontend/modules/monitored-areas/location-overview.js'\n      - 'frontend/modules/monitored-areas/location-create.js'\n      - 'tests/test_ma024_location_overview.mjs'\n      - 'tests/test_ma024_location_create.mjs'\n      - 'tests/test_ma024_location_wiring.mjs'\n      - 'tests/test_ma_sqlite_preview.mjs'\n      - 'docs/GR_41426_MA023_LOCATION_OVERVIEW_CREATE_2026-11-28.md'\n      - 'frontend/modules/monitored-areas/tracker-settings.js'\n      - 'frontend/modules/ui/skeleton.js'\n      - 'tests/test_ma023_batch_location.mjs'\n      - 'tests/test_ma023_tracker_settings.mjs'\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'frontend/modules/ui/controls.js'\n      - 'custom_components/gewitterradar/monitored_areas/blitzortung_inventory.py'\n      - 'custom_components/gewitterradar/monitored_areas/tracker_names.py'\n      - 'tests/test_ma023_tracker_name.mjs'\n      - 'tests/test_ma025_blitzortung_inventory.mjs'\n      - 'frontend/modules/monitored-areas/profile-sharing.js'\n      - 'scripts/build-frontend.mjs'\n      - 'tests/test_ma022_profile_sharing.mjs'\n      - 'tests/test_ma022_admin_profile_access.mjs'\n      - 'tests/test_ma_vault_delete_contract.mjs'\n      - 'custom_components/gewitterradar/settings_vault.py'\n      - 'tests/test_settings_vault.py'\n      - 'frontend/modules/ui/settings-vault-view.js'\n      - 'custom_components/gewitterradar/monitored_areas/finalization.py'\n      - 'docs/GR_41430_MA022_ADMIN_ACCESS_VAULT_DELETE.md'\n      - 'tests/test_ma022_port.mjs'\n      - 'tests/test_ma_frontend_module_registration.py'\n      - 'scripts/test-ma-022-profiles.py'\n      - 'frontend/modules/weather/temperature-display.js'\n      - 'tests/test_ma021_geopoint_launch.mjs'\n      - 'frontend/modules/monitored-areas/location-port.js'\n      - 'tests/test_ma021_responsive_layout.mjs'\n      - 'tests/test_ma021_port_readonly.mjs'\n      - 'tests/test_ma021_havanna_detail.mjs'\n      - 'tests/test_ma021_presentation_views.mjs'\n      - 'docs/GR_41429_MA021_PREMIUM_DETAIL_VIEWS.md'\n      - 'scripts/test-ma-021-view-journal.py'\n      - 'custom_components/gewitterradar/vault_schema.py'\n      - 'frontend/modules/monitored-areas/index.js'\n      - 'tests/test_ma_sticky_dialog_layout.mjs'\n      - 'tests/test_ma_tabbed_views.mjs'\n      - 'tests/test_ma_premium_chrome.mjs'\n      - 'tests/test_ma_journal.py'\n      - 'tests/test_ma_journal_export.mjs'\n      - 'frontend/modules/monitored-areas/journal.js'\n      - 'frontend/modules/monitored-areas/journal-export.js'\n      - 'custom_components/gewitterradar/monitored_areas/journal.py'\n      - 'tests/test_ma_sqlite_preview.mjs'\n      - 'frontend/modules/ui/controls.js'"
+    },
+    {
+      "file": "ma-v4145-dev-build-sync.yml",
+      "blob": "9252655869be8f987f0fd6f905f50a0dbce1b30f",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v4146-dev-build-sync.yml",
+      "blob": "ef6da3c73df630d04a37b1be721724941b23bfbb",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v4147-dev-build-sync.yml",
+      "blob": "1311679c3059159a61025715b598cb0c06ac9c45",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v4148-dev-build-sync.yml",
+      "blob": "a0d375523f263bc9faf71a67325b7eb3e3beddcc",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v4149-dev-build-sync.yml",
+      "blob": "b4f84920447de0d631e30fbc5af0828d937ba94f",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "ma-v9-consolidated-regression.yml",
+      "blob": "267f455eb709c80a98c4f4805fd5e69e072b381d",
+      "on": "push:\n    branches: [feature/v4.14-monitored-areas]\n    paths:\n      - '.github/workflows/ma-v9-consolidated-regression.yml'\n      - 'custom_components/gewitterradar/monitored_areas/**'\n      - 'scripts/test-ma-*.py'\n      - 'tests/test_ma_*.py'\n      - 'scripts/build-frontend.mjs'\n      - 'scripts/build-dev-packages.py'\n      - 'frontend/modules/monitored-areas/**'\n      - 'scripts/test-ma-036-browser.cjs'\n      - 'scripts/test-ma-043-profile-flow.cjs'\n      - 'scripts/test-ma-044-mobile-atlas.cjs'\n      - 'scripts/test-ma-045-premium-polish.cjs'\n      - 'scripts/test-moon-41446-silver-glass.cjs'\n      - 'tests/test_gr_map_engine.mjs'\n      - 'tests/test_gr_pme_radar_handoff.mjs'\n      - 'frontend/modules/map/map-engine.js'\n      - 'scripts/test-v412-vault-schema.py'\n      - 'scripts/test-ma-044-performance.cjs'\n      - 'tests/fixtures/ma043_backend_bridge.py'\n      - 'tests/fixtures/ma043-reviewed-changes.json'\n      - 'tests/settings-vault-client.test.mjs'\n      - 'frontend/modules/core/settings-vault.js'\n      - 'frontend/modules/ui/settings-vault-setup.js'\n      - 'scripts/test-ma-036-isolation.mjs'\n      - 'tests/test_ma036_behavior.mjs'\n      - 'tests/test_ma037_header_close.mjs'\n      - 'tests/test_ma038_frameless_close.mjs'\n      - 'tests/test_ma039_filters_profiles.mjs'\n      - 'tests/fixtures/ma039-reviewed-changes.json'\n      - 'tests/fixtures/ma041-reviewed-changes.json'\n      - 'tests/test_ma041_workspace.mjs'\n      - 'scripts/test-ma-041-profile-access.py'\n      - 'scripts/test-ma-039.py'\n      - 'custom_components/gewitterradar/tracker_catalog.py'\n      - 'docs/GR_4147_DEV_TEST_CANDIDATE_2026-11-26.md'\n      - 'docs/GR_4148_MA_ANDROID_UUID_HOTFIX_2026-11-27.md'\n      - 'frontend/version.js'\n      - 'frontend/modules/weather/consumer-client.js'\n      - 'frontend/modules/weather/display-menu.js'\n      - 'tests/test_ma032_weather_source_controls.mjs'\n      - 'tests/test_ma033_blitzortung_binding.mjs'\n      - 'tests/test_ma034_location_premium_ui.mjs'\n      - 'tests/test_ma035_blitzortung_multi_tracker.mjs'\n      - 'tests/test_ma035_blitzortung_multi_tracker.py'\n      - 'custom_components/gewitterradar/device_tracker.py'\n      - 'tests/test_ma034_source_popup_layer.mjs'\n      - 'tests/test_ma033_blitzortung_binding.py'\n      - 'frontend/modules/sources/blitzortung.js'\n      - 'custom_components/gewitterradar/__init__.py'\n      - '.github/workflows/ma-v41426-dev-build-sync.yml'\n      - 'tests/test_ma_sticky_dialog_layout.mjs'\n      - 'tests/test_ma021_presentation_views.mjs'\n      - 'tests/test_ma022_admin_profile_access.mjs'\n      - 'tests/test_ma_vault_delete_contract.mjs'\n      - 'frontend/modules/ui/settings-vault-view.js'\n      - 'custom_components/gewitterradar/settings_vault.py'\n      - 'tests/test_settings_vault.py'\n      - 'docs/GR_41430_MA022_ADMIN_ACCESS_VAULT_DELETE.md'\n      - 'docs/GR_41429_MA021_PREMIUM_DETAIL_VIEWS.md'\n      - 'custom_components/gewitterradar/vault_schema.py'\n      - 'frontend/modules/monitored-areas/location-manager.js'\n      - 'frontend/modules/monitored-areas/geopoint-window.js'\n      - 'tests/test_ma026_navigation_geopoint.mjs'\n      - 'docs/GR_41426_MA_NAVIGATION_GEOPOINT_2026-11-28.md'\n      - 'tests/test_ma025_mobile_layout.mjs'\n      - 'docs/GR_41425_MOBILE_LOCATION_UI_2026-11-28.md'\n      - 'frontend/modules/monitored-areas/location-overview.js'\n      - 'frontend/modules/monitored-areas/location-create.js'\n      - '.github/workflows/ma-v41426-dev-build-sync.yml'\n      - 'docs/GR_41411_MA020_FINALIZATION_GATE_2026-11-27.md'\n      - 'tests/test_ma_sqlite_preview.mjs'\n      - '.github/workflows/ma-v41426-dev-build-sync.yml'\n      - 'frontend/panel.js'\n      - 'scripts/test-gr-panel-cache-recovery.mjs'\n      - 'docs/GR_4149_PANEL_CACHE_RECOVERY_2026-11-27.md'\n      - 'docs/GR_41410_MA020_SQLITE_READ_ONLY_PREVIEW_2026-11-27.md'\n      - '.github/workflows/ma-v41426-dev-build-sync.yml'\n      - 'frontend/assets.json'\n      - 'dashboard/dist/**'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'SHA256SUMS_FRONTEND.txt'\n      - 'custom_components/gewitterradar/dra-deployment-provenance.json'\n      - 'docs/MONITORED_AREAS_V412_STATUS.md'\n      - 'docs/GR_41422_P04_TRACKER_BLITZORTUNG_DEV_2026-11-27.md'"
+    },
+    {
+      "file": "opera-router-owned-v2.yml",
+      "blob": "e44512ecdfb8c0888c52a11c200939186f14199c",
+      "on": "push:\n    branches:\n      - feature/opera-ref-2026-11-04-router-owned\n  workflow_dispatch:"
+    },
+    {
+      "file": "p7-010-raster-isolated.yml",
+      "blob": "e42a1884433f233e40e4098f909dd9148d08872d",
+      "on": "push:\n    branches:\n      - \"feature/p7-010-*\"\n      - \"deploy/dev\"\n    paths:\n      - \"src/p7-010/**\"\n      - \"scripts/test-p7-010-*.mjs\"\n      - \"frontend/modules/weather/layer-menu.js\"\n      - \"frontend/modules/weather/precipitation-layer.js\"\n      - \"scripts/test-v411-weather-router.mjs\"\n      - \".github/workflows/p7-010-raster-isolated.yml\"\n  pull_request:\n    paths:\n      - \"src/p7-010/**\"\n      - \"scripts/test-p7-010-*.mjs\"\n      - \"frontend/modules/weather/layer-menu.js\"\n      - \"frontend/modules/weather/precipitation-layer.js\"\n      - \"scripts/test-v411-weather-router.mjs\"\n      - \".github/workflows/p7-010-raster-isolated.yml\"\n  workflow_dispatch:\n\n# CI is executed exclusively in this PUBLIC repository. Never checkout or\n# execute GitHub Actions from the private WeatherRouter repository."
+    },
+    {
+      "file": "premerge-v4.08.yml",
+      "blob": "769b5e8c106b260a15f0faa7875454d684baead0",
+      "on": "push:\n    branches:\n      - release/v4.08\n    paths:\n      - 'docs/archive-triggers/V4_08_PRE_MERGE.trigger'"
+    },
+    {
+      "file": "premerge-v4.09.yml",
+      "blob": "13cef810d3c2040213a62dc531a2f0fb1a67e8ee",
+      "on": "push:\n    branches:\n      - main\n    paths:\n      - 'docs/archive-triggers/V4_09_PRE_MERGE.trigger'"
+    },
+    {
+      "file": "premerge-v4.10.yml",
+      "blob": "1316d2e8b0c34ab94e06e3f72c02466ed3af5e75",
+      "on": "push:\n    branches:\n      - feature/v4.10-finalization\n    paths:\n      - 'docs/archive-triggers/V4_10_PRE_MERGE.trigger'"
+    },
+    {
+      "file": "premerge-v4.12.yml",
+      "blob": "9dea13952f36fa188e22b6db03f46825d934dd5e",
+      "on": "push:\n    branches:\n      - freeze/v4.12-final-candidate\n    paths:\n      - '.github/workflows/premerge-v4.12.yml'"
+    },
+    {
+      "file": "prepare-v4.10.yml",
+      "blob": "a09c5544ee4637091b9cbcb4682c771ef663bb2e",
+      "on": "push:\n    branches:\n      - feature/v4.10-finalization\n    paths:\n      - 'docs/archive-triggers/V4_10_PREPARE.trigger'"
+    },
+    {
+      "file": "prepare-v4.12-final.yml",
+      "blob": "f55c36598619755b76548713bdadc11425431c68",
+      "on": "push:\n    branches:\n      - freeze/v4.12-final-candidate\n    paths:\n      - '.github/workflows/prepare-v4.12-final.yml'\n      - 'scripts/prepare-v412-final.py'"
+    },
+    {
+      "file": "publish-v4.07.56.yml",
+      "blob": "73c9feeeef54b8c3ff9cb59d8209924e07e2b6f8",
+      "on": "push:\n    branches:\n      - main\n    paths:\n      - 'docs/archive-triggers/V4_07_56_PUBLISH.trigger'"
+    },
+    {
+      "file": "publish-v4.07.57.yml",
+      "blob": "ce44d2e3f269e67ba0d89468b7f9ec4e33a2accb",
+      "on": "push:\n    branches:\n      - main\n    paths:\n      - 'docs/archive-triggers/V4_07_57_PUBLISH.trigger'"
+    },
+    {
+      "file": "publish-v4.08.yml",
+      "blob": "ceacb7b09906a53b110fd3af2f4382caba9c531e",
+      "on": "push:\n    branches:\n      - main\n    paths:\n      - 'docs/archive-triggers/V4_08_PUBLISH.trigger'"
+    },
+    {
+      "file": "publish-v4.09.yml",
+      "blob": "3bb011920074e9b6fb60984ebfd64abe2bb3e950",
+      "on": "push:\n    branches:\n      - main\n    paths:\n      - 'docs/archive-triggers/V4_09_PUBLISH.trigger'"
+    },
+    {
+      "file": "publish-v4.10.yml",
+      "blob": "fff9cefe9229878483cad9db6c6ddc1157740bb4",
+      "on": "push:\n    branches: [main]\n    paths: ['docs/archive-triggers/V4_10_PUBLISH.trigger']"
+    },
+    {
+      "file": "publish-v4.11.1.yml",
+      "blob": "940b6213df138abaa3e5650bf62447674924e36a",
+      "on": "push:\n    branches: [main]\n    paths:\n      - '.github/workflows/publish-v4.11.1.yml'"
+    },
+    {
+      "file": "publish-v4.11.2.yml",
+      "blob": "ee9559ef4186b9dfe3dacd0e67f5161c9c7197e8",
+      "on": "push:\n    branches: [main]\n    paths: ['.github/workflows/publish-v4.11.2.yml']"
+    },
+    {
+      "file": "publish-v4.11.3.yml",
+      "blob": "e0f59a3e5f4e60bac18b0735ce76568de510d444",
+      "on": "push:\n    branches: [main]\n    paths: [.github/workflows/publish-v4.11.3.yml]"
+    },
+    {
+      "file": "publish-v4.11.yml",
+      "blob": "458ff1f617500a5f7af4d8800fa0a7a45a88d714",
+      "on": "push:\n    branches: [main]\n    paths:\n      - '.github/workflows/publish-v4.11.yml'"
+    },
+    {
+      "file": "publish-v4.12-final.yml",
+      "blob": "747ef561d8f4a2a439e6baea89015bc38d4287a6",
+      "on": "push:\n    branches: [main]\n    paths:\n      - '.github/workflows/publish-v4.12-final.yml'"
+    },
+    {
+      "file": "release-v4.06.yml",
+      "blob": "7e8e270be2f6b914d4d1a9705a0b4ae5eb38aee8",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "shared-frontend.yml",
+      "blob": "52383ebe6fb02e1d364535d08eb3f7b2bd6e69c0",
+      "on": "push:\n  pull_request:\n  workflow_dispatch:"
+    },
+    {
+      "file": "source-archive-contract.yml",
+      "blob": "634846507916bedf12539eb3ad963f16e39a75a0",
+      "on": "pull_request:\n    paths:\n      - 'docs/GOLDEN_MASTER_POLICY.md'\n      - 'docs/RELEASE_PROCESS.md'\n      - 'PROJECT_DEFAULTS.md'\n      - 'scripts/create-source-archive.sh'\n      - 'scripts/verify-source-archive-contract.mjs'\n      - 'tests/contracts/source-archive-contract-v1.json'\n      - '.github/workflows/source-archive.yml'\n      - '.github/workflows/source-archive-contract.yml'\n  push:\n    branches:\n      - main\n      - 'freeze/**'\n      - 'frozen/**'\n      - 'feature/**'\n    paths:\n      - 'docs/GOLDEN_MASTER_POLICY.md'\n      - 'docs/RELEASE_PROCESS.md'\n      - 'PROJECT_DEFAULTS.md'\n      - 'scripts/create-source-archive.sh'\n      - 'scripts/verify-source-archive-contract.mjs'\n      - 'tests/contracts/source-archive-contract-v1.json'\n      - '.github/workflows/source-archive.yml'\n      - '.github/workflows/source-archive-contract.yml'"
+    },
+    {
+      "file": "source-archive.yml",
+      "blob": "6cce762fe6d4afd458cc4ac97aa4e9e0f90e1d94",
+      "on": "workflow_dispatch:\n    inputs:\n      archive_type:\n        description: Archive type\n        required: true\n        type: choice\n        options:\n          - PRE_MERGE\n          - GOLDEN_MASTER\n      source_ref:\n        description: Branch, tag or commit to archive (for example main)\n        required: true\n        default: main\n        type: string\n      version_label:\n        description: Version/promotion label (for example V4.08)\n        required: true\n        type: string\n  push:\n    branches:\n      - freeze/v4.07.49-final-candidate\n    paths:\n      - 'docs/archive-triggers/V4_07_56_PRE_MERGE.trigger'"
+    },
+    {
+      "file": "test70-37-opera-auth-guard.yml",
+      "blob": "23894b895207746492c48e22a1c03861c9da253a",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'frontend/modules/weather/p7-010/opera-diagnostic-tile.js'\n      - 'custom_components/gewitterradar/frontend/modules/weather/p7-010/opera-diagnostic-tile.js'\n      - 'dashboard/dist/modules/weather/p7-010/opera-diagnostic-tile.js'\n      - 'tests/test70-opera-auth-preflight.test.mjs'\n      - 'tests/test_gr_opera_wr_authoritative_freshness.mjs'\n      - '.github/workflows/test70-37-opera-auth-guard.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-38-release.yml",
+      "blob": "387dccb08cc0e553a2113162faf0264beaad1bf9",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-38-release-ci.py'\n      - '.github/workflows/test70-38-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-41-release.yml",
+      "blob": "78388b059eab4354925d8a11e8b8facd6d918b67",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-41-release-ci.py'\n      - '.github/workflows/test70-41-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-42-release.yml",
+      "blob": "b842be1bca87f04b90c6093d3c2cc7063df97e51",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-42-release-ci.py'\n      - '.github/workflows/test70-42-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-44-release.yml",
+      "blob": "848f2ab8429e8309092c7b4191121d161b70d5fb",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-44-release-ci.py'\n      - '.github/workflows/test70-44-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-46-release.yml",
+      "blob": "6d2f88e085a6ce812c958aa63acd5a441861b2b5",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - '.github/workflows/test70-46-release.yml'\n      - 'scripts/test70-46-release-ci.py'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-47-release.yml",
+      "blob": "07e40c2b835d28a5a32086a7c841ae7113640c3d",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-47-release-ci.py'\n      - '.github/workflows/test70-47-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-49-release.yml",
+      "blob": "116e3e6d9249ec05018365104e6898b7962a2a55",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-49-release-ci.py'\n      - '.github/workflows/test70-49-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-50-integrity.yml",
+      "blob": "b0833a88ed10a86ae545875291f7a2f169340272",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - '.github/workflows/test70-50-integrity.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-50-release.yml",
+      "blob": "4a9480f8c8aee24fe2e1f7d76ad0e333fa321972",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-50-release-ci.py'\n      - '.github/workflows/test70-50-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-51-release.yml",
+      "blob": "be73532f0ba948c3c3a22549af425c7d17449064",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-51-release-ci.py'\n      - '.github/workflows/test70-51-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-52-release.yml",
+      "blob": "98d8c95e1a4e93e1fec85e3e6723402351bb4b21",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-52-release-ci.py'\n      - '.github/workflows/test70-52-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-53-release.yml",
+      "blob": "fb284a181d496bd14786cabc0d6cd19f3ec97d6b",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-53-release-ci.py'\n      - '.github/workflows/test70-53-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-54-selective-retry.yml",
+      "blob": "8896d4844d3f57df34001c03da09794502329e2e",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-54-release-ci.py'\n      - '.github/workflows/test70-54-selective-retry.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-55-release.yml",
+      "blob": "33b1f642d75b4799b9276c20828b9641fd254e91",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-55-release-ci.py'\n      - '.github/workflows/test70-55-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-55-unified-precipitation.yml",
+      "blob": "82c5d711d94bbc0d483be3e2e67beeea84c0d638",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'frontend/modules/weather/precipitation-layer.js'\n      - 'frontend/modules/weather/consumer-client.js'\n      - 'tests/test70-55-unified-precipitation.test.mjs'\n      - '.github/workflows/test70-55-unified-precipitation.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-56-release.yml",
+      "blob": "18a2e03e9c825c5642304c1f67ba08fa94448767",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'scripts/test70-56-release-ci.py'\n      - '.github/workflows/test70-56-release.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-58-wr-authority.yml",
+      "blob": "a36e4d4be06bc7194570935b2cfc837b21890621",
+      "on": "push:\n    branches: [deploy/dev]\n    paths:\n      - 'frontend/modules/weather/**'\n      - 'tests/test70-58-wr-validity-authority.test.mjs'\n      - '.github/workflows/test70-58-wr-authority.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "test70-76-full-900-audit.yml",
+      "blob": "1ffe1ea6fca683c63eb0ed4384b9132202c60ded",
+      "on": "push:\n    branches:\n      - deploy/dev\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-location-search-candidate.yml",
+      "blob": "6b198418c8122529a3966dfe7e236ece0a1c855c",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test15-candidate.yml",
+      "blob": "e912be5cc877ade6dba029d20b1ef2001b372632",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test16-candidate.yml",
+      "blob": "c8106eba247b9ec847b25d4f75af4444f9a48819",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test17-candidate.yml",
+      "blob": "a4c67b9f871413d73188732d1d6da3a4fa397454",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test18-candidate.yml",
+      "blob": "341783697f9125597446d7a87992512ac826fdf8",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test19-candidate.yml",
+      "blob": "487193cdd9c253a9001c373c9ff705d81619d606",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test20-candidate.yml",
+      "blob": "bfcf2adbc0e97276cd873c7618e3935693b9b235",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test21-candidate.yml",
+      "blob": "1b5308d1f20c7bd9184e6a16d2464a4af739bab1",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test22-candidate.yml",
+      "blob": "0e8d107feddb7f3b4277df5cf1cf41c6063d689b",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test23-candidate.yml",
+      "blob": "d2d41773377639c4e2b641b826008877fb69aa66",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test24-candidate.yml",
+      "blob": "49a13b55a55e3ed3f4785f004391b8614f20a657",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test25-candidate.yml",
+      "blob": "7788f66b64a4c87f71a331447446c440c535d1b4",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test26-candidate.yml",
+      "blob": "491b10479f8de848c0d0e89408effc1c6ba46672",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test27-candidate.yml",
+      "blob": "6ffeea2de261689328c6d6cb5c635da24a275183",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test28-candidate.yml",
+      "blob": "d9deb1027c842697395dab311784fe9198d4bcde",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test29-candidate.yml",
+      "blob": "0ca2183dd83ae18ce72322feb7f91333629b17ec",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test30-candidate.yml",
+      "blob": "5babbfd34cef89b7229d26f750a23ee3ac8a6bee",
+      "on": "push:\n    branches:\n      - feature/v4.07-location-search-ui-next\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test31-candidate.yml",
+      "blob": "fa0d9abacf0af4e405a2de8485fc5e3c135a1df3",
+      "on": "push:\n    branches:\n      - feature/v4.07.31-help-i18n-complete\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test32-candidate.yml",
+      "blob": "ae655d511c45f97d554b0c608f7f760669fb648c",
+      "on": "push:\n    branches:\n      - feature/v4.07.32-review-polish\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test33-candidate.yml",
+      "blob": "f1c3b6906dd7d5d6ec02d4e9d0fb4a4119516c3d",
+      "on": "push:\n    branches:\n      - feature/v4.07.33-review-polish-fix\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test34-candidate.yml",
+      "blob": "faab6c55da0397bb06d9d27b06a79f67acde8205",
+      "on": "push:\n    branches:\n      - feature/v4.07.34-review-polish-r2\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test35-candidate.yml",
+      "blob": "d033b4d6624b3fc81f2591e6487eee6f84bed836",
+      "on": "push:\n    branches:\n      - feature/v4.07.35-ipad-inline-favorites-polish\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test36-candidate.yml",
+      "blob": "fdb6ed2b74b70ff90c6ea05e0e8e473ec04f9c84",
+      "on": "push:\n    branches:\n      - feature/v4.07.36-coordinate-input\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test37-candidate.yml",
+      "blob": "0e168fe6921cea70a0cc0ea833cf78dd601e850e",
+      "on": "push:\n    branches:\n      - feature/v4.07.37-coordinate-save-premium\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test38-candidate.yml",
+      "blob": "37c16749b194bf9df1818044211e155e580c0868",
+      "on": "push:\n    branches:\n      - feature/v4.07.38-location-wording-target-polish\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test39-candidate.yml",
+      "blob": "37f56aa28817e3586cdc618335205b9a87da3861",
+      "on": "push:\n    branches:\n      - feature/v4.07.39-coordinate-saved-target\n  workflow_dispatch:"
+    },
+    {
+      "file": "v407-test40-candidate.yml",
+      "blob": "e723c60466e7fadc2b13020a3a8b85fe05681ad2",
+      "on": "push:\n    branches:\n      - feature/v4.07.40-target-readability\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40801-test-package.yml",
+      "blob": "e4b312bcd67fcbec92afd27af845e42c5ca1c26d",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - '.github/workflows/v40801-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40802-test-package.yml",
+      "blob": "c7d4c7ed371132ec14debd36fca7b9ec176f59f6",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - '.github/workflows/v40802-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40803-test-package.yml",
+      "blob": "98e3ae231f028e7162279a6883dcc59b4450bfe4",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - '.github/workflows/v40803-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40804-test-package.yml",
+      "blob": "f6b53314219ea107614930f4b24e3867e6a68566",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - 'docs/V4_08_CLUSTER_SESSION_COUNTDOWN_TEST.md'\n      - '.github/workflows/v40804-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40805-test-package.yml",
+      "blob": "14c8a28f553240d16c7884e0445257015ff2d53d",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - 'docs/V4_08_CLUSTER_SESSION_COUNTDOWN_TEST.md'\n      - 'docs/V4_08_SESSION_CONTROL_POLISH_TEST.md'\n      - '.github/workflows/v40805-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40806-test-package.yml",
+      "blob": "7d0f70b0bc3825b05910198d86cbbf9e02b2eb83",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - 'docs/V4_08_CLUSTER_SESSION_COUNTDOWN_TEST.md'\n      - 'docs/V4_08_SESSION_CONTROL_POLISH_TEST.md'\n      - '.github/workflows/v40806-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40807-test-package.yml",
+      "blob": "e0a57398d9c879b4483d3990a0c0736ddc171c7e",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'scripts/build-v40807-help-frame.py'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - 'docs/V4_08_CLUSTER_SESSION_COUNTDOWN_TEST.md'\n      - 'docs/V4_08_SESSION_CONTROL_POLISH_TEST.md'\n      - '.github/workflows/v40807-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40808-test-package.yml",
+      "blob": "aba7bb03e2b0b7940f796ad2f8cfe603a5c7f2aa",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40801-cluster-test.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/run-v40802-diagnostic-weather-lab.mjs'\n      - 'scripts/build-v40802-diagnostic-weather-lab-pass2.mjs'\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'scripts/build-v40807-help-frame.py'\n      - 'scripts/build-v40808-session-ab-compare.py'\n      - 'docs/V4_08_DIAGNOSTIC_WEATHER_LAB.md'\n      - 'docs/V4_08_CLUSTER_SESSION_COUNTDOWN_TEST.md'\n      - 'docs/V4_08_SESSION_CONTROL_POLISH_TEST.md'\n      - '.github/workflows/v40808-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40809-test-package.yml",
+      "blob": "62911311e91e74d3a594cc4dea311328a198e559",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'scripts/build-v40807-help-frame.py'\n      - 'scripts/build-v40808-session-ab-compare.py'\n      - 'scripts/build-v40809-session-static-gold.py'\n      - '.github/workflows/v40809-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40810-test-package.yml",
+      "blob": "40acfa082c36f82fb345e693d251ccaf070bbcbc",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'scripts/build-v40807-help-frame.py'\n      - 'scripts/build-v40808-session-ab-compare.py'\n      - 'scripts/build-v40809-session-static-gold.py'\n      - 'scripts/build-v40810-infinity-gfx.py'\n      - 'docs/V4_08_INFINITY_GFX.md'\n      - '.github/workflows/v40810-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v40811-test-package.yml",
+      "blob": "be3ba29b2bd1234265d4f573abe1f1eef3cbf877",
+      "on": "push:\n    branches:\n      - feature/v4.08-cluster-zoom-and-cleanup\n    paths:\n      - 'scripts/build-v40803-storm-radius-fix.mjs'\n      - 'scripts/build-v40804-cluster-session-countdown.py'\n      - 'scripts/build-v40805-session-control-polish.py'\n      - 'scripts/build-v40806-session-field-frame.py'\n      - 'scripts/build-v40807-help-frame.py'\n      - 'scripts/build-v40808-session-ab-compare.py'\n      - 'scripts/build-v40809-session-static-gold.py'\n      - 'scripts/build-v40810-infinity-gfx.py'\n      - 'scripts/build-v40811-infinity-control-polish.py'\n      - 'docs/V4_08_INFINITY_GFX.md'\n      - '.github/workflows/v40811-test-package.yml'\n      - 'frontend/**'\n      - 'custom_components/gewitterradar/**'\n      - 'dashboard/dist/**'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v41134-mobile-map.yml",
+      "blob": "ed46378dc791f99c7dcc23ea8baafed53b8c15aa",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41135-mobile-map.yml",
+      "blob": "9ee4f1c219418adba603cdcc87db7a8914c05c83",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41136-mobile-map.yml",
+      "blob": "a7bb3d0d84436a7014fc5eeb3f5e54e1bda5ee87",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41137-mobile-map.yml",
+      "blob": "370dacbf92692ff1067c8f64f42b1b605512008a",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41138-mobile-map.yml",
+      "blob": "c8571b21095925775719a4eb61a84b100dcdbe8d",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41139-mobile-map.yml",
+      "blob": "7658994c1458b4db4934e869a868ea100a834a1a",
+      "on": "workflow_dispatch:"
+    },
+    {
+      "file": "v41140-module-manifest.yml",
+      "blob": "18766d70ff01fdcf1b378ff5d8d53b679af57fa7",
+      "on": "push:\n    branches: [feature/v4.11-development, deploy/dev]\n    paths:\n      - 'frontend/**'\n      - 'dashboard/dist/**'\n      - 'custom_components/gewitterradar/frontend/**'\n      - 'custom_components/gewitterradar/build_info.py'\n      - 'custom_components/gewitterradar/dra-deployment-provenance.json'\n      - 'scripts/test-v41140-module-manifest.mjs'\n      - '.github/workflows/v41140-module-manifest.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "v41150-settings-navigation.yml",
+      "blob": "33475bfa2fefa875d355a81d41167e389e6d3b52",
+      "on": "push:\n    branches:\n      - feature/v4.11-development\n      - deploy/dev\n  pull_request:\n  workflow_dispatch:"
+    },
+    {
+      "file": "v41184-weather-engine-overview.yml",
+      "blob": "77fd7ddde02429faa66acf10997b9ac8a500fcfa",
+      "on": "pull_request:\n    paths:\n      - 'frontend/modules/ui/skeleton.js'\n      - 'frontend/modules/weather/consumer-client.js'\n      - 'frontend/modules/weather/precipitation-layer.js'\n      - 'dashboard/dist/modules/**'\n      - 'custom_components/gewitterradar/frontend/modules/**'\n      - 'scripts/test-v41184-weather-engine-overview.mjs'\n      - 'scripts/test-flk01-weather-radar-transition.mjs'\n      - 'SHA256SUMS_FRONTEND.txt'\n      - '.github/workflows/v41184-weather-engine-overview.yml'\n  workflow_dispatch:"
+    },
+    {
+      "file": "validate.yml",
+      "blob": "d08949ad9048e1227e011dc4b0aa3139c2ab4907",
+      "on": "push:\n  pull_request:\n  workflow_dispatch:"
+    }
+  ]
+}

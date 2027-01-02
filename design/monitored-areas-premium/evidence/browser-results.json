@@ -1,0 +1,204 @@
+{
+  "kind": "Headless Edge, local file preview only; no physical device or HA tests",
+  "date": "2027-01-02",
+  "baseline": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "checks": [
+    "Direct file preview loads scripts and original images",
+    "Selection toolbar causes no list-height jump",
+    "Search works and duplicate names remain distinct",
+    "Mobile pane switches preserve search and hidden selections",
+    "Mobile pane switches preserve list scroll",
+    "Meaningful empty state without losing selections",
+    "Monitoring filter retains existing multi-selection",
+    "Remove dialog describes profile-only archive semantics",
+    "Remove affects only demo profile view",
+    "Removed locations remain discoverable",
+    "Restore changes demo only",
+    "Full long location name available in mobile details",
+    "Unsaved input opens discard confirmation",
+    "Continue editing retains unsaved radius",
+    "Config confirmation does not pretend operational availability",
+    "Capture and push are separate switches",
+    "Simulated failure preserves old state and visible error",
+    "Switch changes only after simulated confirmation",
+    "HA acceptance is never delivery confirmation",
+    "Restore requires explicit confirmation",
+    "Restore confirmation enables simulation",
+    "Same source and target prevented",
+    "Replace preview requires confirmation",
+    "Cluster selects stable location identity",
+    "Emulated touch marker selection",
+    "Modal owns native top layer",
+    "Native modal traps keyboard focus",
+    "Escape closes and restores focus",
+    "Admin-only entries withheld in user simulation",
+    "No horizontal workspace overflow: operation",
+    "No horizontal workspace overflow: statistics",
+    "No horizontal workspace overflow: diagnostics",
+    "No horizontal workspace overflow: backup",
+    "No horizontal workspace overflow: menu",
+    "No horizontal workspace overflow: transfer",
+    "No horizontal workspace overflow: profiles",
+    "No horizontal workspace overflow: journal",
+    "No horizontal workspace overflow: analysis",
+    "Original close asset without visible button border",
+    "Reduced motion removes animation",
+    "Reflow at half desktop width",
+    "HiDPI resources load at DPR2",
+    "Location action touch targets are at least 44 CSS pixels",
+    "Preview format controls work",
+    "Zero external or HA requests; zero uncaught browser exceptions"
+  ],
+  "viewports": [
+    {
+      "label": "phone-portrait",
+      "variant": "a",
+      "window": [
+        390,
+        844
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 268,
+      "rowHeight": 79,
+      "fullyVisibleRows": 3,
+      "closeVisible": true
+    },
+    {
+      "label": "phone-portrait",
+      "variant": "b",
+      "window": [
+        390,
+        844
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 274,
+      "rowHeight": 62,
+      "fullyVisibleRows": 4,
+      "closeVisible": true
+    },
+    {
+      "label": "phone-landscape",
+      "variant": "a",
+      "window": [
+        844,
+        390
+      ],
+      "documentOverflow": 0,
+      "prototypeOverflow": 0,
+      "listHeight": 104.5,
+      "rowHeight": 66.5,
+      "fullyVisibleRows": 1,
+      "closeVisible": true
+    },
+    {
+      "label": "phone-landscape",
+      "variant": "b",
+      "window": [
+        844,
+        390
+      ],
+      "documentOverflow": 0,
+      "prototypeOverflow": 0,
+      "listHeight": 104.5,
+      "rowHeight": 58,
+      "fullyVisibleRows": 1,
+      "closeVisible": true
+    },
+    {
+      "label": "tablet-portrait",
+      "variant": "a",
+      "window": [
+        768,
+        1024
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 388.203125,
+      "rowHeight": 74,
+      "fullyVisibleRows": 5,
+      "closeVisible": true
+    },
+    {
+      "label": "tablet-portrait",
+      "variant": "b",
+      "window": [
+        768,
+        1024
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 462.203125,
+      "rowHeight": 58,
+      "fullyVisibleRows": 7,
+      "closeVisible": true
+    },
+    {
+      "label": "tablet-landscape",
+      "variant": "a",
+      "window": [
+        1180,
+        820
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 160.203125,
+      "rowHeight": 74,
+      "fullyVisibleRows": 2,
+      "closeVisible": true
+    },
+    {
+      "label": "tablet-landscape",
+      "variant": "b",
+      "window": [
+        1180,
+        820
+      ],
+      "documentOverflow": -15,
+      "prototypeOverflow": 0,
+      "listHeight": 228.203125,
+      "rowHeight": 58,
+      "fullyVisibleRows": 3,
+      "closeVisible": true
+    },
+    {
+      "label": "desktop",
+      "variant": "a",
+      "window": [
+        1440,
+        1000
+      ],
+      "documentOverflow": 0,
+      "prototypeOverflow": 0,
+      "listHeight": 340.203125,
+      "rowHeight": 74,
+      "fullyVisibleRows": 4,
+      "closeVisible": true
+    },
+    {
+      "label": "desktop",
+      "variant": "b",
+      "window": [
+        1440,
+        1000
+      ],
+      "documentOverflow": 0,
+      "prototypeOverflow": 0,
+      "listHeight": 408.203125,
+      "rowHeight": 58,
+      "fullyVisibleRows": 7,
+      "closeVisible": true
+    }
+  ],
+  "externalRequests": [],
+  "exceptions": [],
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Edg/159.0.4402.78",
+    "revision": "@61046c966d521af1a09faa023fb22cbcbb7fe70e",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "jsVersion": "15.9.17.7"
+  },
+  "status": "passed"
+}

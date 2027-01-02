@@ -1,0 +1,60 @@
+[
+  {
+    "file": "close.png",
+    "source": "frontend/assets/gewitterradar-close-round-gold-hires.png",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "c73ec10425b9f412b3d910469bbb09fd2e5b305b",
+    "sha256": "d0648634987521a8bbe01a7d2e9cb851d58e74f07f52534a167e4e0831bda24f",
+    "modified": false
+  },
+  {
+    "file": "copy.webp",
+    "source": "frontend/assets/gewitterradar-about-copy-scroll.webp",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "776f901c1f9e26fdfe9956c5fcf03485b9d4a7a2",
+    "sha256": "d269784528e9da0aa2fdfee8252300e709c7415a76a57291071085342cf192c4",
+    "modified": false
+  },
+  {
+    "file": "info.webp",
+    "source": "frontend/assets/gewitterradar-help-info-premium-v1.webp",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "1a7f264ef6fa0da652827a2639e47c817a40195e",
+    "sha256": "afbe49f7e6bc1550ebe596eccd181b167c6a2dbcc1175e9fd859a10c4874059c",
+    "modified": false
+  },
+  {
+    "file": "eye.png",
+    "source": "frontend/assets/gr-eye-open-master-1254.png",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "42da67baf569283badd646477b089dc1b8475b73",
+    "sha256": "e6e5ea0ed5de3fd674088c99e6edf5dc68a5381ba56c1e16521b499380e74098",
+    "modified": false
+  },
+  {
+    "file": "brand.png",
+    "source": "frontend/assets/gewitterradar-brand-icon.png",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "0efb38d24bf712e65440e9eca812de194a43b164",
+    "sha256": "5389225fc801d71ba2bd4be1f40779be7eb89e2045d17afe3a508c5101340ff0",
+    "modified": false
+  },
+  {
+    "file": "chevron-left.webp",
+    "source": "frontend/modules/fullscreen/compass-picker-chevron-left-silver.js",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "ed7ac751376e2a070562c788f80bc4946d62f257",
+    "sha256": "5d33f353ac0c3310d50e4b137a0e0eab297d765350522e5fdd93989feb0c9623",
+    "modified": false,
+    "extraction": "Existing data URI decoded without image editing"
+  },
+  {
+    "file": "chevron-right.webp",
+    "source": "frontend/modules/fullscreen/compass-picker-chevron-right-silver.js",
+    "source_commit": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+    "blob": "0eb093e58161e0fd7259350e737b762eaa19c56e",
+    "sha256": "af2b2e392721eb5bcc7af92ef4749cb0d5a291434e3295006cfcc8dff79f2822",
+    "modified": false,
+    "extraction": "Existing data URI decoded without image editing"
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "concept_date": "2027-01-02",
+  "remote_url": "https://github.com/TheDaimos/gewitterradar.git",
+  "baseline_sha": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "baseline_version": "4.14.80 DEV / HA 0.25.266",
+  "baseline_tree": "4d1f5c0dcd0479d4660ae516f666cc8c10488715",
+  "baseline_detached": true,
+  "parent_head": "a5721d6978122a9984001937467260bc12e57ee4",
+  "parent_branch": "feature/v4.14-monitored-areas",
+  "local_remote_divergence": "0\t139",
+  "deploy_dev_at_fetch": "5798b534dd35f69fc0ba2bf7d8a0d5f0df6b4897",
+  "remote_may_advance": true,
+  "product_changes": false,
+  "preview_has_no_backend": true,
+  "handoff_remote_observed": "4f6eb83117ed85f675bc4551baf2f5aff67bdad1",
+  "handoff_remote_version": "4.14.83 DEV / HA 0.25.269",
+  "design_branch": "design/monitored-areas-premium-concept",
+  "snapshot_note": "Original local absolute paths, untracked-directory inventory and machine details intentionally omitted from public handoff."
+}

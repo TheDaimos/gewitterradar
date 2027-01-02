@@ -1,0 +1,11 @@
+{
+  "kind": "Headless Edge, local file preview only; no physical device or HA tests",
+  "date": "2027-01-02",
+  "baseline": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "checks": [
+    "Report contains complete I01-I30 inventory and decision matrix",
+    "Report has no horizontal page overflow"
+  ],
+  "viewports": [],
+  "status": "passed"
+}

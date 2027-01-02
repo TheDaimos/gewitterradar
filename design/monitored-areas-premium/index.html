@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+ <title>GewitterRadar · Monitored Areas · Designatelier</title>
+ <link rel="icon" href="assets/brand.png">
+ <link rel="stylesheet" href="atelier.css">
+ <script src="atelier.js" defer></script>
+</head>
+<body>
+ <div id="atelier">
+  <header class="studio-header">
+   <div class="studio-brand"><img src="assets/brand.png" alt=""><div><strong>GewitterRadar <span>DESIGNATELIER</span></strong><small>Monitored Areas · Konzept I · Snapshot 4d80ec56</small></div></div>
+   <div class="studio-controls">
+    <div class="segments" aria-label="Designvariante"><button data-variant="a" aria-pressed="false">A <span>Evolution</span></button><button data-variant="b" aria-pressed="true">B <span>Premium Compact</span></button></div>
+    <label class="device-select"><span class="sr-only">Vorschauformat</span><select id="device"><option value="auto">Automatisch</option><option value="390x844">Smartphone · Hoch</option><option value="844x390">Smartphone · Quer</option><option value="768x1024">Tablet · Hoch</option><option value="1180x820">Tablet · Quer</option><option value="1440x960">Desktop</option></select></label>
+    <a class="report-link" href="bericht.html">Bericht & Entscheidung ↗</a>
+   </div>
+  </header>
+  <div class="simulation-strip"><span class="simulation-dot"></span><strong>INTERAKTIVE VORSCHAU</strong><span>Erfundene Beispieldaten. Alle Änderungen nur im Arbeitsspeicher. Kein HA-Zugriff.</span></div>
+  <div class="stage" id="stage"><div id="device-frame" data-variant="b"><div id="prototype"></div></div></div>
+  <footer class="studio-footer"><span id="format-status">B · Premium Compact</span><label><input id="simulate-error" type="checkbox"> Nächste Änderung scheitert</label><label>Rolle <select id="role"><option value="admin">Admin-Vorschau</option><option value="user">Profil-Vorschau</option></select></label><button id="reset-demo">Beispielzustand zurücksetzen</button></footer>
+ </div>
+ <dialog id="modal" class="ma-modal" aria-labelledby="modal-title"><header><h2 id="modal-title"></h2><button class="close-icon" id="modal-close" aria-label="Dialog schließen"><img src="assets/close.png" alt=""></button><button class="back-link" id="modal-back"><img src="assets/chevron-left.webp" alt="">Zurück</button></header><div id="modal-content" class="modal-content"></div><footer id="modal-actions"></footer></dialog>
+ <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

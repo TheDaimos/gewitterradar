@@ -1,0 +1,3 @@
+# Preserve exact preview/archive bytes and their recorded checksums.
+# This rule is confined to this standalone design directory.
+* -text

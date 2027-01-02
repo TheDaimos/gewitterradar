@@ -1,0 +1,18 @@
+{
+  "kind": "Headless Edge, local file preview only; no physical device or HA tests",
+  "date": "2027-01-02",
+  "baseline": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "checks": [
+    "Report contains complete I01-I30 inventory and decision matrix",
+    "Report has no horizontal page overflow"
+  ],
+  "viewports": [],
+  "status": "passed",
+  "entry": "design/monitored-areas-premium/bericht.html",
+  "file_sha256": {
+    "index.html": "d58428511cc77e64d1a66ea6cd812364ab79e5e3a848228fa1f2afaba430174b",
+    "atelier.css": "2c46c758f89dc4825091d7064e60331f26f9c9fba09634c58e37a45569366708",
+    "atelier.js": "5af3cf192c010d55d944d991d3007232d91e431d0f74dcd97ab8068b78e46e34",
+    "bericht.html": "00fa843d635b10fe8804b403f7466ba1f4d844fc06a70b077e9f6957b3dba257"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "baseline_sha": "4d80ec5643f905aa4c0036cb24cbe573bb78551c",
+  "parent_head_before": "a5721d6978122a9984001937467260bc12e57ee4",
+  "parent_head_after": "a5721d6978122a9984001937467260bc12e57ee4",
+  "baseline_tracked_changes": "",
+  "baseline_staged_changes": "",
+  "parent_tracked_changes": "",
+  "parent_staged_changes": "",
+  "baseline_clean": true,
+  "product_code_modified": false,
+  "ha_or_provider_calls": false,
+  "remote_branch_updated_by_codex": false,
+  "no_release": true,
+  "prototype_browser_status": "passed",
+  "browser_checks": 45
+}
