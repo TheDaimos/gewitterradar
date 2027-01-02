@@ -1,6 +1,6 @@
-import {translate} from './i18n.js?v=41488r1';
-import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41488r1';
-import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
+import {translate} from './i18n.js?v=41489r1';
+import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41489r1';
+import {bindMobileViewport} from './mobile-workspace.js?v=41489r1';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 // Every MA level shares its active native/modal host. Equal stack levels plus
 // DOM order avoid competing magic z-indices and escaping a native top layer.

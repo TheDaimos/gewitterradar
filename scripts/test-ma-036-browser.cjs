@@ -90,7 +90,9 @@ const server=http.createServer((req,res)=>{
   });
   const manager=page.locator('#gr-ma-location-manager'),panel=manager.locator('.gr-ma-panel');
   await roundClose(panel.locator('.gr-ma-close img'));
+  const listMode=async()=>{const tab=manager.getByRole('tab',{name:'Standorte',exact:true});if(await tab.isVisible())await tab.click();};
   const filter=panel.getByRole('searchbox');
+  if(viewport.width<=1000&&viewport.height<=500){await panel.locator('.gr-ma-more>summary').click();await panel.getByRole('button',{name:'Alphabetfilter A–Z',exact:true}).click();}
   assert.equal(await panel.evaluate(el=>el.scrollHeight<=el.clientHeight+2),true,'core workspace is a bounded one-pager '+JSON.stringify(await panel.evaluate(el=>({height:el.clientHeight,scroll:el.scrollHeight,children:[...el.children].map(n=>({name:n.className||n.tagName,height:n.getBoundingClientRect().height,scroll:n.scrollHeight,min:getComputedStyle(n).minHeight}))}))));
   await filter.fill('erg');assert.equal(await panel.locator('.gr-ma-row').count(),1);
   await filter.fill('');await panel.locator('.gr-ma-alphabet').getByRole('button',{name:'B',exact:true}).click();
@@ -200,11 +202,13 @@ const server=http.createServer((req,res)=>{
   await page.waitForFunction(()=>f.calls.some(c=>c[0]==='official-search'));
   assert.equal(await manager.isVisible(),false);
   await page.evaluate(()=>{f.places.push({uid:'created',name:'Nullinsel',latitude:0,longitude:0,revision:1});f.returnSearch();});
-  await manager.waitFor();assert.equal(await filter.inputValue(),'Nullinsel');await filter.fill('');
+  await manager.waitFor();await listMode();assert.equal(await filter.inputValue(),'Nullinsel');await filter.fill('');
   await rows.filter({hasText:'Bergen'}).locator('.gr-ma-row-menu').click();await page.locator('.gr-ma-bplus-actions [data-action=remove]').click();
   await page.waitForFunction(()=>f.removed.length===1);
+  await listMode();await panel.locator('.gr-ma-accordion').last().locator(':scope > summary').click();
+  await rows.filter({hasText:'Bergen'}).locator('.gr-ma-place-name').click();
   assert.match(await detail.locator('.gr-ma-hero .gr-ma-compact-status').innerText(),/Entfernt/,'profile removal status comes from the model');
-  await panel.locator('.gr-ma-accordion').last().locator(':scope > summary').click();
+  await listMode();
   await rows.filter({hasText:'Bergen'}).locator('input[type=checkbox]').check();await panel.getByRole('button',{name:'Ausgewählte wiederherstellen',exact:true}).click();
   await page.waitForFunction(()=>f.removed.length===0);
   await page.evaluate(()=>{

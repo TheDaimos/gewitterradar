@@ -1,5 +1,5 @@
-import {translate} from './i18n.js?v=41488r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41488r1';
+import {translate} from './i18n.js?v=41489r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41489r1';
 import {migrationRequestUUID} from './migration-wizard.js?v=41440r1';
 export function profileLabels(users,language='Deutsch'){
  const say=(de,en)=>translate(language,de,en);
@@ -49,7 +49,7 @@ export async function openProfileCopy(owner,{anchor,listShareTargets,copyProfile
  previewPane.append(search,counts,rows);
  const controls=el('section');controls.className='gr-ma043-controls';
  const source=el('select'),target=el('select');
- for(const [title,note,picker] of [[say('Quellprofil – Von welchem Profil kopieren?','Source profile – copy from which profile?'),say('Dessen Standortzugriffe werden übernommen.','Its location access is taken over.'),source],[say('Zielprofil – In welches Profil kopieren?','Target profile – copy into which profile?'),say('Dieses Profil erhält die Standortzugriffe.','This profile receives the location access.'),target]]){
+ for(const [title,note,picker] of [[say('Quellprofil – Von diesem Profil kopieren','Source profile – copy from this profile'),say('Dessen Standortzugriffe werden übernommen.','Its location access is taken over.'),source],[say('Zielprofil – In dieses Profil übernehmen','Target profile – apply to this profile'),say('Dieses Profil erhält die Standortzugriffe.','This profile receives the location access.'),target]]){
   const label=el('label');const titleText=el('span',title);titleText.className='gr-ma043-label-title';titleText.title=title;label.append(titleText,el('small',note),picker);controls.append(label);
  }
  const replace=el('input');replace.type='checkbox';const replaceLabel=el('label');replaceLabel.className='gr-ma043-check';replaceLabel.append(replace,el('span',say('Berechtigungen ersetzen','Replace permissions')));

@@ -1,11 +1,11 @@
 // MA lightning journal: collapsible days, sorting, filters, details and exports.
 // Read-only. Every server value is rendered as text, never as markup.
-import {translate,usesGerman} from './i18n.js?v=41488r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41488r1';
-import {createLoader,paint} from './loading.js?v=41488r1';
-import {createColumnProfile} from './column-profile.js?v=41488r1';
-import {loadPdfFonts} from './pdf-fonts.js?v=41488r1';
-import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41488r1';
+import {translate,usesGerman} from './i18n.js?v=41489r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41489r1';
+import {createLoader,paint} from './loading.js?v=41489r1';
+import {createColumnProfile} from './column-profile.js?v=41489r1';
+import {loadPdfFonts} from './pdf-fonts.js?v=41489r1';
+import {mapsUrl,momentOf,bearing,delaySeconds,kilometres,dateText,timeText,buildCsv,buildPdf,download,fileName,loadLogo,statusText} from './journal-export.js?v=41489r1';
 
 const PAGE=100,EXPORT_PAGE=500,EXPORT_MAX=20000;
 const SVG='http://www.w3.org/2000/svg';
@@ -186,7 +186,7 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
   const csv=button(t('Auswahl als CSV','Selection as CSV'),()=>void exportDays(selection(),'csv',csv)),pdf=button(t('Auswahl als PDF','Selection as PDF'),()=>void exportDays(selection(),'pdf',pdf));
   csv.disabled=pdf.disabled=!days.length;
   const evaluate=button(t('Auswertungen','Analysis'),async()=>{
-   try{const {openAnalysis}=await import('./analysis.js?v=41488r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
+   try{const {openAnalysis}=await import('./analysis.js?v=41489r1');if(dialog.overlay.isConnected&&verifyContext())openAnalysis(owner,{place,port,anchor,verifyContext,zone:timeZone});}
    catch{status.textContent=t('Die Auswertungen konnten nicht geöffnet werden.','The analysis could not be opened.');}});
   evaluate.hidden=typeof port.analysis!=='function';
   dialog.footer.append(evaluate,csv,pdf,button(t('Aktualisieren','Refresh'),()=>void reload()));

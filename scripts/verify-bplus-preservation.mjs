@@ -9,7 +9,7 @@ for(const [file,expected] of Object.entries(baseline.files)){
  let source=(await readFile(resolve(root,file),'utf8')).replace(/\r\n?/g,'\n');
  // Reviewed P1 exception: only MA module cache identifiers in the existing adapter.
  // All layout, handlers and other imports in the general settings source stay exact.
- if(file==='frontend/modules/ui/controls.js')source=source.replace(/(monitored-areas\/[\w-]+\.js\?v=)41488r1/g,(_,prefix)=>prefix+'41487r1');
+ if(file==='frontend/modules/ui/controls.js')source=source.replace(/(monitored-areas\/[\w-]+\.js\?v=)(?:41488r1|41489r1)/g,(_,prefix)=>prefix+'41487r1');
  const actual=createHash('sha256').update(source).digest('hex');
  if(actual!==expected)failures.push(file);
 }

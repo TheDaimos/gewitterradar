@@ -1,7 +1,7 @@
-import {translate,localize} from './i18n.js?v=41488r1';
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41488r1';
+import {translate,localize} from './i18n.js?v=41489r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,MA_PROFILE_CHEVRON_STYLES,observePremiumChevrons,mountLocationLayer} from './premium-dialog.js?v=41489r1';
 import {WORLD_PATHS} from './world-atlas.js?v=41441r1';
-import {bindMobileViewport} from './mobile-workspace.js?v=41445r1';
+import {bindMobileViewport} from './mobile-workspace.js?v=41489r1';
 /** Local Natural Earth atlas, read-only location projection. No map-provider traffic. */
 export const VIEWPORT_BOX=Object.freeze({width:1000,height:480});
 const NS='http://www.w3.org/2000/svg';
