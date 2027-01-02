@@ -22,6 +22,38 @@ export function locationDisplayName(place,records){
  if(region&&same.filter(p=>[p.region,p.country].filter(v=>typeof v==='string'&&v.trim()).join(', ')===region).length===1)return name+' · '+region;
  return name+' · '+(same.sort((a,b)=>a.uid.localeCompare(b.uid)).findIndex(p=>p.uid===place.uid)+1);
 }
+/** Decimal representation of the stored Number, without display rounding or degrees. */
+export function decimalCoordinate(value){
+ const number=Number(value);if(!Number.isFinite(number))throw new TypeError('MA_INVALID_COORDINATES');
+ const text=Object.is(number,-0)?'-0':String(number);if(!/[eE]/.test(text))return text;
+ const [mantissa,exponent]=text.toLowerCase().split('e'),negative=mantissa.startsWith('-'),unsigned=negative?mantissa.slice(1):mantissa;
+ const [whole,fraction='']=unsigned.split('.'),digits=whole+fraction,point=whole.length+Number(exponent);
+ return (negative?'-':'')+(point<=0?'0.'+'0'.repeat(-point)+digits:point>=digits.length?digits+'0'.repeat(point-digits.length):digits.slice(0,point)+'.'+digits.slice(point));
+}
+export const coordinatePair=({latitude,longitude})=>decimalCoordinate(latitude)+', '+decimalCoordinate(longitude);
+export const BPLUS_HERO_STYLES=`
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-detail-details{padding:0!important;scrollbar-width:thin}
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-detail-details>:not(.gr-ma-hero){margin-left:14px!important;margin-right:14px!important}
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-hero{display:block!important;box-sizing:border-box;height:clamp(265px,36dvh,360px)!important;min-height:265px!important;margin:0 0 -16px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#0a1a26;isolation:isolate}
+#gr-ma-location-manager .gr-ma-hero-tiles img{filter:brightness(.85) saturate(.72) contrast(1.05)}
+#gr-ma-location-manager .gr-ma-hero-shade{background:linear-gradient(180deg,#07141fee 0%,#07141f9e 27%,#0a1a2610 45%,#0a1a2655 65%,#0a1a26ee 90%,#0a1a26 100%)}
+#gr-ma-location-manager .gr-ma-hero-pin{top:50%;box-shadow:0 0 0 5px #dca54933,0 1px 9px #000b}
+#gr-ma-location-manager .gr-ma-hero-identity{position:absolute;inset:15px 14px auto;pointer-events:none;color:#edf1f3}
+#gr-ma-location-manager .gr-ma-hero-identity>strong{display:block;font:650 clamp(18px,1.7vw,23px)/1.3 system-ui;overflow-wrap:anywhere;text-shadow:0 1px 3px #000}
+#gr-ma-location-manager .gr-ma-hero-meta{display:flex;justify-content:space-between;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:3px;pointer-events:auto}
+#gr-ma-location-manager .gr-ma-hero-meta .gr-ma-compact-status{flex:1;min-width:80px}
+#gr-ma-location-manager .gr-ma-hero .gr-ma-coordinate-copy{display:block;width:auto!important;max-width:100%;height:auto!important;min-height:44px!important;margin-left:auto;padding:6px 0 6px 8px!important;border:0!important;box-shadow:none!important;background:transparent!important;color:#c5d5e0!important;font:12px/1.5 system-ui!important;text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;white-space:normal;cursor:copy}
+#gr-ma-location-manager .gr-ma-coordinate-copy:focus-visible{outline:2px solid #bbdcf6!important;outline-offset:2px}
+#gr-ma-location-manager .gr-ma-hero .gr-ma-coordinate-feedback{position:static;text-align:right;display:block;margin:0;min-height:15px;font:11px system-ui;color:#b5dfc2}
+#gr-ma-location-manager .gr-ma-hero .gr-ma-coordinate-feedback[data-error=true]{color:#ffb5a3}
+#gr-ma-location-manager .gr-ma-hero-attrib{top:auto;bottom:40px;right:9px;font-size:9px;z-index:1}
+#gr-ma-location-manager .gr-ma-hero-unavailable{top:auto!important;bottom:60px!important;left:14px!important;right:auto!important;font:10px system-ui;color:#b6c8d3;background:#07141fbb;padding:3px 6px;border-radius:5px}
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-detail-shortcuts{position:relative;z-index:1}
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-functions{position:relative;background:#0a1a26;z-index:1}
+#gr-ma-location-manager .gr-ma-context-panel .gr-ma-detail-head{display:none!important}
+@media(max-width:600px){#gr-ma-location-manager .gr-ma-context-panel .gr-ma-hero{height:clamp(230px,34dvh,290px)!important;min-height:230px!important}#gr-ma-location-manager .gr-ma-hero-identity{inset:12px 12px auto}#gr-ma-location-manager .gr-ma-hero-identity>strong{font-size:19px}#gr-ma-location-manager .gr-ma-hero-meta{gap:0 4px}#gr-ma-location-manager .gr-ma-hero-meta .gr-ma-coordinate-copy{font-size:11px!important}#gr-ma-location-manager .gr-ma-context-panel .gr-ma-detail-details>:not(.gr-ma-hero){margin-inline:10px!important}}
+@media(max-height:500px){#gr-ma-location-manager .gr-ma-context-panel .gr-ma-hero{height:230px!important;min-height:230px!important}}
+`;
 export const BPLUS_LIST_STYLES=`
 #gr-ma-location-manager .gr-ma-list .gr-ma-row{grid-template-columns:30px minmax(0,1fr) 88px!important;grid-template-rows:minmax(44px,auto)!important;min-height:54px!important;gap:0 6px!important;padding:3px 6px!important;margin:0!important;cursor:pointer}
 #gr-ma-location-manager .gr-ma-list .gr-ma-row>.gr-ma-row-main{grid-column:2!important;grid-row:1!important;display:flex!important;flex-direction:column;align-items:stretch;gap:0;min-width:0}

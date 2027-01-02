@@ -7,7 +7,7 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 - Aktuelle Produktidentität **4.14.88 DEV / HA 0.25.274 / 41488r1 / E414-88A1**, installierbarer Zwischenstand, noch KEIN abgeschlossener B+-Kandidat.
 - P0 commit/push **6ba0a88906f5281f15b6ea562475b6c4c1b25bcc**; Journalkommit **2566368c507d3fac7b1de4857d08ebeb9a7203ca**.
 - P1 commit/push **b01e2c56a97ebd205cdd7150c1945987f37cb7e3**, CI-Identitätskorrektur **bca49231405dd4cb24a2c56505167e68649ecd1e**.
-- P2 Code, Tests, Spiegel und Journal werden zusammen als Paket committed/gepusht. Vollständige Paket-SHA anschließend mit git log ermitteln und beim nächsten Journaleintrag festhalten. Keine Selbstreferenz auf eine erfundene SHA.
+- P2 commit/push **722add21196bc4982e7c6c905934d74ff26a4350**. P3 Code/Tests/Spiegel/Bilder/Journal werden als Paket committed; dessen vollständige SHA nach Commit mit git log feststellen und anschließend nachtragen.
 
 ## Pakete
 | Paket | Stand | Nachweis / weiter offen |
@@ -15,15 +15,19 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 | P0 | abgeschlossen | [Inventar/Verträge/Schutz](GR_V414_CODEX_BPLUS_P0.md), Guard 180/180, fünf Import-/Exporttests |
 | P1 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P1](GR_V414_CODEX_BPLUS_P1.md), Node 7/7, Produktions-DOM 21 Prüfungen/6 Größen, Build PASS |
 | P2 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P2](GR_V414_CODEX_BPLUS_P2.md), Node 5/5, SQLite Consumer 5/5, Produktions-DOM 33/6 Größen, Build/Guard PASS |
-| P3 | als nächstes | Hero-Karte, exakte Tap-to-copy-Koordinaten, keine Schriftrolle, realer Betriebsstatus |
-| P4 | offen | MA-Controls, Inline Tracker/HA-Entitäten nach realen Verträgen |
+| P3 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P3](GR_V414_CODEX_BPLUS_P3.md): 40/6 Größen, Node 5/5, alte Browser 036/044/045 auf je einem repräsentativen Viewport PASS |
+| P4 | als nächstes | MA-Controls, Inline Tracker/HA-Entitäten nach realen Verträgen |
 | P5 | offen | Erfassung/Push/Statistik/Chart, Journal/Profile/Transfer/Backup |
 | P6 | offen | echte MASTER-VII-Diagnose/DB/Wartung/Operations |
 | P7 | offen | MA-Hilfezentrale mit Suche/Anleitungen/Deep-Links |
 | P8 | offen | vollständige relevante Regression/CI/DEV-Pakete/Abschlussbericht |
 
 ## Aktive Arbeit und Wiederaufnahme
-P2 abschließen/pushen, danach **P3 in frontend/modules/monitored-areas/location-manager.js**, showDetails / hero / copyCoordinates / reflectMonitoring. Vorhandene Tileplanung und Resize-Cleanup erhalten. Kopie bislang toFixed(6), große Schriftrolle und separate Koordinatenplatte: durch anklickbare präzise Koordinaten in Statuszeile ersetzen. Echte Betriebsdaten über readStatus/consumer, Konfigurationsantwort allein darf nicht bereit heißen.
+P3 abschließen/pushen; dann **P4**. Relevante Quellen: location-manager.js, ha-entities.js, tracker-settings.js, tracker-filter.js, premium-dialog.js. HA-Entitätenansicht besitzt mittlerweile auch den getrennten HA-Events-Opt-in: erhalten, nicht auf eine Checkbox zurückbauen. Inline-Ansicht wiederverwendbar extrahieren, vorhandene Admin-/Profil-/Revisionsschutzregeln wahren. Tracker-Inventar ist ausdrücklich read_only: keine dauerhafte Trackerbindung/Apply-Erfolg erfinden.
+
+P4-Adapter ohne Eingriff ins Hauptmenü möglich: MA-lokaler Kontexthelfer mit bestehendem createLocationPort({hass,profileId}), zuerst reconcileMode(), pro Request Benutzer-/Profilidentität vor UND nach await prüfen, Admin nur an vorhandenen Servergates. Bestehende entidadesGet/Set, eventsGet/Set, listBlitzortungInventory verwenden. Kein neues Backend. Das ist eine Untersuchungsempfehlung, noch nicht implementiert.
+
+P3 geändert: bplus-location.js (Dezimalformat/Hero-CSS), location-manager.js (Hero/Copy/Status/Tile-Callback-Generation), bestehende Browser-/Quelltests auf genehmigte Navigation/Copy umgestellt. Keine weiteren Produktquellen außerhalb MA. Buildspiegel frisch generiert. Nächster konkreter Schritt P4: gemeinsame Inline-HA-Ansicht und lebenszeitgebundener Kontextadapter, dann reduzierte MA-Werkzeugleiste/Controls.
 
 Keine laufenden Tests zum Dokumentationszeitpunkt. Alte unversionierte Arbeitsordner, .codex-attachments, .design-ma-20270102, .task178-deps, .wr-fronts-work, _task178_delivery.py und .bplus-work **nicht pauschal committen oder löschen**. Nur explizite Paketdateien vormerken. Tracked Änderungen nach Paketcommit prüfen; eventuelle GitHub-Actions-Dokumentationscommits erst lesen, dann konfliktfrei fast-forward übernehmen. Kein Reset/Clean/Force/Rebase.
 
@@ -48,3 +52,6 @@ Allgemeines Konfigurationsmenü visuell/strukturell unverändert. 180 Quellhashe
 MASTER VII: fünf Browserdiagnosen weiterhin nicht integriert; Operations RAM/15min, nach Restart unknown, Ergebnis nur Originalantwort; Cancel nur Diagnose-Bundle. DB-Verteilung null ist nicht Nullbytes, Prognose erst ausreichende Datenbasis; keine Historienlöschung/VACUUM. Trackeransicht hat bisher KEINEN persistenten Tracker-Wechselvertrag: keinen Speicheraufruf erfinden, P4 ehrlich kennzeichnen. Archivierung bleibt profilbezogen, Rechte/letzter Link/Historie geschützt.
 
 Vor Limitwechsel: sicheren Code und Tests, exakte offene Dateien/nächsten Schritt, lokale SHA und Pushstatus hier eintragen, committen und pushen. Kein Paket ohne Beleg als fertig markieren.
+
+## P3 nach P2 ergänzt
+Node 5/5; MA-021/034 PASS; Produktions-DOM 40 Prüfungen/6 Größen PASS. Playwright aus .bplus-work/browser-deps, MA_BROWSER_PATH auf vorhandenes Edge, NODE_PATH auf diesen lokalen Installationsordner. Standard-Pipe-Start scheiterte in Sandbox mit 80070005; außerhalb erfolgreich: 036 bei MA_VIEWPORT=1440x1000, 044 und 045 bei 390x844. 045 prüft zusätzlich historische Stacking-Reproduktion sowie native/settings Hosts. Keinen kompletten Mehrgrößenlauf daraus ableiten. Screenshotnachweise docs/bplus-evidence/p3. Guard 180/180 PASS, deterministischer vollständiger Frontend-Build PASS. Alle weiteren CI-Läufe auf P3-SHA nach Push prüfen, bestehende Alt-Nodefehler weiter getrennt behandeln.

@@ -1,4 +1,4 @@
-// MA-034 premium Standortdetails: real scroll copy, compact popups, Chevron and rename.
+// MA-034 / B+ premium Standortdetails: exact coordinate tap-copy, popups, Chevron and rename.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const path=new URL('../frontend/modules/monitored-areas/location-manager.js',import.meta.url);
@@ -41,12 +41,12 @@ assert.match(source,/bindPremiumModalKeys\(topic,closeTopic\)/);
 assert.match(source,/topic\.addEventListener\('click',event=>\{if\(event\.target===topic\)closeTopic\(\);\}\)/);
 assert.match(source,/trigger\?\.focus\?\.\(\{preventScroll:true\}\)/);
 
-// The existing Recorder Exclusions scroll asset is reused at the coordinates
-// in the primary detail view, with a working HTTP fallback and true success
-// only after clipboard writes succeed. No second giant copy button.
-assert.match(source,/gewitterradar-about-copy-scroll\.webp/);
-assert.match(source,/coordinateLine\.append\(copyIcon\);coordinatePlate\.append\(copyNotice\)/);
-assert.match(source,/copyIcon\.setAttribute\('aria-label',t\.detailCopy\)/);
+// B+ explicitly replaces the scroll icon with the coordinate text itself.
+// Existing HTTP fallback and truthful clipboard result remain required.
+assert.doesNotMatch(source,/gewitterradar-about-copy-scroll\.webp/);
+assert.match(source,/heroMeta\.append\(copyIcon\);heroCopy\.append\(copyNotice\)/);
+assert.match(source,/copyIcon\.setAttribute\('aria-label',t\.detailCopy\+': '\+coordinatePair\(data\)\)/);
+assert.match(source,/const coordinates=coordinatePair\(data\)/);
 assert.match(source,/navigator\?\.clipboard\?\.writeText/);
 assert.match(source,/document\.execCommand\?\.\('copy'\)===true/);
 assert.match(source,/if\(!copied\)throw Error\('clipboard_unavailable'\)/);
@@ -80,4 +80,4 @@ assert.match(source,/const response=await updateMonitoring\(place,patch,monitori
 assert.match(source,/previewTilePlan\(\{lat:data\.latitude,lon:data\.longitude/);
 assert.match(source,/setDetailView\(next\)/);
 
-console.log('PASS MA-034 premium location controls, compact overlays, copy-scroll, HA HTTP clipboard and native-prompt removal');
+console.log('PASS MA-034/B+ premium location controls, compact overlays, precise coordinate tap-copy, HTTP fallback and native-prompt removal');

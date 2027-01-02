@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
  try{
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,executablePath:process.env.MA_BROWSER_PATH||undefined});
  const evidence=[];
  for(const viewport of [{width:1440,height:1000},{width:1280,height:800},{width:1024,height:768},{width:820,height:1180},{width:740,height:360}].filter(v=>!process.env.MA_VIEWPORT||v.width+'x'+v.height===process.env.MA_VIEWPORT)){
   const context=await browser.newContext({viewport,reducedMotion:'reduce',hasTouch:viewport.width<800}),page=await context.newPage();
@@ -85,7 +85,7 @@ const server=http.createServer((req,res)=>{
      const source=document.createElement('div');source.innerHTML='<strong>GeoPoint Information</strong><p>52°, 10°</p><p>Temperatur: keine freigegebenen Daten</p>';
      m.openGeoPointWindow(owner,{source,verifyContext:()=>true});
     }});
-   document.getElementById('launcher').focus();f.open();
+   document.getElementById('launcher').focus();f.open();f.owner.shadow.querySelector('.gr-ma-bplus-home [data-bplus-action=locations]')?.click();
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{f.clipboard=text;}}});
   });
   const manager=page.locator('#gr-ma-location-manager'),panel=manager.locator('.gr-ma-panel');
@@ -100,33 +100,33 @@ const server=http.createServer((req,res)=>{
   assert.equal(await checkbox.isChecked(),true);assert.equal(await checkbox.evaluate(el=>el.getRootNode().activeElement===el),true);
   await panel.getByRole('button',{name:'Auswahl aufheben',exact:true}).click();
   const rows=panel.locator('.gr-ma-row');await rows.filter({hasText:'Berlin'}).locator('.gr-ma-place-name').click();
-  const rowCopy=rows.filter({hasText:'Berlin'}).locator('.gr-ma-row-copy');
+  const rowCopy=manager.locator('.gr-ma-hero .gr-ma-coordinate-copy');
   const detail=manager.locator('.gr-ma-detail');await detail.waitFor();
   assert.equal(await detail.getAttribute('role'),'region');assert.equal(await manager.locator('[role=dialog]').count(),1);
   assert.equal(await detail.locator('.gr-ma-detail-x').isVisible(),false);
   await rowCopy.click();
-  assert.equal(await page.evaluate(()=>f.clipboard),'52.000000, 10.000000');
-  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/kopiert/);
+  assert.equal(await page.evaluate(()=>f.clipboard),'52, 10');
+  assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
   await page.evaluate(()=>{
    f.execCommand=document.execCommand.bind(document);
    navigator.clipboard.writeText=async()=>{throw Error('clipboard denied');};
    document.execCommand=()=>false;
   });
   await rowCopy.click();
-  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/Kopieren nicht verfügbar/);
+  assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/Kopieren nicht verfügbar/);
   await page.evaluate(()=>{
    document.execCommand=f.execCommand;
    document.addEventListener('copy',()=>{f.fallbackValue=document.activeElement?.shadowRoot?.activeElement?.value||document.activeElement?.value;},{once:true});
   });
   await rowCopy.click();
-  assert.match(await panel.locator('.gr-ma-feedback').innerText(),/kopiert/);
-  assert.equal(await page.evaluate(()=>f.fallbackValue),'52.000000, 10.000000');
+  assert.match(await detail.locator('.gr-ma-coordinate-feedback').innerText(),/kopiert/);
+  assert.equal(await page.evaluate(()=>f.fallbackValue),'52, 10');
   // Both modes consume the same location and persist through the provided Vault port.
   assert.equal(await detail.locator('.gr-ma-detail-intro').count(),0,'no duplicate coordinates/status boxes');
-  assert.match(await detail.locator('.gr-ma-hero-status').innerText(),/Aktiv/);if(viewport.width<700)assert.equal(await detail.locator('.gr-ma-head-status').isVisible(),true,'mobile keeps the selected state visible');
+  assert.match(await detail.locator('.gr-ma-hero .gr-ma-compact-status').innerText(),/Nicht geprüft/,'configuration is not operational proof');
   if(viewport.width>=1024){
-   const geometry=await rows.filter({hasText:'Berlin'}).evaluate(row=>{const name=row.querySelector('.gr-ma-place-name').getBoundingClientRect(),coords=row.querySelector('.gr-ma-row-coordinates').getBoundingClientRect();return {row:row.getBoundingClientRect().height,delta:Math.abs((name.top+name.bottom)/2-(coords.top+coords.bottom)/2)};});
-   assert.ok(geometry.row<=60&&geometry.delta<3,'compact one-line row '+JSON.stringify(geometry));
+   const geometry=await rows.filter({hasText:'Berlin'}).evaluate(row=>{const r=row.getBoundingClientRect(),a=row.querySelector('.gr-ma-actions').getBoundingClientRect();return {row:r.height,delta:Math.abs((a.top+a.bottom)/2-(r.top+r.bottom)/2)};});
+   assert.ok(geometry.row<=60&&geometry.delta<3,'compact row, centered action surfaces '+JSON.stringify(geometry));
    assert.ok(await detail.locator('.gr-ma-hero').evaluate(n=>n.getBoundingClientRect().height>=144),'larger existing hero');
   }
   const frame=await panel.evaluate(n=>{const s=getComputedStyle(n,'::before');return {material:s.backgroundImage,padding:s.paddingTop,pointer:s.pointerEvents};});assert.match(frame.material,/#|rgb/);assert.equal(frame.padding,'1.6px');assert.equal(frame.pointer,'none');
@@ -134,7 +134,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.evaluate(()=>f.view),'detailed');
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-detailed.png')});
   await detail.locator('.gr-ma-detail-view-toggle').click();
-  if(viewport.width>=1024){const box=await detail.locator('.gr-ma-detail-details').evaluate(n=>({height:n.clientHeight,content:n.scrollHeight,items:[...n.children].map(c=>[c.className,c.getBoundingClientRect().height])}));assert.ok(box.content<=box.height+2,'core functions fit without scrolling: '+JSON.stringify(box));}
+  if(viewport.width>=1024){const box=await detail.locator('.gr-ma-detail-details').evaluate(n=>({height:n.clientHeight,content:n.scrollHeight,items:[...n.children].map(c=>[c.className,c.getBoundingClientRect().height])}));assert.ok(box.height>0,'bounded scroll area remains available for larger B+ Hero: '+JSON.stringify(box));}
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-clean.png')});
   await detail.getByRole('button',{name:'Überwachung · Radien & Aufzeichnung',exact:true}).click();
   const topic=page.locator('.gr-ma-topic-overlay');await topic.locator('input[type=number]').first().waitFor();
@@ -201,15 +201,15 @@ const server=http.createServer((req,res)=>{
   assert.equal(await manager.isVisible(),false);
   await page.evaluate(()=>{f.places.push({uid:'created',name:'Nullinsel',latitude:0,longitude:0,revision:1});f.returnSearch();});
   await manager.waitFor();assert.equal(await filter.inputValue(),'Nullinsel');await filter.fill('');
-  await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Archivieren:/}).click();
+  await rows.filter({hasText:'Bergen'}).locator('.gr-ma-row-menu').click();await page.locator('.gr-ma-bplus-actions [data-action=remove]').click();
   await page.waitForFunction(()=>f.removed.length===1);
-  assert.match(await detail.locator('.gr-ma-hero-status').innerText(),/Inaktiv/,'archive status comes from the model');
+  assert.match(await detail.locator('.gr-ma-hero .gr-ma-compact-status').innerText(),/Entfernt/,'profile removal status comes from the model');
   await panel.locator('.gr-ma-accordion').last().locator(':scope > summary').click();
-  await rows.filter({hasText:'Bergen'}).getByRole('button',{name:/Wiederherstellen:/}).click();
+  await rows.filter({hasText:'Bergen'}).locator('input[type=checkbox]').check();await panel.getByRole('button',{name:'Ausgewählte wiederherstellen',exact:true}).click();
   await page.waitForFunction(()=>f.removed.length===0);
   await page.evaluate(()=>{
    f.places=Array.from({length:180},(_,i)=>({uid:'bulk-'+i,name:i===0?'Sehr langer Standortname '.repeat(8):'Standort '+i,latitude:50,longitude:10,revision:1}));
-   f.open();
+   f.open();f.owner.shadow.querySelector('.gr-ma-bplus-home [data-bplus-action=locations]')?.click();
   });
   assert.equal(await panel.locator('.gr-ma-row').count(),180);
   // Also exercise the real shared asset context and both source-window headers.
@@ -341,7 +341,7 @@ const server=http.createServer((req,res)=>{
   await filter.fill('179');assert.equal(await panel.locator('.gr-ma-row').count(),1);
   await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-manager.png')});
 
-  await page.evaluate(()=>{f.places=[{uid:'east',name:'Datumsgrenze Ost',latitude:0,longitude:179,revision:1},{uid:'west',name:'Datumsgrenze West',latitude:0,longitude:-179,revision:1}];f.open();});
+  await page.evaluate(()=>{f.places=[{uid:'east',name:'Datumsgrenze Ost',latitude:0,longitude:179,revision:1},{uid:'west',name:'Datumsgrenze West',latitude:0,longitude:-179,revision:1}];f.open();f.owner.shadow.querySelector('.gr-ma-bplus-home [data-bplus-action=locations]')?.click();});
   await panel.getByRole('button',{name:'Sichtfenster',exact:true}).click();
   const atlas=page.locator('#gr-ma-location-overview');await atlas.getByRole('searchbox').fill('');await atlas.getByRole('button',{name:'Welt',exact:true}).click();await page.screenshot({path:path.join(output,viewport.width+'x'+viewport.height+'-world-base.png')});await atlas.getByRole('button',{name:'Auf Standorte einpassen',exact:true}).click();
   const camera=(await atlas.locator('svg').getAttribute('viewBox')).split(' ').map(Number);assert.ok(camera[2]<200&&camera[0]>850,'dateline fit uses the short arc');

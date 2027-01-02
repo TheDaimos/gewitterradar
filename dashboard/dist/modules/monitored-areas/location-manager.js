@@ -2,7 +2,7 @@ import {translate,localize} from './i18n.js?v=41488r1';
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41488r1';
 import {installBplusNavigation} from './bplus-navigation.js?v=41488r1';
-import {compactMonitoring,locationDisplayName,BPLUS_LIST_STYLES} from './bplus-location.js?v=41488r1';
+import {compactMonitoring,locationDisplayName,coordinatePair,BPLUS_LIST_STYLES,BPLUS_HERO_STYLES} from './bplus-location.js?v=41488r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -53,7 +53,7 @@ export function previewTilePlan({lat,lon,width=390,height=165,zoom=10}={}){
   if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)
     throw new TypeError('MA_INVALID_COORDINATES');
   const z=Math.max(0,Math.min(18,Math.trunc(zoom)));
-  const w=Math.max(1,Math.min(1100,Math.round(width))),h=Math.max(1,Math.min(250,Math.round(height)));
+  const w=Math.max(1,Math.min(1100,Math.round(width))),h=Math.max(1,Math.min(420,Math.round(height)));
   const n=2**z, world=n*256;
   const latitude=Math.min(85.05112878,Math.max(-85.05112878,lat))*Math.PI/180;
   const centerX=(lon+180)/360*world;
@@ -408,6 +408,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       }
     }else monitorFilter.value='all';
     render();
+    detailWindow?.__refreshStatus?.();
   };
   const alphabet=node('nav','', 'gr-ma-alphabet');
   alphabet.setAttribute('aria-label',t.filter+' · A–Z');tools.append(alphabet);
@@ -622,7 +623,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const showDetails=(place,onBack,initialTopic)=>{
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     activeLocation=place.uid;for(const row of list.querySelectorAll('[data-location-id]'))row.dataset.active=String(row.dataset.locationId===activeLocation);
-    const data=detailLocation(place);const heroStatusText=data.archived?(t===COPY.de?'Inaktiv':'Inactive'):t.detailActive;
+    const data=detailLocation(place),initialStatus=compactMonitoring(statuses?.get(place.uid),place);const heroStatusText=say(initialStatus.de,initialStatus.en);
     const widget=document.createElement('section');widget.className='gr-ma-detail';
     widget.__onBack=onBack;
     const detailTrigger=owner.shadow.activeElement||document.activeElement;
@@ -632,6 +633,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     widget.setAttribute('aria-label',t.detailTitle+': '+data.name);
     widget.tabIndex=-1;
     const stylesheet=document.createElement('style');stylesheet.textContent=DETAIL_STYLES+RESPONSIVE_DETAIL_STYLES+GEOPOINT_BUTTON_STYLES+MOBILE_USABILITY_STYLES+MA_BACK_NAV_STYLES+MA_DETAIL_PRESENTATION_STYLES+MA_PREMIUM_LOCATION_STYLES+MA_HEADER_STYLES+"\n/* GR-038 CLOSE START */\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close),:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):is(:hover,:active,:focus,:focus-visible,:disabled,[data-ma-tapped],[data-gr-pressed]){border:0!important;outline:0!important;outline-offset:0!important;box-shadow:none!important;background:transparent!important;background-image:none!important;appearance:none!important;-webkit-appearance:none!important;-webkit-tap-highlight-color:transparent!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close)>:is(img,span,svg){border:0!important;outline:0!important;box-shadow:none!important}\n:is(button.settings-close-premium,button.settings-close,button.about-close,button.gr-premium-action[data-premium-action=\"close\"],button.gr-module-close,button.gr-ma-close,button.gr-ma-detail-x,button.gr-ma-topic-close,button.gr-ma022-close,button.close-premium,button.ma-round-close,.gr-ma-wizard button.close,.gr-ma-cleanup button.ma-close,#gr-weather-source-popup button.close,button.compass-picker-close,button.medallion-picker-close,button.compass-calibration-quick-close,button#compass-calibration-close,button#medallion-calibration-close,button.gr-first-close,button.gr-pro-close,button.help-close,button.project-hub-close-premium,button.release-history-close,button.we-diagnostic-close,button.weather-display-close,button.weather-synoptic-close,button.v407-location-search-close,button.gr-moon-close,button.lh-platinum-close):focus-visible{filter:brightness(1.4) saturate(.8)!important}\n:is(button.settings-close-premium,button.gr-premium-action[data-premium-action=\"close\"],button.gr-ma-topic-close,button.close-premium):hover{filter:brightness(1.15)}\n/* GR-038 CLOSE END */\n";
+    stylesheet.textContent+=BPLUS_HERO_STYLES;
     const heading=document.createElement('div');heading.className='gr-ma-detail-head';
     heading.setAttribute('aria-label',t.detailMove);
     const headCopy=node('div','', 'gr-ma-detail-head-copy');
@@ -665,35 +667,31 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const navigation=node('div','', 'gr-ma-detail-nav');navigation.append(detailBack,stateBadge);
     const content=document.createElement('div');content.className='gr-ma-detail-details';
     const hero=node('div','', 'gr-ma-hero');
-    hero.setAttribute('role','img');
+    hero.setAttribute('role','group');
     hero.setAttribute('aria-label',(data.name||t.detailTitle)+' · '+heroStatusText+' · '+t.coordinates);
     const heroTiles=node('div','', 'gr-ma-hero-tiles'),heroShade=node('div','', 'gr-ma-hero-shade');
-    const heroPin=node('span','', 'gr-ma-hero-pin'),heroCopy=node('div','', 'gr-ma-hero-copy');
-    heroCopy.append(node('strong',data.name||t.detailTitle),
-      node('small',data.latitude.toFixed(3)+'° · '+data.longitude.toFixed(3)+'°'));
+    const heroPin=node('span','', 'gr-ma-hero-pin'),heroCopy=node('div','', 'gr-ma-hero-identity');
+    const heroName=node('strong',data.name||t.detailTitle);heroName.title=heroName.textContent;heroCopy.append(heroName);
     const heroAttribution=node('a','© OpenStreetMap contributors','gr-ma-hero-attrib');
     heroAttribution.href='https://www.openstreetmap.org/copyright';
     heroAttribution.target='_blank';heroAttribution.rel='noopener noreferrer';
     heroAttribution.setAttribute('aria-label','OpenStreetMap copyright and contributors');
     const heroUnavailable=node('small',t.mapUnavailable||say('Kartenvorschau nicht verfügbar','Map preview not available'),'gr-ma-hero-unavailable');
     heroUnavailable.hidden=true;
-    const heroStatus=node('span','● '+heroStatusText,'gr-ma-hero-status');heroStatus.dataset.archived=String(data.archived);hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable,heroStatus);
-    const intro=node('div','', 'gr-ma-detail-intro');
+    const heroStatus=node('span',heroStatusText,'gr-ma-compact-status');heroStatus.dataset.kind=initialStatus.kind;
+    const heroMeta=node('div','', 'gr-ma-hero-meta');heroMeta.append(heroStatus);heroCopy.append(heroMeta);
+    hero.append(heroTiles,heroShade,heroPin,heroCopy,heroAttribution,heroUnavailable);
+    widget.__refreshStatus=()=>{const summary=compactMonitoring(statuses?.get(place.uid),place);heroStatus.textContent=say(summary.de,summary.en);heroStatus.dataset.kind=summary.kind;heroStatus.title=monitoringChips(statuses?.get(place.uid)).map(([,de,en])=>say(de,en)).join(' · ')||heroStatus.textContent;};
     let latestLocation=null;
-    const plate=(title,value)=>{const box=node('div','', 'gr-ma-detail-plate');
-      box.append(node('small',title),node('strong',value));intro.append(box);return box;};
-    const coordinatePlate=plate(t.coordinates,data.latitude.toFixed(5)+'°, '+data.longitude.toFixed(5)+'°');
-    const coordinateStrong=coordinatePlate.querySelector('strong');
-    const coordinateLine=node('div','', 'gr-ma-coordinate-line');
-    coordinateStrong.replaceWith(coordinateLine);coordinateLine.append(coordinateStrong);
     const copyNotice=node('span','', 'gr-ma-coordinate-feedback');copyNotice.setAttribute('role','status');
     copyNotice.setAttribute('aria-live','polite');
     let copyNoticeTimer=null;
     const copyCoordinates=async(returnTarget=copyIcon)=>{
       if(copyCoordinates.pending)return;
       copyCoordinates.pending=true;
+      returnTarget?.setAttribute('aria-busy','true');
       try{
-        const coordinates=data.latitude.toFixed(6)+', '+data.longitude.toFixed(6);
+        const coordinates=coordinatePair(data);
         let copied=false;
         if(globalThis.navigator?.clipboard?.writeText){
           try{await globalThis.navigator.clipboard.writeText(coordinates);copied=true;}
@@ -711,23 +709,21 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           }finally{temporary.remove();returnTarget?.focus?.({preventScroll:true});}
         }
         if(!copied)throw Error('clipboard_unavailable');
-        copyNotice.textContent=t.detailCopied;copyNotice.dataset.error='false';
-      }catch{copyNotice.textContent=t.detailNoCopy;copyNotice.dataset.error='true';}
+        if(widget.isConnected){copyNotice.textContent=t.detailCopied;copyNotice.dataset.error='false';}
+      }catch{if(widget.isConnected){copyNotice.textContent=t.detailNoCopy;copyNotice.dataset.error='true';}}
       finally{
         copyCoordinates.pending=false;
+        returnTarget?.removeAttribute('aria-busy');
         if(copyNoticeTimer)clearTimeout(copyNoticeTimer);
-        copyNoticeTimer=setTimeout(()=>{if(copyNotice.isConnected)copyNotice.textContent='';},2800);
+        if(widget.isConnected)copyNoticeTimer=setTimeout(()=>{if(copyNotice.isConnected)copyNotice.textContent='';},2800);
       }
     };
-    const copyIcon=button('',()=>void copyCoordinates());
+    const copyIcon=button(coordinatePair(data),()=>void copyCoordinates());
     copyIcon.className='gr-ma-coordinate-copy';copyIcon.dataset.maCopy='coordinates';
-    copyIcon.setAttribute('aria-label',t.detailCopy);copyIcon.title=t.detailCopy;
-    const scrollIcon=document.createElement('img');
-    scrollIcon.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;
-    scrollIcon.alt='';scrollIcon.draggable=false;copyIcon.append(scrollIcon);
-    coordinateLine.append(copyIcon);coordinatePlate.append(copyNotice);
-    plate(t.detailState,data.archived?t.detailArchived:t.detailActive);
-    const monitorSummary=node('p',say('Überwachungsstatus wird geladen …','Loading monitoring status …'),'gr-ma-context-monitor');monitorSummary.setAttribute('role','status');content.append(hero,monitorSummary);
+    copyIcon.setAttribute('aria-label',t.detailCopy+': '+coordinatePair(data));copyIcon.title=t.detailCopy;
+    heroMeta.append(copyIcon);heroCopy.append(copyNotice);
+    const monitorSummary=node('p','','gr-ma-context-monitor');
+    content.append(hero);
     const shortcuts=node('div','', 'gr-ma-detail-shortcuts');
     if(typeof openGeoPoint==='function'){
       const geoButton=button(t.detailGeo,async()=>{
@@ -784,7 +780,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     const accordion=document.createElement('details'); // intentionally closed initially
     accordion.className='gr-ma-detail-tech';
     const summary=node('summary',t.detailTitle);summary.setAttribute('aria-label',t.detailCollapse);
-    accordion.append(summary);
+    accordion.append(summary,monitorSummary);
     const gridWrap=node('div','', 'gr-ma-detail-grid-wrap');
     accordion.append(gridWrap);
     const detailFields=new Map();
@@ -796,7 +792,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       line.append(node('small',label),fieldValue);gridWrap.append(line);
     };
     const reflectMonitoring=server=>{
-      monitorSummary.textContent=(server.monitor_enabled?say('Überwachung ein','Monitoring on'):say('Überwachung aus','Monitoring off'))+' · '+(server.paused?say('pausiert','paused'):say('bereit','ready'))+' · '+(server.record_enabled?say('Aufzeichnung ein','Recording on'):say('Aufzeichnung aus','Recording off'))+(Number.isFinite(server.record_radius_m)?' · '+(server.record_radius_m/1000)+' km':'');
+      monitorSummary.textContent=(server.monitor_enabled?say('Überwachung ein','Monitoring on'):say('Überwachung aus','Monitoring off'))+' · '+(server.paused?say('pausiert','paused'):say('nicht pausiert','not paused'))+' · '+(server.record_enabled?say('Aufzeichnung ein','Recording on'):say('Aufzeichnung aus','Recording off'))+(Number.isFinite(server.record_radius_m)?' · '+(server.record_radius_m/1000)+' km':'');
       const bool=v=>v===true||v===1?t.detailOn:t.detailOff;
 
       add(t.detailMonitoring,bool(server.monitor_enabled));add(t.detailPaused,bool(server.paused));
@@ -892,7 +888,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         const b=button(label,fn);b.className='gr-ma-topic-save';body.append(b);return b;
       };
       if(kind==='location'){
-        const coordinateRow=node('div','', 'gr-ma-coordinate-line');const coordinateCopy=copyIcon.cloneNode(true);const topicNotice=node('span','', 'gr-ma-coordinate-feedback');topicNotice.setAttribute('role','status');coordinateCopy.addEventListener('click',async()=>{await copyCoordinates(coordinateCopy);topicNotice.textContent=copyNotice.textContent;});coordinateRow.append(node('strong',data.latitude.toFixed(6)+', '+data.longitude.toFixed(6)),coordinateCopy);body.append(coordinateRow,topicNotice);
+        const coordinateRow=node('div','', 'gr-ma-coordinate-line');const coordinateCopy=copyIcon.cloneNode(true);const topicNotice=node('span','', 'gr-ma-coordinate-feedback');topicNotice.setAttribute('role','status');coordinateCopy.addEventListener('click',async()=>{await copyCoordinates(coordinateCopy);topicNotice.textContent=copyNotice.textContent;});coordinateRow.append(coordinateCopy);body.append(coordinateRow,topicNotice);
         line(t.detailState,data.archived?t.detailArchived:t.detailActive);
         if(typeof focus==='function')
           action(t.focus,()=>{focus({latitude:data.latitude,longitude:data.longitude});closeTopic();});
@@ -969,7 +965,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
               const response=await updateMonitoring(place,patch,monitoringRevision);
               if(!widget.isConnected||detailWindow!==widget||!topic.isConnected||
                  String(owner._settingsVault?.profile?.id||'legacy')!==profileAtRequest)return;
-              latestLocation=response;monitoringRevision=response.revision;place.revision=response.revision;reflectMonitoring(response);
+              latestLocation=response;monitoringRevision=response.revision;place.revision=response.revision;reflectMonitoring(response);void readMonitoring();
               feedback.textContent=t.savedNotActive||
                 say('Einstellungen von Home Assistant bestätigt. Überwachung und Benachrichtigungen sind noch nicht aktiv.','Settings confirmed by Home Assistant. Monitoring and notifications are not yet active.');
             }catch{if(topic.isConnected)feedback.textContent=t.error;}
@@ -1002,8 +998,9 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
         img.loading='lazy';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin';
         img.width=256;img.height=256;
         img.style.left=tile.left+'px';img.style.top=tile.top+'px';
-        img.addEventListener('load',()=>{loaded++;heroUnavailable.hidden=true;},{once:true});
+        img.addEventListener('load',()=>{if(!widget.isConnected||dimensions!==lastMapSize)return;loaded++;heroUnavailable.hidden=true;},{once:true});
         img.addEventListener('error',()=>{
+          if(!widget.isConnected||dimensions!==lastMapSize)return;
           failed++;img.remove();
           if(failed===plan.length&&loaded===0)heroUnavailable.hidden=false;
         },{once:true});
