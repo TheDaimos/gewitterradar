@@ -8,6 +8,7 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 - P0 commit/push **6ba0a88906f5281f15b6ea562475b6c4c1b25bcc**; Journalkommit **2566368c507d3fac7b1de4857d08ebeb9a7203ca**.
 - P1 commit/push **b01e2c56a97ebd205cdd7150c1945987f37cb7e3**, CI-Identitätskorrektur **bca49231405dd4cb24a2c56505167e68649ecd1e**.
 - P2 commit/push **722add21196bc4982e7c6c905934d74ff26a4350**. P3 commit/push **b9fea8877ebbbeea7a33276609cd11c56e731d2c**. P4 commit/push **a7c5baef373c2f26545439ecb82ed8384a69dd5c**, Push bestätigt; danach tracked Arbeitsbaum sauber.
+- P5 commit/push **de9e5932296f6547b478a935254d42a749b759cf**, Push bestätigt. Produktcode/Spiegel/Bilder und 70er Browsernachweis gesichert; nach Commit tracked Arbeitsbaum sauber.
 
 ## Pakete
 | Paket | Stand | Nachweis / weiter offen |
@@ -23,7 +24,7 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 | P8 | offen | vollständige relevante Regression/CI/DEV-Pakete/Abschlussbericht |
 
 ## Aktive Arbeit und Wiederaufnahme
-P5 committen/pushen, danach **P6**: docs/GR_V414_MASTER_VII_CODEX_TECHNICAL_HANDOFF.md und MASTER Abschnitte I/J/K erneut im Detail lesen. Echte diagnostics_catalog/diagnostics_bundle, database_analysis, maintenance_preview/run und operation_get/list/cancel über vorhandenen ownedMaContext. Kein neuer Backendvertrag. Datenqualitäten, null, Vollständigkeit/stale und unknown nach Restart korrekt. Danach P7 Hilfe und P8.
+Aktiv **P6**, noch kein P6-Produktcode geschrieben: docs/GR_V414_MASTER_VII_CODEX_TECHNICAL_HANDOFF.md und MASTER Abschnitte I/J/K erneut gelesen. Echte diagnostics_catalog/diagnostics_bundle, database_analysis, maintenance_preview/run und operation_get/list/cancel über vorhandenen ownedMaContext. Kein neuer Backendvertrag. Datenqualitäten, null, Vollständigkeit/stale und unknown nach Restart korrekt. Als nächstes API-/Diagnose-/Operations-Strukturen prüfen, dann klein testbares Fortschrittsmodell und MA-lokale Ansichten implementieren. Danach P7 Hilfe und P8.
 
 P5 neu: bplus-statistics.js, bplus-timeline.js, Aktivierung/Analyse/Journal/Backup-Lifecycle und direkter Backup-Einstieg. SVG zeigt nur gelieferte echte Serverperioden; Stundenachse ist KEINE Stundenauflösung. Hintergrund-/Livequelle pro Zeitraum nicht erfinden. Neue Browserstufe tests/browser/bplus-p5.cjs im bestehenden Harness (--p5). Native aktuelle P5-CI noch nicht behaupten.
 
