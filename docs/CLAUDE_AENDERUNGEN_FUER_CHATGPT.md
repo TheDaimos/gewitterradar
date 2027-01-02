@@ -244,3 +244,11 @@ Vom Betreiber freigegeben, nicht implementiert. Verbindlich: Abschnitt 0 in `doc
 Vollständig in `GR_V414_MONITORED_AREAS_V41467_PRUEFBERICHT_2027-01-01.md` (Fehler, Verträge, Messwerte, Matrix,
 Abnahmeplan). Wichtig: Abfragen auf `lightning_reports` mit `INDEXED BY idx_reports_observed` nicht entfernen
 (`tests/test_ma_query_plans.py`). Implementiert und lokal getestet; nicht auf HA DEV geprüft, nicht abgenommen.
+
+## 2027-01-02 – Master-Auftrag VII (V4.14.84–87)
+
+Diagnosekern mit Profilen und Katalog, Datenbankanalyse, sichere Wartung, Vorgangsfortschritt, fortlaufende
+Statuszählung, halbierte Startprüfung. Lokal und in CI geprüft, Dauertest 120 Minuten synthetisch;
+**nicht auf VM109 installiert, nicht abgenommen, kein FINAL.** Installierbar: `86e2b148`.
+Bericht: `GR_V414_MASTER_VII_ABSCHLUSSBERICHT_2027-01-02.md`; Verträge für Codex:
+`GR_V414_MASTER_VII_CODEX_TECHNICAL_HANDOFF.md`.
