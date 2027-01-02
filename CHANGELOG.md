@@ -1242,3 +1242,9 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - „Neuer Standort“: Die Vorschau weist jetzt auch auf bestehende Einträge mit gleichem Namen hin (bisher nur gleiche Koordinaten). Nur Hinweis; nichts wird zusammengeführt oder gelöscht.
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+## V4.14.81 DEV — 2027-01-02 (Master-Auftrag VI, Paket 1: Consumer-Status) · HA 0.25.267
+- Consumer-Status und Aktualisierung der HA-Entitäten lesen neben der Erfassung statt in ihrem Schreibfaden; sie bremsen die Speicherung neuer Blitze nicht mehr.
+- Schneller: schnellere Zählabfrage, größerer Lese-Cache, Wiederverwendung unveränderter Zählwerte; gleichzeitige gleiche Anfragen teilen sich eine Berechnung. Zählregel unverändert (Vergleichstest).
+- Vertrag 1 erweitert: `session_state`, `capture_state`, `state_since`, `last_gap`; Fehlerantworten und Abfragehäufigkeit dokumentiert.
+- Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.

@@ -1,4 +1,4 @@
-import {translate} from './i18n.js?v=41480r1';
+import {translate} from './i18n.js?v=41481r1';
 // MA-020 migration workflow: explicit decisions and separate destructive confirmation.
 // A request UUID is required for server-side idempotency. Browsers in a non-secure
 // HA context may expose getRandomValues but not randomUUID; never use Math.random.

@@ -31,7 +31,9 @@ class Runtime:
         self.database = self
         self.data = data
 
-    async def async_execute(self, _op, kind="read"):
+    memo: dict = {}
+
+    async def async_read(self, _op, status=False):
         return self.data
 
 

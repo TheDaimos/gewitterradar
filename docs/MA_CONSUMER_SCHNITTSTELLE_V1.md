@@ -22,9 +22,39 @@ WebSocket `gewitterradar/monitored_areas/consumer_status` mit `schema: 1` und `r
 | `source_disrupted` | Quelle, Erfassung oder Speicher gestört; `null`, wenn nicht überwacht |
 | `last_strike_at`, `last_strike_distance_m` | letzter gezählter, gespeicherter Blitz |
 | `storm_session_active` | offene Gewittersitzung |
+| `session_state` | `none`, `active`, `uncertain` (offen, aber mit unbeobachteter Zeit), `closed`, `interrupted` (Ende unbekannt) – ab 4.14.81 |
+| `capture_state` | `ready`, `limited` (nicht abgedeckt oder ohne Aufzeichnung), `interrupted`, `failed` (Speicher); `null`, wenn nicht überwacht – ab 4.14.81 |
+| `state_since` | seit wann der aktuelle Grund aus `coverage_state` gespeichert ist; `null`, wenn nicht bekannt – ab 4.14.81 |
+| `last_gap` | neueste vermerkte Lücke `{started_at, ended_at, cause}` (`ended_at: null` = offen) oder `null` – ab 4.14.81 |
 | `period_hours`, `period_strikes` | gezählte Blitze im Zeitraum; `null` ohne Aufzeichnung |
 | `period_has_gap` | vermerkte Datenlücke im Zeitraum |
 | `own_alarm_window_open` | nur das eigene Alarmfenster; `null`, solange nie erfasst wurde |
+
+## Fehlerantworten
+
+| Code | Bedeutung | Erneut versuchen? |
+|---|---|---|
+| `invalid_request` | Nutzlast oder `hours` ungültig | nein |
+| `profile_not_found` | Profil gehört nicht dem angemeldeten Benutzer | nein |
+| `migration_pending` | Umstellung auf die Datenbank nicht abgeschlossen | später |
+| `maintenance_running` | Wiederherstellung läuft | ja, nach einigen Sekunden |
+| `range_too_large` | Zeitraum zu groß | mit kleinerem Zeitraum |
+| Speicherfehler (`busy`, `storage_unavailable`) | Datenbank nicht lesbar | später, mit Abstand |
+
+Eine Fehlerantwort ist nie „ruhig“.
+
+## Erholung je Zustand
+
+- `interrupted` durch Quellenausfall: erholt sich ohne Eingriff, sobald die Quelle wieder liefert.
+- `not_covered` / `coverage_lost`: braucht eine geänderte Blitzortung-Konfiguration oder einen anderen Standort.
+- `failed`: Speicher prüfen; Diagnose herunterladen.
+
+## Leistung und Häufigkeit (ab 4.14.81)
+
+- Gelesen wird neben der Erfassung, nicht in ihrem Schreibfaden. Lange Exporte und Auswertungen blockieren den Status nicht.
+- Gleichzeitige gleiche Anfragen eines Profils teilen sich eine Berechnung. Nach jedem anderen API-Aufruf wird neu gelesen.
+- Zählwerte werden nur wiederverwendet, solange sich die zugrunde liegenden Meldungen nicht geändert haben (höchstens 10 s).
+- Empfohlen: höchstens eine Abfrage je 5 Sekunden; für schnelle Reaktion die HA-Events nutzen.
 
 ## Regeln
 - `null` heißt „unbekannt“, nie „ruhig“.

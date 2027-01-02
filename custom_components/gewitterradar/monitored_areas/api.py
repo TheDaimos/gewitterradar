@@ -5,6 +5,7 @@ the Home Assistant connection. A missing or unverifiable Vault denies access.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import time
@@ -168,6 +169,8 @@ class Api:
     def __init__(self, database, vault, *, target_user_active=None, fetch_legacy_items=None,
                  remove_legacy_item=None, list_notify_targets=None, read_source_status=None):
         # Read-only views of Home Assistant. Only the notifier (opt-in) sends.
+        self._flights = {}
+        self._epoch = 0
         self.notifier = None
         self.push_limit = None  # configured sending limit, set by the runtime
         self.capture = None  # running capture, set by the runtime
@@ -287,7 +290,42 @@ class Api:
         except maintenance.MaintenanceError as exc:
             raise ApiError(exc.code) from exc
 
+    async def _consumer_status(self, actor, profile, hours):
+        """Read beside the capture thread; identical waiting requests share one read."""
+        database=self._repo._db
+        key=(actor,profile,hours,self._epoch)
+        flight=self._flights.get(key)
+        if flight is None:
+            running=self.capture
+            live=None if running is None else {"locations":dict(running.locations),
+                "listening":running.listening,"storage_failing":running.storage_failing}
+            memo=database.memo
+            def read_status(c):
+                try:
+                    return consumer.evaluate(c,actor_user_id=actor,profile_id=profile,
+                        hours=hours,now=time.time_ns()//1000,capture=live,memo=memo)
+                except analysis.RangeTooLarge as exc:
+                    raise ApiError("range_too_large") from exc
+            flight=self._flights[key]=asyncio.ensure_future(database.async_read(read_status,status=True))
+            def done(task, key=key):
+                self._flights.pop(key,None)
+                if not task.cancelled():
+                    task.exception()  # retrieved even if every waiting client left
+            flight.add_done_callback(done)
+        # A client that disconnects must not cancel the read others wait for.
+        return await asyncio.shield(flight)
+
     async def dispatch(self, *, actor_user_id, is_admin, op, request):
+        if op=="consumer_status":
+            return await self._dispatch(actor_user_id=actor_user_id,is_admin=is_admin,op=op,request=request)
+        # Anything else may change rights or data: later status requests read again.
+        self._epoch+=1
+        try:
+            return await self._dispatch(actor_user_id=actor_user_id,is_admin=is_admin,op=op,request=request)
+        finally:
+            self._epoch+=1
+
+    async def _dispatch(self, *, actor_user_id, is_admin, op, request):
         if not actor_user_id:
             raise ApiError("unauthorized")
         if self.maintenance is not None and self.maintenance.restoring and op not in maintenance.OPS:
@@ -442,16 +480,7 @@ class Api:
                 hours=consumer.arguments(request.get("payload",{}))
             except ValueError as exc:
                 raise ApiError("invalid_request") from exc
-            running=self.capture
-            live=None if running is None else {"locations":dict(running.locations),
-                "listening":running.listening,"storage_failing":running.storage_failing}
-            def read_status(c):
-                try:
-                    return consumer.evaluate(c,actor_user_id=actor_user_id,profile_id=profile,
-                                             hours=hours,now=time.time_ns()//1000,capture=live)
-                except analysis.RangeTooLarge as exc:
-                    raise ApiError("range_too_large") from exc
-            return await self._repo._db.async_execute(read_status,kind="read")
+            return await self._consumer_status(actor_user_id,profile,hours)
         if op in maintenance.OPS:
             # System-wide: affects every profile's data, so administrators only.
             if is_admin is not True:

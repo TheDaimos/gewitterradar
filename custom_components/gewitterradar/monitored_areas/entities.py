@@ -67,14 +67,14 @@ def values(row, lat, lon):
     }
 
 
-def read(c, *, now, capture):
+def read(c, *, now, capture, memo=None):
     """All locations that ever had entities, with current values for the enabled ones."""
     result = {}
     for location_id, name, lat, lon, enabled in c.execute(
             "SELECT location_id,name,lat,lon,entities_enabled FROM locations").fetchall():
         found = None
         if enabled:
-            row = consumer._one(c, location_id, None, PERIOD_HOURS, now, capture)
+            row = consumer._one(c, location_id, None, PERIOD_HOURS, now, capture, memo)
             found = values(row, lat, lon)
         result[location_id] = {"name": name, "enabled": bool(enabled), "values": found}
     return result
@@ -122,7 +122,9 @@ class EntityManager:
         live = None if capture is None else {"locations": dict(capture.locations),
             "listening": capture.listening, "storage_failing": capture.storage_failing}
         now = round(datetime.now(timezone.utc).timestamp() * 1_000_000)
-        self.data = await database.async_execute(lambda c: read(c, now=now, capture=live), kind="read")
+        memo = database.memo
+        self.data = await database.async_read(
+            lambda c: read(c, now=now, capture=live, memo=memo), status=True)
         registry = er.async_get(self._hass)
         new = {}
         for location_id, item in self.data.items():

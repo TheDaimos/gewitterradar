@@ -39,6 +39,10 @@ class Database:
         self._status = StorageStatus(StorageState.NOT_STARTED)
         self._readers: set = set()
         self._reader_slots = asyncio.Semaphore(2)
+        # Status reads have their own slot, so a long export never delays them.
+        self._status_slot = asyncio.Semaphore(1)
+        # Reusable status aggregates; emptied whenever the database is (re)opened.
+        self.memo: dict = {}
 
     @property
     def status(self) -> StorageStatus:
@@ -186,6 +190,7 @@ class Database:
             self._thread = self._queue = self._closed = None
 
     async def async_start(self) -> None:
+        self.memo = {}
         async with self._lock:
             if self._accepting:
                 return
@@ -233,12 +238,13 @@ class Database:
             self._queue.put_nowait((operation,result,kind))
         return await asyncio.wrap_future(result)
 
-    async def async_read(self, operation: Callable[[sqlite3.Connection], T]) -> T:
+    async def async_read(self, operation: Callable[[sqlite3.Connection], T], *,
+                         status: bool = False) -> T:
         """Long read on its own read-only connection; capture keeps writing.
 
         The operation sees one snapshot. async_stop waits for it.
         """
-        async with self._reader_slots:
+        async with self._status_slot if status else self._reader_slots:
             with self._gate:
                 if not self._accepting or self._closed.done():
                     raise DatabaseUnavailable("read")
@@ -247,6 +253,8 @@ class Database:
                 conn = sqlite3.connect(f"{self._path.resolve().as_uri()}?mode=ro", uri=True,
                                        timeout=5, isolation_level=None)
                 try:
+                    if status:  # many small lookups over the same pages
+                        conn.execute("PRAGMA cache_size=-32768")
                     conn.execute("BEGIN")
                     return operation(conn)
                 finally:
