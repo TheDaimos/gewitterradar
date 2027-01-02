@@ -7,7 +7,7 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 - Aktuelle Produktidentität **4.14.89 DEV / HA 0.25.275 / 41489r1 / E414-89A1**, installierbarer Zwischenstand, noch KEIN abgeschlossener B+-Kandidat.
 - P0 commit/push **6ba0a88906f5281f15b6ea562475b6c4c1b25bcc**; Journalkommit **2566368c507d3fac7b1de4857d08ebeb9a7203ca**.
 - P1 commit/push **b01e2c56a97ebd205cdd7150c1945987f37cb7e3**, CI-Identitätskorrektur **bca49231405dd4cb24a2c56505167e68649ecd1e**.
-- P2 commit/push **722add21196bc4982e7c6c905934d74ff26a4350**. P3 commit/push **b9fea8877ebbbeea7a33276609cd11c56e731d2c**. P4 wird als zusammenhängendes Paket committed/gepusht; dessen tatsächliche SHA per git log nachtragen.
+- P2 commit/push **722add21196bc4982e7c6c905934d74ff26a4350**. P3 commit/push **b9fea8877ebbbeea7a33276609cd11c56e731d2c**. P4 commit/push **a7c5baef373c2f26545439ecb82ed8384a69dd5c**, Push bestätigt; danach tracked Arbeitsbaum sauber.
 
 ## Pakete
 | Paket | Stand | Nachweis / weiter offen |
@@ -23,7 +23,7 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 | P8 | offen | vollständige relevante Regression/CI/DEV-Pakete/Abschlussbericht |
 
 ## Aktive Arbeit und Wiederaufnahme
-P4 committen/pushen, danach **P5** in activation-settings.js, notification-settings.js, analysis.js und vorhandenen Journal-/Transfer-/Maintenance-Einstiegen. Erfassung/Versand fachlich getrennt; kompakte Versandstatistik + bewusst volle Ansicht mit echtem Zurück; Analysen echte Zeitachse (Zeitzone), Tastatur/Touch/Hover und Lücken nicht als Null. Bestehende Export-/Backup-/Profilverträge beibehalten, keine Parallel-Engine. Danach P6 (MASTER VII), P7 (Hilfe) und P8.
+Aktiv **P5**, noch kein P5-Produktcode geändert: activation-settings.js, notification-settings.js, analysis.js und vorhandene Journal-/Transfer-/Maintenance-Einstiege. Erfassung/Versand fachlich getrennt; kompakte Versandstatistik + bewusst volle Ansicht mit echtem Zurück; Analysen echte Zeitachse (Zeitzone), Tastatur/Touch/Hover und Lücken nicht als Null. Baseline-Analyse zeigt Tabellen; vorhandene Serverperioden start/end/count/coverage nutzen, keine fehlenden Stundenwerte erfinden. Backendgranularitäten ausschließlich day/week/month/year; 24h-Achsenticks dürfen keine stündliche Zählauflösung vortäuschen. Bestehende Export-/Backup-/Profilverträge beibehalten, keine Parallel-Engine. Danach P6 (MASTER VII), P7 (Hilfe) und P8.
 
 P4-Implementierung: bplus-context.js (bestehende Ports, User/Profil/Lifetime-Guard und exakt vorhandenes globales blitzortung_assign), bplus-settings.js (Inline Quellen/Filter/Bestätigung/Readback), ha-entities.js (wiederverwendbar inline, Privacy-Opt-ins, gemeinsamer Schreiblock/Revision), mobile-workspace.js (niedriges Querformat), manager/profile Labels, reine Ladequerys/Versionsmetadaten und Spiegel. Kein Backend geändert. Wichtig: P0/P3-Pauschalaussage zur Trackerpersistenz korrigiert: keine **SQLite-Ortsbindung**, aber vorhandene **gemeinsame Blitzortung-Zuweisung** ist verfügbar; ihre globale Wirkung wird ausdrücklich bestätigt. Siehe P4-Bericht.
 
