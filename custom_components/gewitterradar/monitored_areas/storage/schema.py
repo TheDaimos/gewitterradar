@@ -400,11 +400,12 @@ def _expected_v12():
         probe.close()
 
 
-def initialize_schema(conn: sqlite3.Connection) -> None:
+def initialize_schema(conn: sqlite3.Connection, *, checked: bool = False) -> None:
     """Atomically advance v0/v1; preserve and validate all existing rows."""
     conn.execute("BEGIN IMMEDIATE")
     try:
         version = conn.execute("PRAGMA user_version").fetchone()[0]
+        found = version
         objects = _objects(conn)
         if version == 0:
             if objects:
@@ -499,8 +500,11 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
             raise UnsupportedSchema("schema identity mismatch")
         if conn.execute("PRAGMA foreign_key_check").fetchone() is not None:
             raise StorageIntegrityError("schema foreign key check failed")
-        if conn.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
-            raise StorageIntegrityError("schema integrity check failed")
+        # checked: the caller ran the same check on this connection a moment ago.
+        # It is repeated only if something was migrated here in between.
+        if not (checked and found == version and found >= SCHEMA_VERSION):
+            if conn.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                raise StorageIntegrityError("schema integrity check failed")
         conn.commit()
     except BaseException:
         conn.rollback()

@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 from .identity import Links, ProfileNotVerified
 from . import analysis, consumer, db_analysis, journal, maintenance, transfer
 from . import operations as progress
+from .counters import Counters
 from .diagnosis_catalog import CATALOG
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
@@ -344,10 +345,13 @@ class Api:
             live=None if running is None else {"locations":dict(running.locations),
                 "listening":running.listening,"storage_failing":running.storage_failing}
             memo=database.memo
+            if database.counters is None:
+                database.counters=Counters()
+            counters=database.counters
             def read_status(c):
                 try:
                     return consumer.evaluate(c,actor_user_id=actor,profile_id=profile,
-                        hours=hours,now=time.time_ns()//1000,capture=live,memo=memo)
+                        hours=hours,now=time.time_ns()//1000,capture=live,memo=memo,counters=counters)
                 except analysis.RangeTooLarge as exc:
                     raise ApiError("range_too_large") from exc
             flight=self._flights[key]=asyncio.ensure_future(database.async_read(read_status,status=True))

@@ -5,7 +5,7 @@ added within a version. Missing knowledge is None, never a harmless default.
 """
 from __future__ import annotations
 
-from . import journal, states
+from . import counters as counting, journal, states
 
 CONTRACT = 1
 HOUR_US = 3600 * 1_000_000
@@ -72,13 +72,21 @@ def _strikes(c, location_id, start, end):
         "CASE WHEN observed_at IS NOT NULL THEN round(strike_lon,5) END)", bounds).fetchone()[0]
 
 
-def _period_strikes(c, location_id, start, end, now, hours, memo):
+def _period_strikes(c, location_id, start, end, now, hours, memo, counters=None, revision=None):
+    if counters is not None:  # busy place: only what is new is read
+        value = counters.count(c, location_id, revision, hours, start, end)
+        if value is not None:
+            return value
     # Answered from the index alone: reports are never changed, so the same number
     # with the same newest reception means the same reports.
     signature = tuple(c.execute(
         "SELECT count(*),max(received_at) FROM lightning_reports "
         "WHERE location_id=? AND received_at>=? AND received_at<?",
         (location_id, max(0, start - journal.REPEAT_SPAN_US), end + journal.REPEAT_SPAN_US)).fetchone())
+    if counters is not None and signature[0] > counting.BUILD_ABOVE:
+        value = counters.build(c, location_id, revision, hours, start, end, signature[0])
+        if value is not None:
+            return value
     return _remember(memo, ("count", location_id, hours), signature, now,
                      lambda: _strikes(c, location_id, start, end))
 
@@ -139,9 +147,9 @@ def _capture_state(monitoring, capture, state, recording):
     return "ready" if state == "covered" and recording else "limited"
 
 
-def _one(c, location_id, link_id, hours, now, capture, memo=None):
-    name, monitor, paused, recording, events = c.execute(
-        "SELECT name,monitor_enabled,paused,record_enabled,events_enabled FROM locations WHERE location_id=?",
+def _one(c, location_id, link_id, hours, now, capture, memo=None, counters=None):
+    name, monitor, paused, recording, events, revision = c.execute(
+        "SELECT name,monitor_enabled,paused,record_enabled,events_enabled,revision FROM locations WHERE location_id=?",
         (location_id,)).fetchone()
     monitoring = "off" if not monitor else "paused" if paused else "on"
     state = None if capture is None else capture["locations"].get(location_id)
@@ -161,7 +169,8 @@ def _one(c, location_id, link_id, hours, now, capture, memo=None):
         "SELECT count(*) FROM source_gaps WHERE (location_id=? OR location_id IS NULL) "
         "AND started_at<? AND (ended_at IS NULL OR ended_at>?)", (location_id, now + 1, start)).fetchone()[0]
     # Without recording nothing is stored, so there is no count to report.
-    counted = _period_strikes(c, location_id, start, now + 1, now, hours, memo) if recording else None
+    counted = (_period_strikes(c, location_id, start, now + 1, now, hours, memo, counters, revision)
+               if recording else None)
     last = _last_strike(c, location_id, now, memo)
     return {
         "location_id": location_id, "name": name,
@@ -190,10 +199,11 @@ def _one(c, location_id, link_id, hours, now, capture, memo=None):
     }
 
 
-def evaluate(c, *, actor_user_id, profile_id, hours, now, capture, memo=None):
+def evaluate(c, *, actor_user_id, profile_id, hours, now, capture, memo=None, counters=None):
     links = c.execute(
         "SELECT p.location_id,p.link_id FROM profile_links p WHERE p.ha_user_id=? AND p.vault_profile_id=? "
         "AND NOT EXISTS(SELECT 1 FROM archived_profile_links a WHERE a.link_id=p.link_id) "
         "ORDER BY p.location_id", (actor_user_id, profile_id)).fetchall()
     return {"read_only": True, "contract": CONTRACT, "generated_at": now,
-            "locations": [_one(c, location_id, link_id, hours, now, capture, memo) for location_id, link_id in links]}
+            "locations": [_one(c, location_id, link_id, hours, now, capture, memo, counters)
+                          for location_id, link_id in links]}

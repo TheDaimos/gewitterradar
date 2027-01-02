@@ -44,7 +44,8 @@ class Database:
         self._status_slot = asyncio.Semaphore(1)
         # Reusable status aggregates; emptied whenever the database is (re)opened.
         self.memo: dict = {}
-        self.check_state = "passed"  # passed / running / failed: the check made when opening
+        self.counters = None  # incremental status counting, filled by the status
+        self.open_ms = None  # duration of the last successful open, including its check
         # Durations of consumer status reads since start, including waiting; numbers only.
         self.status_latency = {"count": 0, "last_ms": None, "max_ms": None}
 
@@ -93,7 +94,7 @@ class Database:
             if fresh and any((expected.parent / "backups").glob("*.sqlite3")):
                 _LOGGER.warning("Monitored Areas starts with an empty database although backups exist; "
                                 "if this is unexpected, stop and restore a backup")
-            initialize_schema(conn)
+            initialize_schema(conn, checked=True)
             upgrade_to_current(conn, expected, fresh=fresh)
             return conn
         except BaseException:
@@ -104,7 +105,9 @@ class Database:
         conn = None
         failure = None
         try:
+            began = time.monotonic()
             conn = self._open()
+            self.open_ms = round((time.monotonic() - began) * 1000)
             with self._gate:
                 self._status = StorageStatus(StorageState.READY, reusable=True)
             ready.set_result(None)
@@ -199,6 +202,7 @@ class Database:
 
     async def async_start(self) -> None:
         self.memo = {}
+        self.counters = None  # a restored database must be counted anew
         async with self._lock:
             if self._accepting:
                 return

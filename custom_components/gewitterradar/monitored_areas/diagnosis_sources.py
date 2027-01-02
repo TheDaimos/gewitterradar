@@ -78,14 +78,10 @@ def build(runtime, *, update_states=lambda: (), read_sources=lambda: None, opera
     @category("database", "Database", compact=True)
     async def database(profile):
         value = await cached_report()
-        check = runtime.database.check_state
         data = {"integrity": value["integrity"], "integrity_checked_at": value["integrity_checked_at"],
-                "open_check": check, "rows": value["rows"], "space": value["space"]}
+                "open_duration_ms": runtime.database.open_ms, "rows": value["rows"], "space": value["space"]}
         findings, state = [], "ready"
-        if check == "running":
-            state = "checking"
-            findings.append(finding("database_check_running", "database"))
-        if check == "failed" or value["integrity"] not in ("ok", "unavailable", None):
+        if value["integrity"] not in ("ok", "unavailable", None):
             state = "faulty"
             findings.append(finding("database_integrity_failed", "database"))
         elif value["integrity"] != "ok" or not runtime.database.running:

@@ -3,11 +3,11 @@
   "files": {
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "63c6dd0d81e344bc4517d1dc856ef7d5fedb023ebf344f7be18f8e15bfdeadca",
-      "after": "7737a792950a42b70dc64e740ff96b56cd5d003fa3bee8c432d4d838e98fd6eb"
+      "after": "d52c158bf67c8f0d262274e070fe46d2bf3cd6aa08dd3b8ff6ee47b7421b03c0"
     },
     "custom_components/gewitterradar/monitored_areas/consumer.py": {
       "before": "defbd6162a9edc5276d397675c4d57cf28d1e950f687f2bd32dc393a3036e728",
-      "after": "563f781a3317d8f18509e0256f4a60689c539affa6c3f22a29a2491d0f02fefb"
+      "after": "eb1207c40c4271d3f23c8e33cb3ebe68e63bd306f20ec8dcf5f27ef1312b7c72"
     },
     "custom_components/gewitterradar/monitored_areas/entities.py": {
       "before": "7a3ae72e3288a5faa37de282818e86f63f14b9e6a28ba058b8a88b8d8cc4368a",
@@ -31,7 +31,11 @@
     },
     "custom_components/gewitterradar/monitored_areas/storage/database.py": {
       "before": "b248df07b3f0aa013a3a4c4394aaef9e4342187427a3761ad2ac0787b797213b",
-      "after": "76d56d0ab51493e65005483aa66df3052b82477945aca4168a97d715693fa589"
+      "after": "a3d9170ecf2c0eb64e267fb83f65eac100571385bdb0c6499b60bfa35de7bed5"
+    },
+    "custom_components/gewitterradar/monitored_areas/storage/schema.py": {
+      "before": "a58d8d146211bc2980230d9b34709786eab45ce2394cb241d1b9729d6c8d4bff",
+      "after": "f8d9a99d0a89c1f2370f69ef9f28c7207e3c5d4393ac0ab3ae4defcc94d95323"
     },
     "custom_components/gewitterradar/monitored_areas/transfer.py": {
       "before": "4d324312ef93b52e1ae964b15a5bec2b2d5cc131905454dc5a36673f32bafebb",

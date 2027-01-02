@@ -175,3 +175,20 @@ async def test_diagnosis_analysis_and_maintenance_over_the_websocket(
     listed = (await send(admin, "operation_list"))["result"]["operations"]
     assert {"backup_create", "maintenance_run", "diagnostics_bundle"} <= {o["type"] for o in listed}
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_an_unchanged_database_is_checked_once_and_a_migrated_one_twice():
+    import sqlite3
+
+    from custom_components.gewitterradar.monitored_areas.storage.schema import initialize_schema
+
+    c = sqlite3.connect(":memory:", isolation_level=None)
+    seen = []
+    c.set_trace_callback(seen.append)
+    initialize_schema(c, checked=True)  # new: everything is created, so it is checked here
+    assert "PRAGMA quick_check" in seen
+    seen.clear()
+    initialize_schema(c, checked=True)
+    assert "PRAGMA quick_check" not in seen
+    initialize_schema(c)  # other callers keep the check
+    assert "PRAGMA quick_check" in seen

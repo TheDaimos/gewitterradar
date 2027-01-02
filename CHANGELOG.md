@@ -1243,6 +1243,13 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.85 DEV — 2027-01-02 (Master-Auftrag VII, Paket 2: Statuszählung, Startzeit) · HA 0.25.271
+
+Implementiert, lokal getestet und synthetisch gemessen; nicht auf HA DEV geprüft oder abgenommen.
+
+- Statusabfrage zählt bei vielen Meldungen fortlaufend in Zeitfächern (Zwischenspeicher, Abgleich mit der Referenzrechnung getestet, Schema unverändert). 447k Meldungen/24 h, 100 Orte: P95 nach neuen Blitzen 1150 ms → 10 ms; erste Abfrage nach dem Start einmalig teurer (1,1 s → 1,7 s).
+- Start: doppelte Datenbankprüfung entfernt; 3 Mio. Meldungen 19,4 s → 10,3 s. Die Prüfung vor dem ersten Schreiben bleibt.
+
 ## V4.14.84 DEV — 2027-01-02 (Master-Auftrag VII, Paket 1: Diagnose, Datenbankanalyse, Vorgänge) · HA 0.25.270
 
 Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
