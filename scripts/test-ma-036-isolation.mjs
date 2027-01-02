@@ -49,7 +49,7 @@ const approvedRepeat=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-repea
 const approvedJournal=JSON.parse(readFileSync(new URL('../tests/fixtures/ma-journal-reviewed-changes.json',import.meta.url),'utf8'));
 // V4.14.74: operator-requested GR choice lists and system-bar spacing; exact hashes.
 const approvedSelect=JSON.parse(readFileSync(new URL('../tests/fixtures/gr-select41474-reviewed-changes.json',import.meta.url),'utf8'));
-// Master order V: reviewed corrections on top of V4.14.82; exact hashes.
+// Master order V: reviewed corrections on top of V4.14.83; exact hashes.
 const approvedV=JSON.parse(readFileSync(new URL('../tests/fixtures/gr-master-v-reviewed-changes.json',import.meta.url),'utf8'));
 const reviewed=(path,current)=>{
  const master=approvedV.files[path];if(master){const prior=git('show',approvedV.baseline+':'+path);assert.equal(hash(current),master.after,path+' GR-MASTER-V reviewed change');assert.equal(hash(prior),master.before,path+' GR-MASTER-V baseline');current=prior;}

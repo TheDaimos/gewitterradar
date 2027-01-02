@@ -93,3 +93,24 @@ class RightsTests(unittest.IsolatedAsyncioTestCase):
                             ("analysis", {"location_ids": [self.secret], "time_zone": "UTC"})):
             with self.subTest(op=op):
                 self.assertIn("error", await self.attempt(op, payload, admin=True))
+
+    async def test_a_removed_share_leaves_the_status_at_once(self):
+        async def status():
+            answer = await self.attempt("consumer_status", {})
+            return [item["location_id"] for item in answer["locations"]]
+
+        self.assertEqual(await status(), [])
+        def share(c):
+            c.execute("INSERT INTO profile_links (link_id,location_id,ha_user_id,vault_profile_id) VALUES (?,?,?,?)",
+                      (uid(), self.secret, "bob", "two"))
+            c.commit()
+        await self.db.async_execute(share, kind="write")
+        self.assertEqual(await status(), [self.secret])  # no stale "nothing" from before
+        link = (await self.db.async_execute(lambda c: c.execute(
+            "SELECT link_id FROM profile_links WHERE ha_user_id='bob'").fetchone(), kind="read"))
+        revision = (await self.db.async_execute(lambda c: c.execute(
+            "SELECT revision FROM locations WHERE location_id=?", (self.secret,)).fetchone(), kind="read"))[0]
+        removed = await self.attempt("links_remove", {"location_id": self.secret, "link_id": link[0]},
+                                     revision=revision)
+        self.assertNotIn("error", removed)
+        self.assertEqual(await status(), [])

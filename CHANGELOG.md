@@ -1243,6 +1243,14 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.83 DEV — 2027-01-02 (Master-Auftrag VI, Paket 3: Diagnose, Rechte) · HA 0.25.269
+
+Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+- Wartung/Diagnose: Zeilenzahlen werden auf eigenem Lesezugang gezählt und bremsen die Erfassung nicht mehr.
+- Diagnosebericht: neue Liste `findings` in einheitlichem Format (Kategorie, Code, Schwere, Zeitpunkt, Komponente, Zustandswechsel, Ursache, Behebung, Platznummer) und `status_latency` (Anzahl, letzte, maximale Dauer). Keine Namen, Koordinaten oder Kennungen.
+- Tests: 100 überlappende Standorte, entzogene Freigabe im Status, Fehlerformat.
+
 ## V4.14.82 DEV — 2027-01-02 (Master-Auftrag VI, Paket 2: Skalierung, Transportgrenzen) · HA 0.25.268
 
 Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.

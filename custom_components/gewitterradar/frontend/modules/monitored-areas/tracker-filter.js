@@ -1,5 +1,5 @@
-import {translate} from './i18n.js?v=41482r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41482r1';
+import {translate} from './i18n.js?v=41483r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41483r1';
 export const FILTER_KEY='gewitterradar:tracker-filter:v1';
 // [key, German title, German note, English title, English note]
 export const FILTER_CATEGORIES=Object.freeze([

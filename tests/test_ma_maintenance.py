@@ -274,3 +274,21 @@ class MaintenanceTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_findings_use_one_format_and_name_nothing():
+    from custom_components.gewitterradar.monitored_areas.maintenance import diagnostic_findings
+
+    places = [{"place": 1, "monitoring": True, "paused": False, "open_gaps": ["source_unavailable"]},
+              {"place": 2, "monitoring": False, "paused": False, "open_gaps": ["pause"]}]
+    space = {"free_bytes": 1, "backup_needs_bytes": 2}
+    found = diagnostic_findings("2027-01-02T00:00:00+00:00", {"running": False, "storage_failing": True,
+                                "push_error": "vault_unavailable"}, "integrity_check_failed", places,
+                                "backup_failed", space)
+    assert [f["code"] for f in found] == [
+        "capture_not_running", "storage_write_failing", "push_unavailable", "integrity_check_failed",
+        "monitoring_gap_open", "automatic_backup_failed", "insufficient_space"]
+    assert {tuple(f) for f in found} == {("category", "code", "severity", "observed_at", "since", "component",
+                                          "state_change", "cause", "recovery", "place")}
+    assert diagnostic_findings("x", {"running": True}, "ok", [], None,
+                               {"free_bytes": 2, "backup_needs_bytes": 1}) == []

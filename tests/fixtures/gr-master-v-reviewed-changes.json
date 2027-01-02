@@ -15,7 +15,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/maintenance.py": {
       "before": "cf168cd79b198597d08401176bf634529742348ce7dcf051c35a10a1f8ca5b0c",
-      "after": "b138a86d062280aa6dd7e12a8e447a071dfd264793a1eb6e4dd8aa25a454ac93"
+      "after": "bdfee6e172807d2fbe8fe6f73f5a18e7b2eada90a48192d62ed2ae7deef41754"
     },
     "custom_components/gewitterradar/monitored_areas/storage/backup.py": {
       "before": "30716627304828483b70b56e034f14fa5df091a0a3c87be5d54ec68f6ea04592",
@@ -27,7 +27,7 @@
     },
     "custom_components/gewitterradar/monitored_areas/storage/database.py": {
       "before": "b248df07b3f0aa013a3a4c4394aaef9e4342187427a3761ad2ac0787b797213b",
-      "after": "a77d3b0469f2ff52f49dca10a4831ac510dd0c064f3bf625cdcf963cdb674ee1"
+      "after": "2891726aefe5669c6f0f3dc82a6ede19109a2445c3df5517c05ae20f9fc41dab"
     },
     "custom_components/gewitterradar/monitored_areas/transfer.py": {
       "before": "4d324312ef93b52e1ae964b15a5bec2b2d5cc131905454dc5a36673f32bafebb",

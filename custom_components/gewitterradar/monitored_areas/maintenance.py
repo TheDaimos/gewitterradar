@@ -41,6 +41,48 @@ REPLACED = re.compile(r"replaced-\d{8}T\d{6}Z-[0-9a-f]{8}\.sqlite3")
 SIDECARS = ("-wal", "-shm", "-journal")
 
 
+def diagnostic_findings(now, live, integrity, places, auto_error, space):
+    """Current problems in one format. Codes only: nothing that names a place or person.
+
+    "since" is set only where the start is stored; the report time is "observed_at".
+    """
+    found = []
+
+    def add(category, code, severity, component, change, cause, recovery, place=None):
+        found.append({"category": category, "code": code, "severity": severity, "observed_at": now,
+                      "since": None, "component": component, "state_change": change, "cause": cause,
+                      "recovery": recovery, "place": place})
+
+    live = live or {}
+    if live and not live.get("running"):
+        add("capture", "capture_not_running", "error", "capture", "running_to_stopped",
+            live.get("capture_error") or "not_started", "restart_integration")
+    if live.get("storage_failing"):
+        add("storage", "storage_write_failing", "error", "database", "writing_to_buffering",
+            "storage_failure", "automatic_retry")
+    if live.get("push_error"):
+        add("push", "push_unavailable", "warning", "notifications", "ready_to_unavailable",
+            live["push_error"], "check_settings")
+    if integrity not in (None, "ok"):
+        add("storage", integrity, "error", "database", "ok_to_unverified", integrity,
+            "restore_backup" if integrity != "unavailable" else "retry")
+    if places is None:
+        add("storage", "places_unreadable", "error", "database", "readable_to_unreadable",
+            "read_failed", "retry")
+    for place in places or ():
+        if place["monitoring"] and not place["paused"]:
+            for cause in place["open_gaps"]:
+                add("source", "monitoring_gap_open", "warning", "coverage", "covered_to_gap",
+                    cause, "automatic_when_source_returns", place["place"])
+    if auto_error:
+        add("backup", "automatic_backup_failed", "warning", "maintenance", "saved_to_failed",
+            auto_error, "free_space_or_retry")
+    if space["free_bytes"] < space["backup_needs_bytes"]:
+        add("backup", "insufficient_space", "warning", "maintenance", "sufficient_to_low",
+            "disk_space", "free_space")
+    return found
+
+
 class MaintenanceError(RuntimeError):
     def __init__(self, code):
         super().__init__(code)
@@ -241,11 +283,15 @@ class Maintenance:
         live = None if self._diagnostics is None else dict(self._diagnostics())
         if live is not None and live.get("last_reception_at"):
             live["last_reception_at"] = moment(live["last_reception_at"])
+        space = await asyncio.to_thread(self._space)
+        latency = dict(self._database.status_latency)
+        findings = diagnostic_findings(now.isoformat(), live, integrity, locations, self.auto_error, space)
         return {"report": "gewitterradar-monitored-areas", "report_version": 1, "created_at": now.isoformat(),
+                "findings": findings, "status_latency": latency,
                 "backend_sha256": await asyncio.to_thread(_backend_hash),
                 "schema_version": version, "integrity": integrity, "integrity_checked_at": checked_at.isoformat(),
                 "rows": rows, "capture": live, "places": locations, "totals": totals,
-                "space": await asyncio.to_thread(self._space),
+                "space": space,
                 "backups": {"count": len(backups), "automatic": sum(b["automatic"] for b in backups),
                             "newest_at": backups[0]["created_at"] if backups else None,
                             "auto_enabled": await asyncio.to_thread(self._auto_enabled),
@@ -285,7 +331,7 @@ class Maintenance:
             rows = row_counts(c)
             return c.execute("PRAGMA user_version").fetchone()[0], {k: rows.get(k, 0) for k in SHOWN}
         try:
-            return await self._database.async_execute(op, kind="read")
+            return await self._database.async_read(op)  # not on the writer thread
         except Exception:  # a damaged database must not block looking at backups
             return None, None
 

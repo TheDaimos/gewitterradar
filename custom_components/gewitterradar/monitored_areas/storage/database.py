@@ -8,6 +8,7 @@ from pathlib import Path
 from queue import Empty, Queue
 import sqlite3
 from threading import Lock, Thread
+import time
 from typing import Callable, TypeVar
 
 from .backup import MigrationBlocked
@@ -43,6 +44,8 @@ class Database:
         self._status_slot = asyncio.Semaphore(1)
         # Reusable status aggregates; emptied whenever the database is (re)opened.
         self.memo: dict = {}
+        # Durations of consumer status reads since start, including waiting; numbers only.
+        self.status_latency = {"count": 0, "last_ms": None, "max_ms": None}
 
     @property
     def status(self) -> StorageStatus:
@@ -244,6 +247,7 @@ class Database:
 
         The operation sees one snapshot. async_stop waits for it.
         """
+        started = time.monotonic()
         async with self._status_slot if status else self._reader_slots:
             with self._gate:
                 if not self._accepting or self._closed.done():
@@ -264,10 +268,16 @@ class Database:
             self._readers.add(task)
             task.add_done_callback(self._readers.discard)
             try:
-                return await asyncio.shield(task)
+                result = await asyncio.shield(task)
             except sqlite3.Error as exc:
                 code = classify(exc) or "storage_unavailable"
                 raise StorageError(code, "read") from exc
+            if status:
+                spent = round((time.monotonic() - started) * 1000, 1)
+                latency = self.status_latency
+                latency.update(count=latency["count"] + 1, last_ms=spent,
+                               max_ms=max(spent, latency["max_ms"] or 0))
+            return result
 
     async def async_stop(self) -> None:
         async with self._lock:

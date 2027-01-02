@@ -13,7 +13,7 @@ def uid():
 
 
 def legacy(path, version):
-    """A populated database exactly as V4.14.82 creates it."""
+    """A populated database exactly as V4.14.83 creates it."""
     conn = sqlite3.connect(path, isolation_level=None)
     conn.execute("PRAGMA foreign_keys=ON")
     schema.initialize_schema(conn)
