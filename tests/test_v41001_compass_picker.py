@@ -117,6 +117,7 @@ def test_v41001_compass_picker_contract():
         if (is_v411 and tuple(map(int, product.split("."))) >= (4, 14, 88)
                 and module_name == "compass-picker-chevron-left-silver.js"):
             expected_references.add(FRONTEND / "modules" / "monitored-areas" / "bplus-navigation.js")
+            expected_references.add(FRONTEND / "modules" / "monitored-areas" / "premium-dialog.js")
         if (is_v411 and tuple(map(int, product.split("."))) >= (4, 12, 10)
                 and module_name == "compass-picker-chevron-right-silver.js"):
             expected_references.add(FRONTEND / "modules" / "weather" / "legend-hub-view.js")

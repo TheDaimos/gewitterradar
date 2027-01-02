@@ -299,18 +299,20 @@ jobs:
           JS
           node scripts/build-frontend.mjs
       - name: Verify identical DRA frontend mirrors and SHA256
+        id: identity
         run: |
           node scripts/verify-current-frontend.mjs
           sha256sum -c SHA256SUMS_FRONTEND.txt --quiet
           python scripts/verify-deploy-relay-contract.py
-          grep -q 'BUILD_VERSION = "4.14.87"' custom_components/gewitterradar/build_info.py
+          node scripts/verify-bplus-preservation.mjs
+          echo "version=$(node --input-type=module -e 'import {APPLICATION_RELEASE as r} from "./frontend/version.js"; console.log(r.version)')" >> "$GITHUB_OUTPUT"
       - name: Package exact verified commit
         run: |
           python scripts/build-dev-packages.py "$RUNNER_TEMP/ma-v41452" --revision "$GITHUB_SHA"
           (cd "$RUNNER_TEMP/ma-v41452" && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: GR-V4.14.87-DEV-verified-${{ github.sha }}
+          name: GR-V${{ steps.identity.outputs.version }}-DEV-verified-${{ github.sha }}
           path: ${{ runner.temp }}/ma-v41452/
           if-no-files-found: error
           retention-days: 30

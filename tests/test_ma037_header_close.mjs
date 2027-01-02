@@ -11,7 +11,7 @@ assert.equal(inventory.sha256,createHash('sha256').update(bytes).digest('hex'));
 for(const name of readdirSync(new URL('../frontend/modules/monitored-areas/',import.meta.url)).filter(n=>n.endsWith('.js'))){
  const source=read('frontend/modules/monitored-areas/'+name);
  // B+ helpers mount within the manager; they do not own an independent Close-X.
- if(['bplus-navigation.js','bplus-location.js','bplus-context.js','bplus-settings.js'].includes(name)){
+ if(['bplus-navigation.js','bplus-location.js','bplus-context.js','bplus-settings.js','bplus-statistics.js','bplus-timeline.js'].includes(name)){
   assert.doesNotMatch(source,/gewitterradar-about-close-premium\.webp|getElementById\(['"]settings-close['"]\)/);
   continue;
  }

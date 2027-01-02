@@ -4,6 +4,7 @@ import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} fro
 import {installBplusNavigation} from './bplus-navigation.js?v=41489r1';
 import {compactMonitoring,locationDisplayName,coordinatePair,BPLUS_LIST_STYLES,BPLUS_HERO_STYLES} from './bplus-location.js?v=41489r1';
 import {mountLocationSettings,BPLUS_SETTINGS_STYLES} from './bplus-settings.js?v=41489r1';
+import {ownedMaContext} from './bplus-context.js?v=41489r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -1214,6 +1215,11 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       {id:'journal',group:say('Verlauf und Analysen','History and analysis'),label:say('Blitzjournal und Auswertungen','Lightning journal and analysis'),run:()=>openJournal(activePlace()),hidden:()=>typeof openJournal!=='function',disabled:()=>state.busy||!activePlace()},
       {id:'profiles',group:say('Verwaltung','Management'),label:t.profiles,run:()=>profileButton.click(),disabled:()=>profileButton.disabled},
       {id:'transfer',group:say('Verwaltung','Management'),label:say('Export & Import','Export & import'),run:()=>openTransfer(),hidden:()=>typeof openTransfer!=='function',disabled:()=>state.busy||state.mode!=='db_active'},
+      {id:'backup',group:say('Sicherung','Backup'),label:say('Sicherung & Wiederherstellung','Backup & restore'),note:say('Vorhandene Sicherungen prüfen und verwalten','Check and manage existing backups'),hidden:()=>!isAdmin||typeof owner._hass?.callWS!=='function',disabled:()=>state.busy||state.mode!=='db_active',run:async()=>{
+        const valid=()=>root.isConnected&&isAdmin&&typeof verifyContext==='function'&&verifyContext();
+        const context=ownedMaContext(owner,valid);await context.ready();
+        if(!context.alive())return;const {openMaintenance}=await import('./maintenance.js?v=41489r1');if(context.alive())openMaintenance(owner,{call:context.call,verifyContext:context.alive});
+      }},
       {id:'migration',group:say('Verwaltung','Management'),label:t.migration,run:()=>migrationButton.click(),hidden:()=>migrationButton.hidden,disabled:()=>migrationButton.disabled}
     ]});
   filter.addEventListener('input',render);sorter.addEventListener('change',render);monitorFilter.addEventListener('change',render);render();void readMonitoring();

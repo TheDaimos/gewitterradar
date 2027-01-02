@@ -1,6 +1,8 @@
 import {localize} from './i18n.js?v=41489r1';
 // MA B3: the two administrator switches for server-side capture and push.
 import {element as el,premiumDialog} from './premium-dialog.js?v=41489r1';
+import {activationAppearance,deliverySummary,ACTIVATION_STYLES} from './bplus-statistics.js?v=41489r1';
+import {translate,usesGerman} from './i18n.js?v=41489r1';
 
 const words={
  de:{title:'Erfassung und Versand',maintenance:'Sicherung & Wiederherstellung',busy:'Wird geladen …',load:'Status nicht verfügbar.',capture:'Erfassung',push:'Push-Versand',
@@ -29,27 +31,35 @@ export function openActivationSettings(owner,{load,set,setLimit,openMaintenance,
  if(!owner?.shadow||![load,set,verifyContext].every(f=>typeof f==='function'))return null;
  owner.shadow.getElementById('gr-ma-activation')?.remove();
  const t=localize(owner._languageValue?.()||'Deutsch',words.de,words.en);
+ const language=owner._languageValue?.()||'Deutsch',say=(de,en)=>translate(language,de,en);
  const dialog=premiumDialog(owner,t.title,{valid:verifyContext});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-activation';
+ const style=el('style');style.textContent=ACTIVATION_STYLES;dialog.overlay.prepend(style);
  const {body}=dialog;
  const alive=()=>dialog.overlay.isConnected&&verifyContext();
  const reason=code=>t.reasons[code]||t.failed;
+ let generation=0,writing=false;
  async function render(state,message=''){
+  const mine=++generation;
   if(!state){
    body.replaceChildren(el('p',t.busy));
-   try{state=await load();}catch{if(alive())body.replaceChildren(el('p',t.load));return;}
+   try{state=await load();}catch{if(alive()&&mine===generation){const retry=el('button',say('Erneut prüfen','Check again'));retry.type='button';retry.onclick=()=>void render();body.replaceChildren(el('p',t.load),retry);}return;}
   }
-  if(!alive())return;
+  if(!alive()||mine!==generation)return;
+  if(!['capture_requested','capture_running','push_requested','push_running'].every(key=>typeof state?.[key]==='boolean')){body.replaceChildren(el('p',t.load));return;}
   body.replaceChildren();
+  const grid=el('div');grid.className='gr-ma-activation-grid';body.append(grid);
   for(const name of ['capture','push']){
    const requested=state[name+'_requested'],running=state[name+'_running'],blockers=state[name+'_blockers']||[];
    const section=el('fieldset');section.dataset.function=name;
    section.append(el('legend',t[name]),el('p',t[name+'Hint']));
-   const line=el('p',running?t.on:requested?t.broken:t.off);line.dataset.state=running?'on':requested?'broken':'off';
+   const appearance=activationAppearance(name,state),line=el('div');line.className='gr-ma-activation-state';line.dataset.state=appearance.kind;line.append(el('span',say(appearance.de,appearance.en)));
    const toggle=el('button',t[name]+' '+(requested?t.disable:t.enable));toggle.type='button';
+   toggle.setAttribute('role','switch');toggle.setAttribute('aria-checked',String(requested));
+   toggle.setAttribute('aria-label',t[name]+' '+(requested?t.disable:t.enable));
    toggle.disabled=!requested&&blockers.length>0;
-   section.append(line,toggle);
+   line.append(toggle);section.append(line);
    if(!running){
     const why=state[name+'_error']||(!requested&&blockers[0]);
     if(why)section.append(el('p',reason(why)));
@@ -60,30 +70,32 @@ export function openActivationSettings(owner,{load,set,setLimit,openMaintenance,
     limit.value=String(state.push_limit||30);
     const label=el('label',t.limit);label.append(limit);section.append(label);
     limit.onchange=async()=>{
-     if(!alive())return;
-     limit.disabled=true;
-     try{const answer=await setLimit(Number(limit.value));if(alive())await render(answer.state,answer.error?reason(answer.error):'');}
-     catch{if(alive())await render(null,t.failed);}
+     await change(()=>setLimit(Number(limit.value)));
     };
    }
    if(name==='push'&&!requested&&!(state.schema_version>=11))section.append(el('p',t.backup));
    toggle.onclick=async()=>{
-    if(!alive()||toggle.disabled)return;
-    for(const b of body.querySelectorAll('button'))b.disabled=true;
-    try{
-     const answer=await set(name,!requested);
-     if(alive())await render(answer.state,answer.error?reason(answer.error):'');
-    }catch{if(alive())await render(null,t.failed);}
+    if(toggle.disabled)return;
+    await change(()=>set(name,!requested));
    };
-   body.append(section);
+   grid.append(section);
   }
-  if(state.storage_failing)body.append(el('p',t.storage));
+  if(state.storage_failing){const warning=el('p',t.storage);warning.role='alert';warning.style.color='#ffc0ae';body.append(warning);}
   if(state.locations_monitored)body.append(el('p',t.coverage(state.locations_covered,state.locations_monitored)));
-  if(state.deliveries?.strikes)body.append(el('p',t.counts(state.deliveries)));
+  if(state.deliveries?.strikes)body.append(deliverySummary(dialog,state.deliveries,{say,en:!usesGerman(language)}));
+  else body.append(el('p',say('Noch keine bestätigte Versandstatistik verfügbar.','No confirmed sending statistics available yet.')));
   if(state.deliveries?.last_limit_at)body.append(el('p',t.limitHit));
   if(typeof openMaintenance==='function'&&state.capture_running){
    const maintain=el('button',t.maintenance);maintain.type='button';maintain.onclick=()=>{void openMaintenance();};body.append(maintain);}
   const feedback=el('p',message);feedback.setAttribute('role','status');body.append(feedback);
+ }
+ async function change(action){
+  if(writing||!alive())return;writing=true;body.setAttribute('aria-busy','true');
+  for(const control of body.querySelectorAll('button,input,select'))control.disabled=true;
+  const pending=el('p',say('Änderung wird von Home Assistant geprüft …','Home Assistant is checking the change …'));pending.role='status';body.append(pending);
+  try{const answer=await action();if(alive())await render(answer?.state,answer?.error?reason(answer.error):'');}
+  catch{if(alive())await render(null,say('Änderung nicht bestätigt. Serverstand erneut prüfen.','Change not confirmed. Check server state again.'));}
+  finally{writing=false;if(alive())body.removeAttribute('aria-busy');}
  }
  void render();
  return dialog.overlay;

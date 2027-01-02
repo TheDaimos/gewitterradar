@@ -54,6 +54,7 @@ export async function expectedPayload(){
   if(series==='414'&&Number(releasePatch)>=41)support.push('modules/monitored-areas/world-atlas.js');
   if(series==='414'&&Number(releasePatch)>=44)support.push('modules/monitored-areas/mobile-workspace.js');
   if(series==='414'&&Number(releasePatch)>=88)support.push('modules/monitored-areas/bplus-navigation.js','modules/monitored-areas/bplus-location.js','modules/monitored-areas/bplus-context.js','modules/monitored-areas/bplus-settings.js');
+  if(series==='414'&&Number(releasePatch)>=89)support.push('modules/monitored-areas/bplus-statistics.js','modules/monitored-areas/bplus-timeline.js');
   if(series==='414'&&Number(releasePatch)>=57)support.push('modules/monitored-areas/notification-settings.js');
   if(series==='414'&&Number(releasePatch)>=59)support.push('modules/monitored-areas/activation-settings.js');
   if(series==='414'&&Number(releasePatch)>=61)support.push('modules/monitored-areas/journal.js','modules/monitored-areas/journal-export.js');

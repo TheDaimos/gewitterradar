@@ -17,13 +17,15 @@ Operative Single Source of Truth. Zuerst dieses Dokument, danach [MASTER](GR_V41
 | P2 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P2](GR_V414_CODEX_BPLUS_P2.md), Node 5/5, SQLite Consumer 5/5, Produktions-DOM 33/6 Größen, Build/Guard PASS |
 | P3 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P3](GR_V414_CODEX_BPLUS_P3.md): 40/6 Größen, Node 5/5, alte Browser 036/044/045 auf je einem repräsentativen Viewport PASS |
 | P4 | implementiert, lokale Tests PASS, Gesamt-CI noch offen | [P4](GR_V414_CODEX_BPLUS_P4.md): Node 10/10, Binding 9/9, DOM 56/6, Querformat 740×360 PASS, Build/Guard PASS |
-| P5 | als nächstes | Erfassung/Push/Statistik/Chart, Journal/Profile/Transfer/Backup |
-| P6 | offen | echte MASTER-VII-Diagnose/DB/Wartung/Operations |
+| P5 | implementiert, lokale Tests PASS, End-SHA-CI offen | [P5](GR_V414_CODEX_BPLUS_P5.md): Node 15/15, SQLite Analyse 6/6, DOM 70/6, Build/Guard PASS |
+| P6 | als nächstes | echte MASTER-VII-Diagnose/DB/Wartung/Operations |
 | P7 | offen | MA-Hilfezentrale mit Suche/Anleitungen/Deep-Links |
 | P8 | offen | vollständige relevante Regression/CI/DEV-Pakete/Abschlussbericht |
 
 ## Aktive Arbeit und Wiederaufnahme
-Aktiv **P5**, noch kein P5-Produktcode geändert: activation-settings.js, notification-settings.js, analysis.js und vorhandene Journal-/Transfer-/Maintenance-Einstiege. Erfassung/Versand fachlich getrennt; kompakte Versandstatistik + bewusst volle Ansicht mit echtem Zurück; Analysen echte Zeitachse (Zeitzone), Tastatur/Touch/Hover und Lücken nicht als Null. Baseline-Analyse zeigt Tabellen; vorhandene Serverperioden start/end/count/coverage nutzen, keine fehlenden Stundenwerte erfinden. Backendgranularitäten ausschließlich day/week/month/year; 24h-Achsenticks dürfen keine stündliche Zählauflösung vortäuschen. Bestehende Export-/Backup-/Profilverträge beibehalten, keine Parallel-Engine. Danach P6 (MASTER VII), P7 (Hilfe) und P8.
+P5 committen/pushen, danach **P6**: docs/GR_V414_MASTER_VII_CODEX_TECHNICAL_HANDOFF.md und MASTER Abschnitte I/J/K erneut im Detail lesen. Echte diagnostics_catalog/diagnostics_bundle, database_analysis, maintenance_preview/run und operation_get/list/cancel über vorhandenen ownedMaContext. Kein neuer Backendvertrag. Datenqualitäten, null, Vollständigkeit/stale und unknown nach Restart korrekt. Danach P7 Hilfe und P8.
+
+P5 neu: bplus-statistics.js, bplus-timeline.js, Aktivierung/Analyse/Journal/Backup-Lifecycle und direkter Backup-Einstieg. SVG zeigt nur gelieferte echte Serverperioden; Stundenachse ist KEINE Stundenauflösung. Hintergrund-/Livequelle pro Zeitraum nicht erfinden. Neue Browserstufe tests/browser/bplus-p5.cjs im bestehenden Harness (--p5). Native aktuelle P5-CI noch nicht behaupten.
 
 P4-Implementierung: bplus-context.js (bestehende Ports, User/Profil/Lifetime-Guard und exakt vorhandenes globales blitzortung_assign), bplus-settings.js (Inline Quellen/Filter/Bestätigung/Readback), ha-entities.js (wiederverwendbar inline, Privacy-Opt-ins, gemeinsamer Schreiblock/Revision), mobile-workspace.js (niedriges Querformat), manager/profile Labels, reine Ladequerys/Versionsmetadaten und Spiegel. Kein Backend geändert. Wichtig: P0/P3-Pauschalaussage zur Trackerpersistenz korrigiert: keine **SQLite-Ortsbindung**, aber vorhandene **gemeinsame Blitzortung-Zuweisung** ist verfügbar; ihre globale Wirkung wird ausdrücklich bestätigt. Siehe P4-Bericht.
 
@@ -58,3 +60,8 @@ Node 5/5; MA-021/034 PASS; Produktions-DOM 40 Prüfungen/6 Größen PASS. Playwr
 
 ## P4 nach P3 ergänzt
 4.14.89 DEV / HA 0.25.275. Siehe P4-Bericht und docs/bplus-evidence/p4. Zehn Node-Tests, neun isolierte vorhandene Backend-Binding-Vertragstests, vier Registrationstests, Manager/Geo/MA-021/034/037/038, deterministischer vollständiger Build und 180er Guard PASS. Produktions-DOM 56 Prüfungen / sechs Viewports; Quelle explizit bestätigt und erneut gelesen; HA-Entität/Events unabhängig, Privacybestätigung, gesperrte parallele Änderungen, Fehler-Rücklesen. Querformat 740×360 vorher CI-rot wegen verdeckter Zeilen, jetzt bestehender Playwrightlauf PASS. Native lokale Entity/Event-Tests scheitern beim Import an fehlendem homeassistant, Remote-Suite nach Paketpush erforderlich. Keine physische Geräte-/HA-/VM109-Abnahme behaupten. Keine laufenden Tests nach Sammeln der Resultate; Fremd-/Altordner nicht übernehmen.
+
+## P5 nach P4 ergänzt
+P4-Code-SHA a7c5baef373c2f26545439ecb82ed8384a69dd5c und Journal 4aa3d863 gepusht. Remote P4: native HA-Validierung 53310784737, Shared-Frontend 53310784752, Feature-Build 53310784769 PASS. Konsolidiert 53310784729: browser-ma, sqlite-and-api, native-ma PASS; dev-package allein wegen redundant festem .87-Grep rot. P5 korrigiert nur dieses historische Gate/Artefaktname, strenge kanonische Identität und Schutzguard bleiben aktiv. Nicht als Produkt-Browserfehler oder als einer der 19 Alt-Nodefehler behandeln.
+
+P5 lokal: Node 15/15 einschließlich Exporten, reale SQLite Analyse 6/6, Produktions-DOM 70 Prüfungen / sechs Größen, Build/Guard PASS. Windows-Testumgebung zunächst ohne Europe/Berlin; tzdata nur in .bplus-work/python-deps installiert. Repro: PYTHONPATH auf diesen Ordner setzen, python -m unittest discover -s tests -p test_ma_analysis.py -v. Browser: node scripts/test-bplus-navigation-browser.cjs --p5. Screenshots docs/bplus-evidence/p5. Keine VM109-/PROD-/FINAL-/reale Datenoperation. Paketcode und Spiegel explizit committen; SHA nach Commit nachtragen, keine Eigen-SHA erfinden. Danach genaue P6-Verträge prüfen und weiterarbeiten.

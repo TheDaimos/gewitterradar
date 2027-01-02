@@ -7,6 +7,7 @@ import {createLoader,paint} from './loading.js?v=41489r1';
 import {navigationLink} from './journal.js?v=41489r1';
 import {kilometres,download,fileName} from './journal-export.js?v=41489r1';
 import {sections,caveat,durationText,periodLabel,buildAnalysisCsv,buildAnalysisPdf} from './analysis-export.js?v=41489r1';
+import {renderTimeline} from './bplus-timeline.js?v=41489r1';
 
 const ROWS=50,MAX_PLACES=10,PLACE_PAGES=4;
 const STYLE=`
@@ -34,13 +35,13 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
  if(!owner?.shadow||!place?.uid||typeof port?.analysis!=='function')return null;
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
  const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
- owner.shadow.getElementById('gr-ma-analysis')?.remove();
- const dialog=premiumDialog(owner,t('Auswertungen · ','Analysis · ')+place.name,{anchor,valid:verifyContext});
+ const loader=createLoader({en,language});
+ owner.shadow.getElementById('gr-ma-analysis')?.__dispose?.();
+ const dialog=premiumDialog(owner,t('Auswertungen · ','Analysis · ')+place.name,{anchor,valid:verifyContext,onClose:()=>loader.stop()});
  dialog.overlay.id='gr-ma-analysis';dialog.panel.classList.add('gr-ma-analysis');
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-afilters';const compare=el('fieldset');compare.append(el('legend',t('Vergleich mit weiteren Standorten','Compare with other places')));compare.hidden=true;
  const status=el('p');status.setAttribute('role','status');const note=el('p',caveat(en,language));note.className='gr-ma-anote';const out=el('div');
- const loader=createLoader({en,language});
  dialog.body.append(filters,compare,status,loader.element,note,out);
  const field=(label,control)=>{const wrap=el('label',label);wrap.append(control);filters.append(wrap);return wrap;};
  const choose=(label,options,selected)=>{const select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;field(label,select);return select;};
@@ -84,6 +85,7 @@ export function openAnalysis(owner,{place,port,anchor,verifyContext=()=>true,zon
    const names=t('Häufige Einschlagorte','Frequent strike places');
    let filled=false;const fill=()=>{if(filled)return;filled=true;
     if(location.periods_truncated)box.append(el('h4',t('Nur die neuesten Zeiträume werden angezeigt.','Only the latest periods are shown.')));
+    box.append(renderTimeline(location,{timeZone,en,say:t,granularity:view.granularity||view.query.granularity}));
     for(const section of sections(location,timeZone,en,language)){const spots=section.title===names;
      if(spots&&location.hotspot_capped)box.append(el('p',t('Häufige Einschlagorte: nur die neuesten 200.000 Blitze ausgewertet.','Frequent places: only the newest 200,000 strikes evaluated.')));
      box.append(el('h4',section.title),...table(spots?[...section.head,t('Karte','Map')]:section.head,section.rows,spots?(tr,i)=>{const cell=el('td'),spot=location.hotspots[i];cell.append(navigationLink({strike_lat:spot.lat,strike_lon:spot.lon},t('In Google Maps öffnen','Open in Google Maps')));tr.append(cell);}:undefined));}};

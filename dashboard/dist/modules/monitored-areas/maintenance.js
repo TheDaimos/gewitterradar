@@ -14,17 +14,17 @@ const ERRORS={backup_not_found:['Sicherung nicht gefunden.','Backup not found.']
 export function openMaintenance(owner,{call,verifyContext=()=>true,zone}={}){
  if(!owner?.shadow||typeof call!=='function')return null;
  const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
+ const loader=createLoader({en,language});
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
  const when=iso=>new Intl.DateTimeFormat(en?'en-GB':'de-DE',{timeZone,dateStyle:'medium',timeStyle:'short'}).format(new Date(iso));
- owner.shadow.getElementById('gr-ma-maintenance')?.remove();
- const dialog=premiumDialog(owner,t('Sicherung & Wiederherstellung','Backup & restore'),{valid:verifyContext});
+ owner.shadow.getElementById('gr-ma-maintenance')?.__dispose?.();
+ const dialog=premiumDialog(owner,t('Sicherung & Wiederherstellung','Backup & restore'),{valid:verifyContext,onClose:()=>loader.stop()});
  if(!dialog)return null;
  dialog.overlay.id='gr-ma-maintenance';
  const status=el('p'),health=el('div'),list=el('div'),space=el('p'),capture=el('div');status.setAttribute('role','status');
  const auto=el('input');auto.type='checkbox';const autoLabel=el('label');autoLabel.style.cssText='display:flex;align-items:center;gap:10px;min-height:44px';
  autoLabel.append(auto,document.createTextNode(t('Täglich automatisch sichern','Back up automatically every day')));
  const button=(label,action)=>{const b=el('button',label);b.type='button';b.onclick=action;return b;};
- const loader=createLoader({en,language});
  dialog.body.append(loader.element,health,status,autoLabel,space,capture,button(t('Jetzt sichern','Back up now'),()=>run(async()=>{await call('backup_create');await load(t('Sicherung erstellt.','Backup created.'));},t('Sicherung wird erstellt …','Creating backup …'))),
   button(t('Diagnosebericht herunterladen','Download diagnostics report'),()=>run(async()=>{
    const report=await call('diagnostics_report');

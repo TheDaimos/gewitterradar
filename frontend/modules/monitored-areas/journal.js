@@ -47,13 +47,13 @@ export function openJournal(owner,{place,port,anchor,verifyContext=()=>true,zone
  if(!owner?.shadow||!place?.uid||typeof port?.journalDays!=='function'||typeof port?.journalPage!=='function')return null;
  const timeZone=zone||owner._hass?.config?.time_zone||Intl.DateTimeFormat().resolvedOptions().timeZone;
  const language=owner._languageValue?.()||'Deutsch',en=!usesGerman(language),t=(de,english)=>translate(language,de,english);
+ const loader=createLoader({en,language});
  const km=v=>kilometres(v,en),day_=v=>dateText(v,timeZone,en),time_=v=>timeText(v,timeZone,en);
- owner.shadow.getElementById('gr-ma-journal')?.remove();
- const dialog=premiumDialog(owner,t('Blitzjournal · ','Lightning journal · ')+place.name,{anchor,valid:verifyContext});
+ owner.shadow.getElementById('gr-ma-journal')?.__dispose?.();
+ const dialog=premiumDialog(owner,t('Blitzjournal · ','Lightning journal · ')+place.name,{anchor,valid:verifyContext,onClose:()=>loader.stop()});
  dialog.overlay.id='gr-ma-journal';dialog.panel.classList.add('gr-ma-journal');
  const style=el('style');style.textContent=STYLE;dialog.overlay.prepend(style);
  const filters=el('div');filters.className='gr-ma-jfilters';const status=el('p');status.setAttribute('role','status');const list=el('div');
- const loader=createLoader({en,language});
  const columnProfile=createColumnProfile({port,locationId:place.uid,en,language});
  dialog.body.append(filters,columnProfile.element,status,loader.element,list);
  const choose=(label,options,selected)=>{const wrap=el('label',label),select=el('select');for(const [value,text] of options){const o=el('option',text);o.value=value;select.append(o);}select.value=selected;wrap.append(select);filters.append(wrap);return select;};

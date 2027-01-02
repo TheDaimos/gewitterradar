@@ -1,6 +1,6 @@
 /* Real production MA modules; synthetic callbacks only. No HA/device acceptance. */
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict'),{spawn}=require('node:child_process');
-const phase=process.argv.includes('--p4')?'p4':process.argv.includes('--p3')?'p3':process.argv.includes('--p2')?'p2':'p1';
+const phase=process.argv.includes('--p5')?'p5':process.argv.includes('--p4')?'p4':process.argv.includes('--p3')?'p3':process.argv.includes('--p2')?'p2':'p1';
 const root=path.resolve(__dirname,'..'),out=path.join(root,'.bplus-work',phase+'-browser');fs.mkdirSync(out,{recursive:true});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function retry(f){let last;for(let i=0;i<100;i++){try{const r=await f();if(r)return r;}catch(e){last=e;}await wait(100);}throw last||Error('timeout');}
@@ -21,7 +21,8 @@ async function retry(f){let last;for(let i=0;i<100;i++){try{const r=await f();if
   await js(`(async()=>{const {openLocationManager}=await import('/frontend/modules/monitored-areas/location-manager.js');const shadow=document.getElementById('host').attachShadow({mode:'open'});window.f={owner:{shadow,_languageValue:()=> 'Deutsch',_hass:{user:{id:'synthetic-user',is_admin:true}},_settingsVault:{profile:{id:'synthetic-profile'}}},reads:0,launches:0};f.removed=[];f.archives=[];f.focused=[];f.places=Array.from({length:35},(_,i)=>({uid:'00000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),name:i===0?'Beispiel Nord':i===1?'Ein außerordentlich langer Standortname für den responsiven Test':'Testort '+i,latitude:i===0?53.91820123456789:0.1+i/1000,longitude:i===0?9.88310123456789:0.2+i/1000,revision:1}));f.open=()=>openLocationManager(f.owner,{enabled:true,mode:'db_active',places:f.places,removed:[],refresh:async()=>{f.reads++;return {mode:'db_active',places:f.places,removed:f.removed}},readStatus:async()=>f.places.map((p,i)=>({location_id:p.uid,monitoring:i===0?'off':'on',coverage:'covered',source_state:'available',capture_state:'ready',session_state:'none'})),readDetails:async p=>({...p,lat:p.latitude,lon:p.longitude,location_id:p.uid,monitor_enabled:0,record_enabled:0,paused:0,mode:'both',record_radius_m:12500,alarm_radius_m:12500,alarm_radius_linked:1}),verifyContext:()=>true,isAdmin:true,openActivation:async()=>{f.launches++},openProfiles:async()=>{f.launches++},openNotifications:async()=>{f.launches++},openJournal:async()=>{f.launches++},openTransfer:async()=>{f.launches++},createPlace:async()=>{},focus:p=>f.focused.push(p),rename:async()=>{},archive:async p=>{f.archives.push(p.uid);f.places=f.places.filter(q=>q.uid!==p.uid);f.removed.push(p)},restore:async()=>{}});f.open();})()`);
   await check('Starts in actual management overview, no fetch on navigation',`f.owner.shadow.querySelector('.gr-ma-bplus-home').hidden===false&&f.reads===0`);
   await click('.gr-ma-bplus-home [data-bplus-action=locations]');await check('Production list is reached',`f.owner.shadow.querySelectorAll('.gr-ma-row').length===35`);
-  if(phase==='p4'){
+  if(phase==='p5')await require('../tests/browser/bplus-p5.cjs')({js,click,check,send,out,retry});
+  if(['p4','p5'].includes(phase)){
    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await send('Page.captureScreenshot',{format:'png'});
    await js(`(()=>{
     f.rpc=[];f.entitiesEnabled=false;f.eventsEnabled=false;f.revision=1;f.assignments=[];f.filterPrefs=null;
@@ -73,7 +74,7 @@ async function retry(f){let last;for(let i=0;i<100;i++){try{const r=await f();if
    await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});await send('Page.captureScreenshot',{format:'png'});
    await js(`f.owner._hass.callWS=undefined;f.open();f.owner.shadow.querySelector('.gr-ma-bplus-home [data-bplus-action=locations]').click()`);
   }
-  if(['p3','p4'].includes(phase)){
+  if(['p3','p4','p5'].includes(phase)){
    await click('.gr-ma-row:first-child .gr-ma-place-name');
    await check('Hero uses actual selected record and has significant map area',`(()=>{const s=f.owner.shadow,h=s.querySelector('.gr-ma-hero');return h.getBoundingClientRect().height>=230&&h.querySelector('strong').textContent===f.places[0].name&&h.querySelectorAll('.gr-ma-coordinate-copy').length===1&&!h.querySelector('.gr-ma-coordinate-copy img')&&!s.querySelector('.gr-ma-detail-intro')})()`);
    await check('Detail status is consumer off, never readiness inferred from configuration',`f.owner.shadow.querySelector('.gr-ma-hero .gr-ma-compact-status').dataset.kind==='off'`);
@@ -116,7 +117,7 @@ async function retry(f){let last;for(let i=0;i<100;i++){try{const r=await f();if
    const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,'phone-actions.png'),Buffer.from(shot.data,'base64'));
    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
    await check('Escape closes sheet only and restores menu focus',`!f.owner.shadow.querySelector('.gr-ma-bplus-actions')&&f.owner.shadow.activeElement?.classList.contains('gr-ma-row-menu')&&!!f.owner.shadow.querySelector('#gr-ma-location-manager')`);
-   if(['p3','p4'].includes(phase)){
+   if(['p3','p4','p5'].includes(phase)){
     await click('.gr-ma-row:first-child .gr-ma-place-name');
     await check('Phone Hero and full coordinate text stay within the detail pane',`(()=>{const s=f.owner.shadow,h=s.querySelector('.gr-ma-hero'),c=h.querySelector('.gr-ma-coordinate-copy');return h.getBoundingClientRect().height>=230&&c.getBoundingClientRect().right<=390&&c.scrollWidth<=c.clientWidth+1&&getComputedStyle(h).display!=='none'})()`);
     const heroShot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,'phone-hero.png'),Buffer.from(heroShot.data,'base64'));

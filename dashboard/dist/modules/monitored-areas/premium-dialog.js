@@ -1,6 +1,7 @@
 import {translate} from './i18n.js?v=41489r1';
 import {FRAMELESS_CLOSE_STYLES,PREMIUM_CLOSE} from '../weather/premium-ui.js?v=41489r1';
 import {bindMobileViewport} from './mobile-workspace.js?v=41489r1';
+import silverBack from '../fullscreen/compass-picker-chevron-left-silver.js';
 export const element=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
 // Every MA level shares its active native/modal host. Equal stack levels plus
 // DOM order avoid competing magic z-indices and escaping a native top layer.
@@ -74,7 +75,7 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  const panel=element('section');panel.className='gr-ma039-panel gr-ma-premium-frame';panel.role='dialog';panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',title);
  const header=element('header'),heading=element('strong',title),exit=element('button');exit.type='button';exit.className='gr-ma-topic-close';exit.setAttribute('aria-label',translate(owner?._languageValue?.()||'Deutsch','Schließen','Close'));
  const image=element('img');image.src=PREMIUM_CLOSE;image.alt='';exit.append(image);
- const back=element('button');back.type='button';back.className='gr-ma039-back';const chevron=element('span');chevron.className='gr-ma039-chevron';chevron.setAttribute('aria-hidden','true');back.append(chevron,element('span',translate(owner?._languageValue?.()||'Deutsch','Zurück','Back')));header.append(heading,exit,back);
+ const back=element('button');back.type='button';back.className='gr-ma039-back';const chevron=element('img');chevron.src=silverBack;chevron.alt='';chevron.className='gr-ma039-chevron';chevron.setAttribute('aria-hidden','true');back.append(chevron,element('span',translate(owner?._languageValue?.()||'Deutsch','Zurück','Back')));header.append(heading,exit,back);
  const body=element('div');body.className='gr-ma039-body';const footer=element('footer');panel.append(header,body,footer);
  const style=element('style');style.textContent=`
  .gr-ma039-overlay{position:fixed!important;inset:0!important;z-index:2147483647!important;display:grid;place-items:center;padding:max(12px,var(--gr-safe-top,0px)) 12px max(12px,var(--gr-safe-bottom,0px));box-sizing:border-box;background:#02080de0;backdrop-filter:blur(7px)}
@@ -87,6 +88,7 @@ export function premiumDialog(owner,title,{anchor,valid=()=>true,onClose}={}){
  .gr-ma039-panel button:disabled{opacity:.5;cursor:default}.gr-ma039-panel :is(button,select,input):focus-visible{outline:2px solid #ffe3a0;outline-offset:2px}.gr-ma039-panel label{display:block;margin:10px 0}.gr-ma039-panel select{display:block;width:100%;margin-top:6px}.gr-ma039-panel small{display:block;color:#becdd5}.gr-ma039-panel input[type=checkbox]{width:20px;height:20px;accent-color:#dcb66a;vertical-align:middle;margin-right:10px}.gr-ma039-panel details{margin:14px 0}.gr-ma039-panel p{margin:8px 0}.gr-ma039-panel [role=status]{white-space:pre-line}
  .gr-ma039-panel button.gr-ma039-back{grid-column:1/-1;grid-row:2;justify-self:start;display:flex;align-items:center;gap:10px;padding:5px 3px;border:0;box-shadow:none;background:transparent;font-weight:700;color:#e6c781}.gr-ma039-chevron{width:10px;height:10px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-left:4px}
  `+FRAMELESS_CLOSE_STYLES+MA_PREMIUM_FRAME_STYLES+MA_PROFILE_CHEVRON_STYLES;
+ style.textContent+='\n.gr-ma039-panel img.gr-ma039-chevron{width:26px;height:26px;object-fit:contain;display:block;border:0;transform:none;margin:0;filter:none;pointer-events:none}\n';
  overlay.append(style,panel);
  const previous=anchor||owner.shadow.activeElement;
  const lifetime=new AbortController();const releaseLayer=mountLocationLayer(owner,overlay,{anchor:previous});bindMobileViewport(overlay,{signal:lifetime.signal});
