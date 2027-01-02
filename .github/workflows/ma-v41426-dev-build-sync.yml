@@ -1,4 +1,4 @@
-name: Build V4.14.87 MA opt-in and migration DEV mirrors
+name: Build MA feature DEV mirrors
 on:
   push:
     branches: [feature/v4.14-monitored-areas]
@@ -138,10 +138,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Confirm exact authorized DEV identity and new module
+      - name: Confirm canonical authorized DEV identity and MA module
         run: |
-          grep -q 'version:"4.14.87"' frontend/version.js
-          grep -q 'BUILD_VERSION = "4.14.87"' custom_components/gewitterradar/build_info.py
+          node --input-type=module -e 'import assert from "node:assert/strict"; import {readFileSync as read} from "node:fs"; import {APPLICATION_RELEASE as r} from "./frontend/version.js"; assert.match(r.version,/^4\.14\.[0-9]+$/); assert.equal(r.displayVersion,`V${r.version} DEV`); assert(read("custom_components/gewitterradar/build_info.py","utf8").includes(`BUILD_VERSION = "${r.version}"`)); assert.equal(JSON.parse(read("custom_components/gewitterradar/manifest.json","utf8")).version,r.integrationVersion);'
           test -f frontend/modules/monitored-areas/location-manager.js
       - name: Reject stale previous-runtime imports
         run: |
