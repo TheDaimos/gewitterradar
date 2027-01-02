@@ -9,31 +9,31 @@ TAP version 13
 # Subtest: default OFF / invalid flags: no runtime start, no owner writes or listeners
 ok 1 - default OFF / invalid flags: no runtime start, no owner writes or listeners
   ---
-  duration_ms: 5.108492
+  duration_ms: 9.160461
   type: 'test'
   ...
 # Subtest: ON: one runtime start, idempotent teardown and restart
 ok 2 - ON: one runtime start, idempotent teardown and restart
   ---
-  duration_ms: 13.250835
+  duration_ms: 25.323352
   type: 'test'
   ...
 # Subtest: disconnect and OFF terminate active runtime, no restart
 ok 3 - disconnect and OFF terminate active runtime, no restart
   ---
-  duration_ms: 0.544085
+  duration_ms: 1.256903
   type: 'test'
   ...
 # Subtest: optional initialization and teardown failures remain isolated
 ok 4 - optional initialization and teardown failures remain isolated
   ---
-  duration_ms: 0.552498
+  duration_ms: 1.162587
   type: 'test'
   ...
 # Subtest: regular optional registration and exact inventory/mirror hashes
 ok 5 - regular optional registration and exact inventory/mirror hashes
   ---
-  duration_ms: 6.839227
+  duration_ms: 13.451254
   type: 'test'
   ...
 1..5
@@ -44,7 +44,7 @@ ok 5 - regular optional registration and exact inventory/mirror hashes
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 67.298842
+# duration_ms 118.297995
 PASS MA-023 model, mode gate, no implicit migration, UI integration and mirror
 PASS MA-021 Havanna detail read-only geometry, drag and safety
 PASS MA-021 real OSM tiles, clean/detailed view, Vault setting and topic editors
@@ -64,22 +64,25 @@ PASS mobile location administration labels, checkbox sizing and compact controls
 PASS MA-031 compact manager, storage label, selection per group, responsive toolbar and confirmed batch flow
 PASS MA-034 premium location controls, compact overlays, copy-scroll, HA HTTP clipboard and native-prompt removal
 PASS MA-036 substring/diacritic/initial filters and empty/boundary radius validation
-node:internal/modules/run_main:123
-    triggerUncaughtException(
-    ^
+PASS MA-037 original 1254px round asset, inventory, every MA close, shared controls and two-row headers
+PASS MA-039 circular contour, no rectangular frame; close states, glyph focus feedback and explicit control scope
+PASS MA-039 default/multi/empty filters, preserved hidden selection, profile persistence and readable duplicates
+PASS MA-040 setup states, no error-as-missing, original close variants and no decorative rings
+PASS MA-041 one workspace, unchanged worldwide search, local atlas and slot-specific close asset
+........
+----------------------------------------------------------------------
+Ran 8 tests in 0.576s
 
-AssertionError [ERR_ASSERTION]: bplus-navigation.js
-    at file:///home/runner/work/gewitterradar/gewitterradar/tests/test_ma037_header_close.mjs:15:404
-    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
-    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
-  generatedMessage: false,
-  code: 'ERR_ASSERTION',
-  actual: false,
-  expected: true,
-  operator: '==',
-  diff: 'simple'
+OK
+Checking viewport 1440 1000
+locator.fill: Timeout 12000ms exceeded.
+Call log:
+  - waiting for locator('#gr-ma-location-manager').locator('.gr-ma-panel').getByRole('searchbox')
+
+    at /home/runner/work/gewitterradar/gewitterradar/scripts/test-ma-036-browser.cjs:95:16 {
+  log: [
+    "  - waiting for locator('#gr-ma-location-manager').locator('.gr-ma-panel').getByRole('searchbox')"
+  ],
+  name: 'TimeoutError'
 }
-
-Node.js v22.24.0
 ~~~
