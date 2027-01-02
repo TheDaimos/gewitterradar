@@ -18,6 +18,7 @@ from custom_components.gewitterradar.monitored_areas.storage.repositories import
 from tests.test_ma_capture import add_location, add_source, confirm_cutover, db, sql, strike  # noqa: F401
 
 LOCATIONS = int(os.environ.get("SOAK_LOCATIONS", "100"))
+CONSUMERS = int(os.environ.get("SOAK_CONSUMERS", "5"))
 
 
 class Vault:
@@ -56,6 +57,7 @@ async def test_soak(hass, db):  # noqa: F811
                                   request={"profile_id": "test-profile", "payload": payload or {}})
 
     alive, sent, errors, lags, reads = [], 0, {}, [0.0], {}
+    waits = []
     stop = time.monotonic() + minutes * 60
 
     async def lag():
@@ -82,6 +84,26 @@ async def test_soak(hass, db):  # noqa: F811
             reads[op] = max(reads.get(op, 0.0), time.monotonic() - start)
             await asyncio.sleep(2)
 
+    async def consumer(number):
+        """Poll the status every five seconds, as the consumer contract recommends."""
+        await asyncio.sleep(number)
+        while time.monotonic() < stop:
+            start = time.monotonic()
+            try:
+                await call("consumer_status", {"hours": 24 if number % 2 else 1})
+                waits.append((time.monotonic() - start) * 1000)
+            except Exception as exc:
+                key = f"consumer:{getattr(exc, 'code', type(exc).__name__)}"
+                errors[key] = errors.get(key, 0) + 1
+            await asyncio.sleep(5)
+
+    def spread():
+        ordered = sorted(waits)
+        if not ordered:
+            return None
+        return {"n": len(ordered), "p50": round(ordered[len(ordered) // 2]),
+                "p95": round(ordered[int(len(ordered) * 0.95)]), "max": round(ordered[-1])}
+
     async def sample():
         path = db._path
         wal = path.with_name(path.name + "-wal")
@@ -97,7 +119,8 @@ async def test_soak(hass, db):  # noqa: F811
                 "fds": len(os.listdir("/proc/self/fd")), "states": len(hass.states.async_entity_ids()),
                 "max_loop_lag_ms": round(max(lags) * 1000),
                 "max_read_s": {k: round(v, 2) for k, v in reads.items()}, "errors": errors,
-                "failing": capture.storage_failing}), flush=True)
+                "status_ms": spread(), "failing": capture.storage_failing}), flush=True)
+            waits.clear()
             del lags[1:]
             reads.clear()
 
@@ -144,7 +167,7 @@ async def test_soak(hass, db):  # noqa: F811
                 hass.states.async_remove(alive.pop(0)[0])
             await asyncio.sleep(0.25)
 
-    await asyncio.gather(feed(), reader(), sample(), lag())
+    await asyncio.gather(feed(), reader(), sample(), lag(), *(consumer(n) for n in range(CONSUMERS)))
     await capture.async_drain()
     integrity = await db.async_execute(
         lambda c: (c.execute("PRAGMA integrity_check").fetchall(), c.execute("PRAGMA foreign_key_check").fetchall(),
