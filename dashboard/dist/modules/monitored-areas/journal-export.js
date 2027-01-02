@@ -1,4 +1,4 @@
-import {translate,pdfLanguage} from './i18n.js?v=41485r1';
+import {translate,pdfLanguage} from './i18n.js?v=41486r1';
 // MA lightning journal exports: CSV and a self-contained PDF with map links.
 export const mapsUrl=(lat,lon)=>'https://www.google.com/maps/search/?api=1&query='+Number(lat).toFixed(5)+','+Number(lon).toFixed(5);
 export const momentOf=entry=>(entry.observed_at??entry.received_at)/1000;

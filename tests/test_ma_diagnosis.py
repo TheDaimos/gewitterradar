@@ -192,3 +192,18 @@ def test_an_unchanged_database_is_checked_once_and_a_migrated_one_twice():
     assert "PRAGMA quick_check" not in seen
     initialize_schema(c)  # other callers keep the check
     assert "PRAGMA quick_check" in seen
+
+
+def test_the_store_offer_is_reported_only_when_it_is_older_than_the_installation():
+    from types import SimpleNamespace
+
+    from custom_components.gewitterradar.monitored_areas.diagnosis_sources import store_offer
+
+    def entity(latest, state="on", title="GewitterRadar"):
+        return SimpleNamespace(state=state, attributes={"title": title, "latest_version": latest,
+                                                        "installed_version": "v4.08"})
+
+    assert store_offer([entity("v4.13")])["offered"] == "v4.13"
+    assert store_offer([entity("v99.0")]) is None
+    assert store_offer([entity("v4.13", state="off")]) is None  # skipped or up to date
+    assert store_offer([entity("v1.0", title="Something else")]) is None

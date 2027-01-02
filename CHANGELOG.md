@@ -1243,6 +1243,14 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.86 DEV — 2027-01-02 (Master-Auftrag VII, Paket 3: Download, Altfehler) · HA 0.25.272
+
+Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+- Der vorhandene Diagnose-Download im Wartungsfenster enthält zusätzlich `diagnosis` (gemeinsamer Bericht); Oberfläche unverändert.
+- Dauertest-Differenz (24) geklärt: Sendungen beim Neustart vor Anmeldung des Empfangs; die Zeit ist als Lücke gespeichert (gezielter Test).
+- Fünf veraltete Node-Erwartungen (Versionsschema, Schließen-Symbol) angepasst: 24 → 19 Fehler.
+
 ## V4.14.85 DEV — 2027-01-02 (Master-Auftrag VII, Paket 2: Statuszählung, Startzeit) · HA 0.25.271
 
 Implementiert, lokal getestet und synthetisch gemessen; nicht auf HA DEV geprüft oder abgenommen.

@@ -9,7 +9,7 @@ const wind=read('frontend/modules/weather/wind-display.js');
 const display=read('frontend/modules/weather/display-menu.js');
 
 test('P1 round Synoptic close uses exactly the established shared Hi-Res original and touch target',()=>{
- assert.match(premium,/PREMIUM_CLOSE=new URL\('\.\.\/\.\.\/assets\/gewitterradar-about-close-premium\.webp'/);
+ assert.match(premium,/PREMIUM_CLOSE=new URL\('\.\.\/\.\.\/assets\/gewitterradar-close-round-gold-hires\.png'/);
  assert.match(wind,/deps\.ABOUT_CLOSE_IMAGE/);
  assert.match(display,/deps\.ABOUT_CLOSE_IMAGE/);
  assert.match(synoptic,/class="gr-premium-action weather-synoptic-close" data-premium-action="close"/);

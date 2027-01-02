@@ -51,21 +51,21 @@ test('immutable DWD in-memory image cache keys must include verified source fram
 
 test('the complete importer chain is revision-bumped to avoid stale cached modules',()=>{
  const release=read(roots[0],'version.js');
- const runtime=release.match(/runtimeRevision:"(411\d+r\d+)"/)[1];
- assert.ok(/^411\d+r\d+$/.test(runtime));
+ const runtime=release.match(/runtimeRevision:"(4\d+r\d+)"/)[1];
+ assert.ok(/^4\d+r\d+$/.test(runtime));
  for(const [file,dependency] of [
   ['precipitation-layer.js','raster-mosaic-consumer.js'],
   ['p7-010/raster-mosaic-consumer.js','raster-mosaic-grid-layer.js'],
   ['p7-010/raster-mosaic-grid-layer.js','raster-mosaic-tile-loader.js'],
   ['p7-010/raster-mosaic-tile-loader.js','dwd-frame-mask.js']
- ])assert.match(read(roots[0],'modules/weather/'+file),new RegExp(dependency.replace(/\./g,'\\.')+'\\?v=411\\d+r\\d+'),file);
+ ])assert.match(read(roots[0],'modules/weather/'+file),new RegExp(dependency.replace(/\./g,'\\.')+'\\?v=4\\d+r\\d+'),file);
 });
 
 test('manifest, HA integration and DRA build are distinct and synchronized',()=>{
  const rel=read(roots[0],'version.js');
- const product=rel.match(/version:"(4\.11\.(\d+))"/)?.[1];
+ const product=rel.match(/version:"(4\.\d+\.(\d+))"/)?.[1];
  assert.ok(product,'V4.11 product version');
- assert.match(rel,new RegExp('runtimeRevision:"411'+product.split('.').at(-1)+'r1"'));
+ assert.match(rel,new RegExp('runtimeRevision:"'+product.replaceAll('.','')+'r1"'));
  const integrationVersion=rel.match(/integrationVersion:"([^"]+)"/)?.[1];
  assert.ok(/^0\.25\.\d+$/.test(integrationVersion));
  assert.match(read(roots[0],'module-manifest.js'),/"id": "weather\.precipitation-layer"/);

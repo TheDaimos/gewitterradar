@@ -139,7 +139,7 @@
     },
     "frontend/modules/monitored-areas/maintenance.js": {
       "before": "ac9969fe9e9a65fd1b29ef9a2ebdfaca6de54c4be1cfd047a3c3a49f14043e47",
-      "after": "edff0859f7d3d6457766938a58c34941606a5a882d89d621abf2a2f2e11bb7d0"
+      "after": "21706048dfe09e88e9da5ff22da47af7221bee783742e2362ffd42c034f12ea5"
     },
     "frontend/modules/monitored-areas/migration-wizard.js": {
       "before": "a99612cb4d9085d425a79f03f6796d47d3da021ce911e316a7b0cf336fcb4dd7",

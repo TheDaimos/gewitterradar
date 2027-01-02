@@ -1,5 +1,5 @@
-import {translate} from './i18n.js?v=41485r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41485r1';
+import {translate} from './i18n.js?v=41486r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41486r1';
 import {migrationRequestUUID} from './migration-wizard.js?v=41440r1';
 export function profileLabels(users,language='Deutsch'){
  const say=(de,en)=>translate(language,de,en);

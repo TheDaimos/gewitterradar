@@ -7,7 +7,7 @@
    - Dieses Modul liest nur fertige Ergebnisse der anderen Module. Es ruft keine Wetterdaten ab und bewertet nichts.
    - Bei jeder Störung zeichnet wieder die bisherige Karte. Die Wahl bleibt gespeichert, der Grund steht in den Einstellungen.
    Christian Köhler, ursprünglicher Schöpfer und Projektgründer. */
-import {APPLICATION_RELEASE} from '../../version.js?v=41485r1';
+import {APPLICATION_RELEASE} from '../../version.js?v=41486r1';
 import {mapEngineText} from './map-engine-locales.js?v=41451r1';
 import {LUNAR_MASTERS} from '../lunar-engine/lunar-masters.js?v=41452r1';
 

@@ -57,6 +57,7 @@ async def test_soak(hass, db):  # noqa: F811
                                   request={"profile_id": "test-profile", "payload": payload or {}})
 
     alive, sent, errors, lags, reads = [], 0, {}, [0.0], {}
+    unheard = 0  # sent while capture was not listening (a recorded gap)
     waits = []
     stop = time.monotonic() + minutes * 60
 
@@ -125,7 +126,7 @@ async def test_soak(hass, db):  # noqa: F811
             reads.clear()
 
     async def feed():
-        nonlocal sent
+        nonlocal sent, unheard
         phase_end, phase = 0.0, "calm"
         phases = ["normal", "calm", "burst", "normal", "outage", "normal", "restart", "normal", "backup"]
         index = -1
@@ -163,6 +164,7 @@ async def test_soak(hass, db):  # noqa: F811
                 strike(hass, point, when=when, entity=entity)
                 alive.append((entity, point, when))
                 sent += 1
+                unheard += not capture.listening
             while len(alive) > 500:
                 hass.states.async_remove(alive.pop(0)[0])
             await asyncio.sleep(0.25)
@@ -174,7 +176,22 @@ async def test_soak(hass, db):  # noqa: F811
                    c.execute("SELECT count(*), count(DISTINCT report_id) FROM lightning_reports").fetchone(),
                    c.execute("SELECT count(*) FROM sessions WHERE status='open' GROUP BY location_id "
                              "HAVING count(*)>1").fetchall()), kind="read")
+    # The incremental counts of the busy places must equal the reference at the end.
+    from custom_components.gewitterradar.monitored_areas import consumer as status
+    def compare(c):
+        now, wrong, used = time.time_ns() // 1000, 0, 0
+        for place in places:
+            start = now - 24 * 3600 * 10**6
+            revision = c.execute("SELECT revision FROM locations WHERE location_id=?", (place,)).fetchone()[0]
+            cached = None if db.counters is None else db.counters.count(c, place, revision, 24, start, now + 1)
+            if cached is not None:
+                used += 1
+                wrong += cached != status._strikes(c, place, start, now + 1)
+        return {"cached_places": used, "different": wrong}
+    counted = await db.async_read(compare)
     await capture.async_stop()
     await maintenance.async_close()
-    print("SOAK-END " + json.dumps({"integrity": integrity, "counters": capture.counters, "errors": errors}), flush=True)
+    print("SOAK-END " + json.dumps({"integrity": integrity, "counters": capture.counters, "errors": errors,
+                                   "sent": sent, "unheard": unheard, "incremental": counted}), flush=True)
     assert integrity[0] == [("ok",)] and not integrity[1] and not integrity[3]
+    assert not counted["different"] and sent - capture.counters["received"] == unheard
