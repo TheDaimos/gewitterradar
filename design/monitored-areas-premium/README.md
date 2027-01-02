@@ -26,7 +26,7 @@ GitHub zeigt [index.html](index.html) als Quelltext. Es gibt keine gehostete Pag
 ## Identität
 
 Konzeptbaseline `4d80ec5643f905aa4c0036cb24cbe573bb78551c` · V4.14.80 DEV. Designbranch `design/monitored-areas-premium-concept`.
-Artefakt-Ergebniscommit `WIRD_NACH_ARTEFAKTCOMMIT_EINGETRAGEN`. Neu beobachtete Entwicklung: .83 unter `4f6eb83117ed85f675bc4551baf2f5aff67bdad1`; nicht in die Konzepte integriert. Vor Implementierung erneut abgleichen.
+Artefakt-Ergebniscommit `b528b7795cf980d3d8c08d117bf227118366889a`. Neu beobachtete Entwicklung: .83 unter `4f6eb83117ed85f675bc4551baf2f5aff67bdad1`; nicht in die Konzepte integriert. Vor Implementierung erneut abgleichen.
 
 ## Repräsentative Ansichten
 
