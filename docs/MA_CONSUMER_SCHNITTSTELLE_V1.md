@@ -55,6 +55,7 @@ Eine Fehlerantwort ist nie „ruhig“.
 - Gleichzeitige gleiche Anfragen eines Profils teilen sich eine Berechnung. Nach jedem anderen API-Aufruf wird neu gelesen.
 - Zählwerte werden nur wiederverwendet, solange sich die zugrunde liegenden Meldungen nicht geändert haben (höchstens 10 s).
 - Empfohlen: höchstens eine Abfrage je 5 Sekunden; für schnelle Reaktion die HA-Events nutzen.
+- Gemessene Grenze: Ab etwa 115 000 Meldungen im Abfragezeitraum kann die Antwort länger als 500 ms dauern (bei 450 000 bis etwa 2 s). Abnehmer brauchen ein Zeitlimit von mehreren Sekunden.
 
 ## Regeln
 - `null` heißt „unbekannt“, nie „ruhig“.
