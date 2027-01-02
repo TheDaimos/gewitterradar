@@ -1,6 +1,6 @@
 import {COMPASS_DIALOG_FRAME} from '../fullscreen/compass-preview-style.js?v=4132r1';
-import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41481r1';
-import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41481r1';
+import {LEGEND_FRAME_GRADIENTS} from './legend-instrument.js?v=41482r1';
+import {legendHubState,saveLegendHub,patchLegend} from './legend-preferences.js?v=41482r1';
 import SILVER_CHEVRON from '../fullscreen/compass-picker-chevron-right-silver.js?v=41108r1';
 import {sharedLunarEngine,lunarNow,canonicalPhase,DEFAULT_LOOK,eclipseAt,UMBRA_R,PENUMBRA_R,LUNAR_MASTERS,DISC_FRACTION} from '../lunar-engine/lunar-engine.js?v=41452r1';
 

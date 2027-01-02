@@ -107,8 +107,8 @@ def events(c, *, actor_user_id, profile_id, location_id, until, after=None, limi
     moment, report = after or (-1, "")
     rows = c.execute(
         f"SELECT report_id,{','.join(_EVENT)} FROM lightning_reports WHERE location_id=? AND received_at<=? "
-        "AND (received_at>? OR (received_at=? AND report_id>?)) ORDER BY received_at,report_id LIMIT ?",
-        (location_id, until, moment, moment, report, limit)).fetchall()
+        "AND (received_at,report_id)>(?,?) ORDER BY received_at,report_id LIMIT ?",
+        (location_id, until, moment, report, limit)).fetchall()
     entries = [dict(zip(("report_id", *_EVENT), row)) for row in rows]
     return {"read_only": True, "entries": entries,
             "next": [entries[-1]["received_at"], entries[-1]["report_id"]] if len(entries) == limit else None}

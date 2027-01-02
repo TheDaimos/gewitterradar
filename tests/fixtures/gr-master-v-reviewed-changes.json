@@ -3,7 +3,7 @@
   "files": {
     "custom_components/gewitterradar/monitored_areas/api.py": {
       "before": "63c6dd0d81e344bc4517d1dc856ef7d5fedb023ebf344f7be18f8e15bfdeadca",
-      "after": "d1dda68bc51d08723df77a94a50dea7bc7db50d9764fe8365e58c032a723d287"
+      "after": "e0dc6eeb7b32bf8eb65a7b1c8644b77d5194b9fa44b3e85f4bdf7750e39ba2e2"
     },
     "custom_components/gewitterradar/monitored_areas/consumer.py": {
       "before": "defbd6162a9edc5276d397675c4d57cf28d1e950f687f2bd32dc393a3036e728",
@@ -28,6 +28,10 @@
     "custom_components/gewitterradar/monitored_areas/storage/database.py": {
       "before": "b248df07b3f0aa013a3a4c4394aaef9e4342187427a3761ad2ac0787b797213b",
       "after": "a77d3b0469f2ff52f49dca10a4831ac510dd0c064f3bf625cdcf963cdb674ee1"
+    },
+    "custom_components/gewitterradar/monitored_areas/transfer.py": {
+      "before": "4d324312ef93b52e1ae964b15a5bec2b2d5cc131905454dc5a36673f32bafebb",
+      "after": "642a3f996f618b52cac08410a4dd8f9d27f55b9c6f4e26e3b112cf4d5f8cc759"
     },
     "frontend/modules/core/card-lifecycle.js": {
       "before": "e3c618623867201254f159d76dd76ffd4c01abfc40b6c766ed264a7323f8c9c4",
@@ -95,7 +99,7 @@
     },
     "frontend/modules/monitored-areas/i18n.js": {
       "before": "ca41b59f747d112666c9e2216ed44a254ab7f83fd25a9597615aba278d41d08f",
-      "after": "d1966b4d49da06dce6f7f76ffc9007e223f0f7f88d93a824bc72a295707b0f41"
+      "after": "902025e16435f4bae45fad4bfc575c11275751d99b40925335c4d341ba8b508d"
     },
     "frontend/modules/monitored-areas/index.js": {
       "before": "ee1151e6cdfc9fb710b75aa630738518e569f30dcc10c377e23822bc926e62fb",
@@ -163,7 +167,7 @@
     },
     "frontend/modules/monitored-areas/transfer.js": {
       "before": "7fbaba4298074e225dab000dc15deceda314178335b253503be7668f23fa1477",
-      "after": "7fbaba4298074e225dab000dc15deceda314178335b253503be7668f23fa1477"
+      "after": "4ef039303d9a8d4724a6cb4e374820d9d0a39273dd31667be9cadebecb5d1961"
     },
     "frontend/modules/sources/blitzortung.js": {
       "before": "a7c9615567e00dbf02ef37d7b730f988da8e9fab95fc15553cd29484127987c2",

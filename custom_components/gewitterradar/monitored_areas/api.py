@@ -41,6 +41,10 @@ MA_API_REGISTERED = "gewitterradar_ma_api_registered"
 # Normal requests are tiny; imports and the migration carry whole batches (Home Assistant allows 4 MB).
 REQUEST_LIMIT = 16_384
 IMPORT_LIMIT = 4 * 1024 * 1024
+# Changes are limited to REQUEST_LIMIT (see _hash). Reads get more room, but no
+# request other than an import or takeover may be arbitrarily large.
+READ_LIMIT = 262_144
+BULK_OPS = ("import_preview", "import_commit", "import_events", "migration_commit")
 
 
 class ApiError(RuntimeError):
@@ -75,6 +79,30 @@ def _payload(request, expected):
     if not isinstance(value, dict) or not set(value) <= set(expected):
         raise ApiError("invalid_request")
     return value
+
+
+def _oversized(value, limit):
+    """Stop counting as soon as the limit is passed; deep nesting counts as too large."""
+    pending, size = [(value, 0)], 0
+    while pending:
+        item, depth = pending.pop()
+        if depth > 32:
+            return True
+        if isinstance(item, str):
+            size += len(item) + 2
+        elif isinstance(item, dict):
+            size += 2
+            for key, entry in item.items():
+                size += len(str(key)) + 4
+                pending.append((entry, depth + 1))
+        elif isinstance(item, (list, tuple)):
+            size += 2
+            pending.extend((entry, depth + 1) for entry in item)
+        else:
+            size += 8
+        if size > limit:
+            return True
+    return False
 
 
 def _hash(op, request):
@@ -326,6 +354,8 @@ class Api:
             self._epoch+=1
 
     async def _dispatch(self, *, actor_user_id, is_admin, op, request):
+        if op not in BULK_OPS and _oversized(request, READ_LIMIT):
+            raise ApiError("invalid_request")
         if not actor_user_id:
             raise ApiError("unauthorized")
         if self.maintenance is not None and self.maintenance.restoring and op not in maintenance.OPS:

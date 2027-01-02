@@ -1243,6 +1243,15 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.82 DEV — 2027-01-02 (Master-Auftrag VI, Paket 2: Skalierung, Transportgrenzen) · HA 0.25.268
+
+Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+- Export: Seitenweises Lesen setzt direkt an der letzten Position fort, statt den Index ab Beginn erneut zu durchlaufen.
+- Import: Nachrichten werden nach Größe geteilt (unter der 4-MB-Grenze von Home Assistant). Passt ein Standort nicht hinein, erscheint eine verständliche Meldung; es wird nichts geändert.
+- Anfragen außer Import/Übernahme sind auf 256 KB und begrenzte Verschachtelung beschränkt.
+- Tests: Größenklassen über echtes Websocket (16 KB bis 3,6 MB, Überschreitung, Verschachtelung), lange Leser und WAL, fremde Schreibsperre, schreibgeschützter Lesezugang.
+
 ## V4.14.81 DEV — 2027-01-02 (Master-Auftrag VI, Paket 1: Consumer-Status) · HA 0.25.267
 - Consumer-Status und Aktualisierung der HA-Entitäten lesen neben der Erfassung statt in ihrem Schreibfaden; sie bremsen die Speicherung neuer Blitze nicht mehr.
 - Schneller: schnellere Zählabfrage, größerer Lese-Cache, Wiederverwendung unveränderter Zählwerte; gleichzeitige gleiche Anfragen teilen sich eine Berechnung. Zählregel unverändert (Vergleichstest).

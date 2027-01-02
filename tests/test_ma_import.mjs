@@ -26,3 +26,16 @@ test('what was exported is read back unchanged and sent in order',async()=>{
  assert.deepEqual(sentAgain,[['import_events','id1']]);
  assert.throws(()=>parseEvents('a,b\r\n1,2\r\n'),/MA_ZIP_INVALID/);
 });
+
+test('import messages stay below the server limit',async()=>{
+ const {batches,wireBytes,BATCH_BYTES,runImport}=await import('../frontend/modules/monitored-areas/transfer.js');
+ const rows=Array.from({length:600},(_,n)=>({report_id:'r'+n,provenance_json:'ü'.repeat(4000)}));
+ const parts=batches(rows);
+ assert.equal(parts.flat().length,600);
+ assert.ok(parts.every(part=>part.length<=500&&wireBytes(part)<=BATCH_BYTES+30000));
+ assert.equal(wireBytes('ü'),8);
+ const gaps=Array.from({length:5001},(_,n)=>({started_at:n,ended_at:n+1,cause:'x'}));
+ const files=new Map([['locations/1/gaps.json',new TextEncoder().encode(JSON.stringify(gaps))]]);
+ await assert.rejects(runImport({request:{locations:[{name:'a'}]},files,take:[0],withData:true,newId:()=>'id',
+  call:async()=>{throw new Error('must not be sent');}}),{code:'import_too_large'});
+});

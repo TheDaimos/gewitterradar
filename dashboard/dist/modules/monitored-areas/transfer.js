@@ -1,8 +1,8 @@
 // Export of own locations as ZIP, preview of such a file, and import as new locations.
-import {translate,usesGerman} from './i18n.js?v=41481r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41481r1';
-import {createLoader,paint} from './loading.js?v=41481r1';
-import {writeZip,readZip} from './zip.js?v=41481r1';
+import {translate,usesGerman} from './i18n.js?v=41482r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41482r1';
+import {createLoader,paint} from './loading.js?v=41482r1';
+import {writeZip,readZip} from './zip.js?v=41482r1';
 
 export const EVENT_COLUMNS=['report_id','source_key','observed_at','received_at','time_quality','strike_lat','strike_lon','location_lat','location_lon','distance_m','record_radius_m','alarm_radius_m','provenance_json'];
 export const EXPORT_MAX_EVENTS=100000;
@@ -55,6 +55,26 @@ export function parseEvents(text){
  })));
 }
 
+// The server accepts 4 MB per import message and 5000 gaps per place.
+export const MESSAGE_BYTES=3500000,BATCH_BYTES=1000000,BATCH_ROWS=500,PLACE_GAPS=5000;
+/** Size as the server counts it: characters outside ASCII are sent escaped. */
+export function wireBytes(value){
+ const text=JSON.stringify(value);let size=text.length;
+ for(let i=0;i<text.length;i++)if(text.charCodeAt(i)>126)size+=5;
+ return size;
+}
+/** Batches limited by number and by size, so no message is refused for its length. */
+export function batches(rows,maxRows=BATCH_ROWS,maxBytes=BATCH_BYTES){
+ const made=[];let part=[],size=0;
+ for(const row of rows){
+  const add=wireBytes(row)+1;
+  if(part.length&&(part.length>=maxRows||size+add>maxBytes)){made.push(part);part=[];size=0;}
+  part.push(row);size+=add;
+ }
+ if(part.length)made.push(part);
+ return made;
+}
+
 /** New locations first (one transaction), then their reports in batches. */
 export async function runImport({call,request,files,take,withData,newId,progress=()=>{}}){
  const json=name=>JSON.parse(new TextDecoder().decode(files.get(name)??new TextEncoder().encode('[]')));
@@ -65,13 +85,15 @@ export async function runImport({call,request,files,take,withData,newId,progress
   return withData&&take.includes(index)?{...own,gaps:json(`locations/${index+1}/gaps.json`),incoming:incoming(rowsOf.get(index))}:own;});
  const total=reports.reduce((n,[,rows])=>n+rows.length,0);
  const importId=newId();
- const made=await call('import_commit',{package:{...request,locations},take},importId);
+ const commit={package:{...request,locations},take};
+ if(locations.some(entry=>(entry.gaps?.length??0)>PLACE_GAPS)||wireBytes(commit)>MESSAGE_BYTES)
+  throw Object.assign(new Error('MA_IMPORT_TOO_LARGE'),{code:'import_too_large'});
+ const made=await call('import_commit',commit,importId);
  let added=0,sent=0;
  try{
   for(const [index,rows] of reports){
    const location_id=made.created.find(c=>c.index===index).location_id;
-   for(let at=0;at<rows.length;at+=500){
-    const part=rows.slice(at,at+500);
+   for(const part of batches(rows)){
     added+=(await call('import_events',{import_request_id:importId,location_id,reports:part},newId())).added;
     sent+=part.length;progress(sent,total);
    }
@@ -91,10 +113,10 @@ export function resumeRows(files,index,resume){
 /** Sends all reports again; those already stored are recognised and not added twice. */
 export async function resumeImport({call,resume,rows,newId,progress=()=>{}}){
  let added=0;
- for(let at=0;at<rows.length;at+=500){
-  const part=rows.slice(at,at+500);
+ let sent=0;
+ for(const part of batches(rows)){
   added+=(await call('import_events',{import_request_id:resume.import_request_id,location_id:resume.location_id,reports:part},newId())).added;
-  progress(at+part.length,rows.length);
+  sent+=part.length;progress(sent,rows.length);
  }
  return {added,total:rows.length};
 }
@@ -206,7 +228,7 @@ export function openTransfer(owner,{port,call,isAdmin=false,newId=()=>crypto.ran
    try{
     const done=await runImport({call,request,files,take:chosenIndexes,withData:history.box.checked,newId,progress:(n,total)=>{if(alive())loader.progress(n,total,t(`${n} von ${total} Meldungen übernommen …`,`${n} of ${total} reports imported …`));}});
     if(alive()){result.replaceChildren();status.textContent=t(`Import abgeschlossen: ${done.created} Standorte angelegt, ${done.added} Meldungen übernommen.`,`Import finished: ${done.created} places created, ${done.added} reports imported.`);}
-   }catch(error){if(alive())status.textContent=error?.code==='import_partial'?t(`Unvollständig: ${error.created} Standorte angelegt, ${error.added} von ${error.total} Meldungen übernommen. Vorhandene Daten sind unverändert; vor dem Import liegt eine Sicherung.`,`Incomplete: ${error.created} places created, ${error.added} of ${error.total} reports imported. Existing data is unchanged; a backup from before the import exists.`):REFUSED.has(error?.code)?t('Import nicht ausgeführt. Es wurde nichts verändert.','Import not performed. Nothing was changed.'):t('Ergebnis unbekannt (Verbindung unterbrochen?). Bitte die Datei erneut prüfen: Angelegte Standorte werden dort angezeigt.','Result unknown (connection lost?). Please check the file again: created places are shown there.');}
+   }catch(error){if(alive())status.textContent=error?.code==='import_too_large'?t('Die Auswahl ist zu groß für einen Import. Bitte weniger Standorte wählen. Es wurde nichts verändert.','The selection is too large for one import. Choose fewer places. Nothing was changed.'):error?.code==='import_partial'?t(`Unvollständig: ${error.created} Standorte angelegt, ${error.added} von ${error.total} Meldungen übernommen. Vorhandene Daten sind unverändert; vor dem Import liegt eine Sicherung.`,`Incomplete: ${error.created} places created, ${error.added} of ${error.total} reports imported. Existing data is unchanged; a backup from before the import exists.`):REFUSED.has(error?.code)?t('Import nicht ausgeführt. Es wurde nichts verändert.','Import not performed. Nothing was changed.'):t('Ergebnis unbekannt (Verbindung unterbrochen?). Bitte die Datei erneut prüfen: Angelegte Standorte werden dort angezeigt.','Result unknown (connection lost?). Please check the file again: created places are shown there.');}
    finally{loader.stop();pick.disabled=false;start.disabled=false;}
   };
  }
