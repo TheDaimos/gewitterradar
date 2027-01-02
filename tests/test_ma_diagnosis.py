@@ -207,3 +207,113 @@ def test_the_store_offer_is_reported_only_when_it_is_older_than_the_installation
     assert store_offer([entity("v99.0")]) is None
     assert store_offer([entity("v4.13", state="off")]) is None  # skipped or up to date
     assert store_offer([entity("v1.0", title="Something else")]) is None
+
+
+def test_damaged_and_unknown_backup_files_are_reported_and_kept(tmp_path):
+    from custom_components.gewitterradar.monitored_areas import db_analysis
+
+    broken = tmp_path / "monitored_areas-v12-broken.sqlite3"
+    broken.write_bytes(b"not a database")
+    (tmp_path / "leftover.tmp").write_bytes(b"x")
+    found = db_analysis.check_backups(tmp_path)
+    assert found == {"verified": 0, "broken": [broken.name], "unrecognised_files": 1, "removed": 0}
+    assert broken.exists() and (tmp_path / "leftover.tmp").exists()
+    assert db_analysis.check_backups(tmp_path / "missing")["verified"] == 0
+
+
+def test_a_passive_checkpoint_does_not_wait_for_a_reader(tmp_path):
+    import sqlite3
+    import time
+
+    from custom_components.gewitterradar.monitored_areas import db_analysis
+
+    path = tmp_path / "x.sqlite3"
+    writer = sqlite3.connect(path, isolation_level=None)
+    writer.execute("PRAGMA journal_mode=WAL")
+    writer.execute("CREATE TABLE t(x)")
+    reader = sqlite3.connect(path, isolation_level=None)
+    reader.execute("BEGIN")
+    reader.execute("SELECT * FROM t").fetchall()
+    writer.execute("INSERT INTO t VALUES (1)")
+    began = time.monotonic()
+    assert db_analysis.checkpoint(writer)["complete"] is False
+    assert time.monotonic() - began < 1
+    reader.execute("ROLLBACK")
+    assert db_analysis.checkpoint(writer)["complete"] is True
+
+
+def test_growth_is_forecast_only_from_at_least_a_week():
+    import sqlite3
+
+    from custom_components.gewitterradar.monitored_areas import db_analysis
+
+    c = sqlite3.connect(":memory:")
+    c.execute("CREATE TABLE lightning_reports(received_at INTEGER,origin TEXT)")
+    now = 100 * db_analysis.DAY_US
+    c.executemany("INSERT INTO lightning_reports VALUES (?,'live')",
+                  [(now - n * db_analysis.DAY_US // 10,) for n in range(100)])
+    forecast = db_analysis._forecast(c, now, 1000, 10**9)
+    assert forecast["available"] and forecast["estimated"] and 9 <= forecast["reports_per_day"] <= 11
+    assert 90_000 <= forecast["days_until_full"] <= 112_000
+    assert not db_analysis._forecast(c, now - 5 * db_analysis.DAY_US, None, 1)["available"]
+
+
+async def test_a_running_diagnosis_can_be_cancelled_between_categories(
+    hass, hass_ws_client, hass_access_token, tmp_path
+):
+    assert await async_setup_component(hass, "websocket_api", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    hass.config.config_dir = str(tmp_path)
+    entry = MockConfigEntry(domain=DOMAIN, title="GewitterRadar",
+                            options={**DEFAULT_OPTIONS, CONF_MONITORED_AREAS_ENABLED: True})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    api = entry.runtime_data.monitored_areas.api
+    gate, reached = asyncio.Event(), asyncio.Event()
+
+    async def slow(_profile):
+        reached.set()
+        await gate.wait()
+        return diagnosis.result("ready")
+
+    async def later(_profile):
+        return diagnosis.result("ready")
+
+    api.hub.register("slow", "Slow", slow)
+    api.hub.register("later", "Later", later)
+    admin = await hass_ws_client(hass, hass_access_token)
+    operation, prefix = str(uuid4()), "gewitterradar/monitored_areas/"
+    await admin.send_json_auto_id({"type": prefix + "diagnostics_bundle", "schema": 1, "request": {
+        "payload": {"categories": ["slow", "later"]}, "operation_id": operation}})
+    await reached.wait()
+    await admin.send_json_auto_id({"type": prefix + "operation_cancel", "schema": 1,
+                                   "request": {"payload": {"operation_id": operation}}})
+    assert (await admin.receive_json())["result"] == {"accepted": True}
+    gate.set()
+    bundle = (await admin.receive_json())["result"]
+    assert bundle["completeness"]["cancelled"] and not bundle["completeness"]["complete"]
+    await admin.send_json_auto_id({"type": prefix + "operation_get", "schema": 1,
+                                   "request": {"payload": {"operation_id": operation}}})
+    assert (await admin.receive_json())["result"]["status"] == "cancelled"
+
+    # The client goes away while work is running: a new connection learns the outcome.
+    gate.clear()
+    reached.clear()
+    second = str(uuid4())
+    leaving = await hass_ws_client(hass, hass_access_token)
+    await leaving.send_json_auto_id({"type": prefix + "diagnostics_bundle", "schema": 1, "request": {
+        "payload": {"categories": ["slow"]}, "operation_id": second}})
+    await reached.wait()
+    await leaving.close()
+    gate.set()
+    for _ in range(50):
+        await admin.send_json_auto_id({"type": prefix + "operation_get", "schema": 1,
+                                       "request": {"payload": {"operation_id": second}}})
+        status = (await admin.receive_json())["result"]["status"]
+        if status != "running":
+            break
+        await asyncio.sleep(0.02)
+    assert status in ("succeeded", "unknown"), status
+    print("DISCONNECT", status)
+    assert await hass.config_entries.async_unload(entry.entry_id)

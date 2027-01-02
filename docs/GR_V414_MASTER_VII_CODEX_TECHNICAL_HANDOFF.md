@@ -79,7 +79,11 @@ kommt als Antwort des auslösenden Aufrufs), started_at, updated_at, finished_at
   `integrity`, `foreign_keys` (Prüfung), Kategorie-IDs (Diagnosepaket). Unbekannte Phasen neutral anzeigen.
 - Nur im Speicher, je Benutzer, beendete höchstens 15 Minuten. Nach Neustart oder Ablauf meldet
   `operation_get` `status: "unknown"` → Zustand neu prüfen, nicht als Erfolg werten.
-- Verbindungsabbruch: Vorgang `unknown` mit `error: "connection_lost"`; die Arbeit kann trotzdem fertig werden.
+- Verbindungsabbruch: Die Arbeit läuft serverseitig weiter (getestet); nach Wiederverbindung mit derselben
+  `operation_id` abfragen. `unknown` mit `error: "connection_lost"` nur, wenn der Server den Aufruf abbricht.
+- Das Ergebnis geht nur an die auslösende Verbindung. Nach einem Abbruch Bericht/Analyse neu anfordern.
+- Sicherung, Wiederherstellung, Wartungsaktion und Diagnosepaket erscheinen auch ohne `operation_id` in
+  `operation_list`; die übrigen nur mit.
 - Abbrechen nur bei `cancellable: true` (derzeit Diagnosepaket, zwischen zwei Kategorien).
 - Gleiche laufende `operation_id` → `operation_running`.
 
@@ -174,6 +178,10 @@ kommt als Antwort des auslösenden Aufrufs), started_at, updated_at, finished_at
 
 ## Integrationspunkte und Grenzen
 
+- Referenzablauf Client: `operation_id` erzeugen, Aufruf starten, nach 500 ms `operation_get` etwa alle
+  500 ms, ab 2 s Details zeigen, beim Antworteingang oder Endstatus aufhören. Im Frontend noch **nicht** eingebaut.
+- Der Diagnose-Download im Wartungsfenster enthält bereits `diagnosis`.
+- Nicht anfassen ohne Not: `location-manager.js`, Navigation, Premium-CSS, gemeinsame Menüs, Dialoggestaltung, Symbole.
 - Server ist die Quelle für Backend-Kategorien. Browserseitige Diagnosen (Module, Datenquellen, Karte,
   Wetter-Engine) bleiben an ihren bisherigen Einstiegspunkten; Zusammenführung siehe Abschlussbericht VII.
 - Nicht umgesetzt: sichtbare Oberfläche, ZIP-Export, historischer Verlauf von Befunden (`since` meist null).
