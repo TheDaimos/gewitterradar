@@ -10,6 +10,15 @@ Diese Datei listet **alle Änderungen, die Claude an GewitterRadar vorgenommen h
 
 ---
 
+## V4.14.81–83 DEV · 02.01.2027 · Status-Performance, Skalierung, Transportgrenzen, Diagnose (Master-Auftrag VI)
+
+- **Stand:** implementiert und lokal getestet, auf `feature/v4.14-monitored-areas` gepusht. Nicht installiert, nicht auf HA DEV geprüft, nicht abgenommen. Schema V12 unverändert.
+- **Commits:** `ed6d361b` (.81), `05bf45c4` (.82), `13773224` (.83); installierbar `47ac1c81` (CI-Spiegel).
+- **Wichtig für neue Arbeit:** Statusabfragen laufen über `Database.async_read(..., status=True)` mit `database.memo`; lange Lesevorgänge nie auf dem Schreib-Thread ausführen. Neue API-Operationen brauchen einen Fall in `tests/test_ma_rights.py`.
+- **Inhalt:** siehe CHANGELOG. **Bericht:** [Abschlussbericht VI](GR_V414_MASTER_VI_ABSCHLUSSBERICHT_2027-01-02.md).
+
+---
+
 ## V4.14.74–80 DEV · 01./02.01.2027 · Auswahllisten, Fenster, Import-Fehler, Diagnose
 
 - **Stand:** 4.14.74–76 von Christian installiert; Auswahllisten und Fenster am Telefon abgenommen. 4.14.77–80 (Master-Auftrag V) implementiert und lokal getestet, CI grün, nicht installiert. Kein Schemawechsel (V12).
