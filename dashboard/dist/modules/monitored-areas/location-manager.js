@@ -1,6 +1,7 @@
-import {translate,localize} from './i18n.js?v=41487r1';
+import {translate,localize} from './i18n.js?v=41488r1';
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
-import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41487r1';
+import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41488r1';
+import {installBplusNavigation} from './bplus-navigation.js?v=41488r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -351,12 +352,12 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
 `;
   const panel=document.createElement('section');panel.className='gr-ma-panel gr-ma-premium-frame';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null,mobileWorkspace=null,closed=false;
+  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null,mobileWorkspace=null,navigation=null,closed=false;
   const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES+MA_METAL_CONTROLS_STYLES;style.textContent+=MONITOR_STYLES;
   const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label',say('Ausgewählter Standort','Selected location'));
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
-    if(closed)return;closed=true;releaseLayer?.();mobileWorkspace?.dispose();for(const timer of tapTimers)clearTimeout(timer);tapTimers.clear();
+    if(closed)return;closed=true;navigation?.dispose();releaseLayer?.();mobileWorkspace?.dispose();for(const timer of tapTimers)clearTimeout(timer);tapTimers.clear();
     owner.shadow.getElementById('gr-ma-geopoint-window')?.__dispose?.();
     owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
     owner.shadow.getElementById('gr-ma022-overlay')?.__dispose?.();
@@ -561,12 +562,13 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     if(!list.children.length)list.append(node('p',t.empty));
     list.scrollTop=scrollBefore;
     if(!feedback.textContent)notice(!state.enabled?t.setupHint:plan.canRename?t.dbHint:t.legacyHint);
+    navigation?.refresh();
   };
   const openOverview=async()=>{
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
     const profileAtOpen=String(owner._settingsVault?.profile?.id||'legacy');
     const before=planLocations(state);
-    const module=await import('./location-overview.js?v=41487r1');
+    const module=await import('./location-overview.js?v=41488r1');
     if(!root.isConnected||state.busy||!verifyContext()||String(owner._settingsVault?.profile?.id||'legacy')!==profileAtOpen)return;
     module.openLocationOverview(owner,{
       bindKeys:bindPremiumModalKeys,
@@ -1179,5 +1181,20 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     finally{state.busy=false;reloadButton.disabled=false;render();}
   };
   mobileWorkspace=installMobileWorkspace({root,panel,header,tools,filterRow,actionRow,alphabet,reloadButton,profileButton,selectVisibleButton,selectionToolbar,list,context,language,onDetails:()=>{if(!detailWindow){const plan=planLocations(state),place=[...plan.active,...plan.archived].find(p=>p.uid===activeLocation);if(place)showDetails(place);else context.replaceChildren(node('p',t.empty));}}});
-  filter.addEventListener('input',render);sorter.addEventListener('change',render);monitorFilter.addEventListener('change',render);render();void readMonitoring();const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first){activeLocation=first.uid;if((globalThis.visualViewport?.width||innerWidth)>600)showDetails(first);}filter.focus({preventScroll:true});return root;
+  const activePlace=()=>{const p=planLocations(state);return [...p.active,...p.archived].find(place=>place.uid===activeLocation);};
+  navigation=installBplusNavigation({root,panel,header,locations:[tools,selectionToolbar,workspace],say,
+    activeElement:()=>owner.shadow.activeElement||document.activeElement,
+    actions:[
+      {id:'create',group:say('Standorte','Locations'),label:t.createNew,note:say('Vorhandene Ortssuche und Koordinatenübernahme','Existing place search and coordinates'),run:()=>createButton.click(),disabled:()=>createButton.disabled},
+      {id:'map',group:say('Standorte','Locations'),label:t.overview,run:()=>overviewButton.click(),disabled:()=>overviewButton.disabled},
+      {id:'capture',group:say('Erfassung und Quellen','Capture and sources'),label:say('Erfassung und Versand','Capture and sending'),note:say('Serverfreigaben, Statistik und Sicherung','Server activation, statistics and backup'),run:()=>openActivation(),hidden:()=>!isAdmin||typeof openActivation!=='function',disabled:()=>state.busy||state.mode!=='db_active'},
+      {id:'notifications',group:say('Benachrichtigungen','Notifications'),label:say('Benachrichtigungen für den ausgewählten Standort','Notifications for selected location'),run:()=>openNotifications(activePlace()),hidden:()=>typeof openNotifications!=='function',disabled:()=>state.busy||!activePlace()},
+      {id:'journal',group:say('Verlauf und Analysen','History and analysis'),label:say('Blitzjournal und Auswertungen','Lightning journal and analysis'),run:()=>openJournal(activePlace()),hidden:()=>typeof openJournal!=='function',disabled:()=>state.busy||!activePlace()},
+      {id:'profiles',group:say('Verwaltung','Management'),label:t.profiles,run:()=>profileButton.click(),disabled:()=>profileButton.disabled},
+      {id:'transfer',group:say('Verwaltung','Management'),label:say('Export & Import','Export & import'),run:()=>openTransfer(),hidden:()=>typeof openTransfer!=='function',disabled:()=>state.busy||state.mode!=='db_active'},
+      {id:'migration',group:say('Verwaltung','Management'),label:t.migration,run:()=>migrationButton.click(),hidden:()=>migrationButton.hidden,disabled:()=>migrationButton.disabled}
+    ]});
+  filter.addEventListener('input',render);sorter.addEventListener('change',render);monitorFilter.addEventListener('change',render);render();void readMonitoring();
+  const first=planLocations(state).active[0]||planLocations(state).archived[0];if(first){activeLocation=first.uid;if((globalThis.visualViewport?.width||innerWidth)>600)showDetails(first);}
+  navigation.refresh();navigation.focus();return root;
 }

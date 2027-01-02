@@ -35,8 +35,13 @@ assert.equal(provenance.deployment.channel,expectedChannel);
 if(draFeatureCandidate) {
   // Check intent without locking all future V4.14 DEV builds to MA-020's
   // original 4.14.2 identity. Exact version parity is asserted above.
-  assert.match(provenance.deployment.purpose,/MA-020.*DEV VM109.*NOT FINAL/);
-  assert.match(provenance.deployment.purpose,/no production installation/);
+  if(Number(release.version.split('.')[2])>=88){
+    assert.match(provenance.deployment.purpose,/Premium Compact B\+.*NOT FINAL/);
+    assert.match(provenance.deployment.purpose,/no VM109 or production installation/);
+  }else{
+    assert.match(provenance.deployment.purpose,/MA-020.*DEV VM109.*NOT FINAL/);
+    assert.match(provenance.deployment.purpose,/no production installation/);
+  }
 }
 const deploy=JSON.parse(await read('deploy-relay.json')),channel=JSON.parse(await read('deploy-relay-channel.json'));
 assert.equal(deploy.source.repository,'TheDaimos/gewitterradar');

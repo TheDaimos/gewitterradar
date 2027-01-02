@@ -2,7 +2,7 @@
 **Operative Single Source of Truth für alle Codex-Sitzungen.** Bei jeder Wiederaufnahme **zuerst dieses Dokument** lesen. Aufgabenbeschreibung: [MASTER](GR_V414_CODEX_PREMIUM_COMPACT_BPLUS_MASTER.md). Wiederanlauf: [RESUME](GR_V414_CODEX_BPLUS_RESUME.md).
 
 ## Aktueller Stand (Codex, 2027-01-02)
-- **Status:** P0 abgeschlossen und gepusht; P1 als nächstes in Arbeit. Noch kein installierbarer B+-UI-Meilenstein.
+- **Status:** P1 implementiert und lokal geprüft; 4.14.88 DEV / HA 0.25.274. P2 als nächstes.
 - **Zielbranch:** `feature/v4.14-monitored-areas`, keine zusätzlichen Branches.
 - **Technische Baseline laut MASTER VII:** GR V4.14.87 DEV / HA 0.25.273, Code `86e2b148` (vor Beginn mit Remote-HEAD abgleichen).
 - **Remote-HEAD vor Anlegen dieser Auftragsdateien:** `2510be7e7b5db123e10449446a03dcd87c26e918`. **Nach Dokumenten-Commit verändert; vor Beginn unbedingt live prüfen.**
@@ -17,7 +17,7 @@
 | Paket | Umfang / Abnahme | Status | Code-Commit | Tests / Screenshots / offene Punkte |
 |---|---|---|---|---|
 | P0 | Repository/Verträge/MA-Funktionsinventar/Schutzmatrix/Version | ☑ geprüft | 6ba0a88906f5281f15b6ea562475b6c4c1b25bcc | Guard 180/180; Import/Analyseexport 5/5; P0-Bericht |
-| P1 | Sidebar dock/overlay; Navigation, Startübersicht, Back/State | ◐ in Arbeit | – | Noch keine Runtimeänderung committed |
+| P1 | Sidebar dock/overlay; Navigation, Startübersicht, Back/State | ☑ geprüft | siehe P1-Bericht / Paket-Commit | Node 7/7, Browser 21/6 Viewports, Build PASS, Guard 180/180 |
 | P2 | Liste, Auswahl, Fadenkreuz, Kontextmenü, echte Statuslogik | ☐ offen | – | – |
 | P3 | Detail-Hero-Karte/Fade, Name/Status/Koordinaten, Copy | ☐ offen | – | – |
 | P4 | Dropdowns/Buttons/Labels; Inline Tracker + HA-Entitäten | ☐ offen | – | – |
@@ -29,7 +29,7 @@
 **Statuswerte:** ☐ offen · ◐ in Arbeit · ☑ implementiert + Testnachweis · ⚠ blockiert/Teilstand. Ein „grün“ ohne Test/SHA ist nicht zulässig. Tests nur mit echter Ausführung als bestanden kennzeichnen.
 
 ## Aktuell aktive Arbeit
-- **Aktives Paket:** P1.
+- **Aktives Paket:** P2.
 - **Genauer letzter abgeschlossener Arbeitsschritt:** P0-Commit und Push; siehe `GR_V414_CODEX_BPLUS_P0.md`.
 - **Offene Arbeitsdateien:** nur dieses Fortschrittsjournal; alte unversionierte Arbeitsordner erhalten, nicht übernehmen. Vor Fortsetzung erneut `git status --short` prüfen.
 - **Nächster minimaler Arbeitsblock:** `bplus-navigation.js` mit reinem Dock-/History-Modell und isolierter Produktions-Shell; tatsächlichen Manager-DOM einhängen, Profile/Scroll/Fokus erhalten.
@@ -65,3 +65,6 @@ In jeder folgenden Sitzung diesen Abschnitt mit **echten** Ergebnissen ersetzen/
 - Hauptkonfigurationsmenü: sämtliche UI-Quellen einschließlich controls.js, skeleton.js, gr-select.js und gemeinsame Premium-/Fullscreen-/Weatherquellen im Byte-Guard. Spiegel/Versionsmetadaten sind nicht mit Originalquellen gleichzusetzen.
 
 **Regel:** Nach jedem Paket und **vor Sitzungsende/Limit** den Zustand committen und auf dem einzigen Zielbranch pushen; wenn Push nicht möglich, lokale SHA + konkrete Ursache festhalten. Nicht den nächsten Lauf in einer unklaren halbfertigen Umschreibung zurücklassen.
+
+## P1 — 2027-01-02
+P1 produktiv implementiert, siehe [P1](GR_V414_CODEX_BPLUS_P1.md). Lokale Prüfungen Node 7/7, Produktions-DOM-Browser 21 in sechs Viewports, Guard 180/180, deterministischer Frontend-Build PASS. Reine MA-Importquery-Ausnahme controls.js im Guard dokumentiert; keine Menügestaltung/Logik geändert. Version 4.14.88 / HA 0.25.274. Keine Installation, keine Betreiberabnahme. Paket-Code und Spiegel werden gemeinsam committed; SHA/Push anschließend hier ergänzen. Alte unversionierte Arbeitsordner inklusive .bplus-work nicht übernehmen. Nächste Datei location-manager.js, Zeilenrenderer und Kontextmenü (P2). Keine laufenden Tests.

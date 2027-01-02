@@ -1,6 +1,6 @@
 // CSV and PDF of the MA evaluations. Same writer and cell protection as the journal.
-import {translate,pdfLanguage} from './i18n.js?v=41487r1';
-import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41487r1';
+import {translate,pdfLanguage} from './i18n.js?v=41488r1';
+import {assemblePdf,literal,cell,kilometres,dateText,timeText,gapText} from './journal-export.js?v=41488r1';
 
 const say=(en,language)=>(de,english)=>language?translate(language,de,english):en?english:de;
 export const durationText=micros=>{const minutes=Math.round(micros/6e7),hours=Math.floor(minutes/60);return hours?`${hours} h ${minutes%60} min`:`${minutes} min`;};

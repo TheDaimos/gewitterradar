@@ -1,10 +1,10 @@
 {
   "schema": "gewitterradar.dra-deployment-provenance.v1",
-  "productVersion": "4.14.87",
-  "build": "V4.14.87-DEV-2027-01-01",
-  "runtimeRevision": "41487r1",
-  "moduleSetId": "E414-87A1",
-  "baselineFeatureHead": "d6be40506583d90ee7939337feacc9d97662db69",
+  "productVersion": "4.14.88",
+  "build": "V4.14.88-DEV-2027-01-02",
+  "runtimeRevision": "41488r1",
+  "moduleSetId": "E414-88A1",
+  "baselineFeatureHead": "9b29a9fc380cea978474b2e6b9bb7b33aea0a534",
   "parity": {
     "generator": "scripts/generate-medallion-arrow-fit-matrix.cjs",
     "mode": "ci-offline-r19-center-aware-fit",
@@ -18,7 +18,7 @@
   },
   "deployment": {
     "channel": "feature/v4.14-monitored-areas",
-    "purpose": "MA-020 SQLite safeguards retained; DEV VM109 Monitored Areas repeat protection for identical normalised strike data within 120 s; no schema change; switches unchanged; NOT FINAL; no production installation",
+    "purpose": "Premium Compact B+ P1: MA-only navigation and dock/overlay; DEV candidate, P2-P8 pending; NOT FINAL; no VM109 or production installation",
     "productBehaviorUnchanged": false,
     "fitDataAutoApply": false,
     "previousRealMatrixAccepted": true,

@@ -1,8 +1,8 @@
 // Admin switch for the optional HA entities of one location, with the recorder hint.
 // Read-only apart from that one switch. Server values are rendered as text only.
-import {translate,usesGerman} from './i18n.js?v=41487r1';
-import {element as el,premiumDialog} from './premium-dialog.js?v=41487r1';
-import {createLoader} from './loading.js?v=41487r1';
+import {translate,usesGerman} from './i18n.js?v=41488r1';
+import {element as el,premiumDialog} from './premium-dialog.js?v=41488r1';
+import {createLoader} from './loading.js?v=41488r1';
 
 export const RECORDER_YAML=`recorder:
   exclude:
