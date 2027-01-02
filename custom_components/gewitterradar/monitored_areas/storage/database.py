@@ -44,6 +44,7 @@ class Database:
         self._status_slot = asyncio.Semaphore(1)
         # Reusable status aggregates; emptied whenever the database is (re)opened.
         self.memo: dict = {}
+        self.check_state = "passed"  # passed / running / failed: the check made when opening
         # Durations of consumer status reads since start, including waiting; numbers only.
         self.status_latency = {"count": 0, "last_ms": None, "max_ms": None}
 
@@ -57,6 +58,10 @@ class Database:
             self._status = fault_status(code, operation, reusable)
             if not reusable:
                 self._accepting = False
+
+    @property
+    def path(self) -> Path:
+        return self._path
 
     @property
     def running(self) -> bool:

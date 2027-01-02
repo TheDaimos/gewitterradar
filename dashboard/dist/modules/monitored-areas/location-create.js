@@ -1,6 +1,6 @@
 /** MA-023: explicit manual SQLite location create, no implicit tracker creation. */
 import {parseCoordinates} from './location-port.js';
-import {localize} from './i18n.js?v=41483r1';
+import {localize} from './i18n.js?v=41484r1';
 const node=(tag,value='')=>{const el=document.createElement(tag);el.textContent=String(value);return el;};
 const button=(text,handler)=>{const el=node('button',text);el.type='button';el.addEventListener('click',handler);return el;};
 export function candidateMatches(places,candidate,epsilon=0.00001){

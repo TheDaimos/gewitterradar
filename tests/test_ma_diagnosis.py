@@ -1,0 +1,177 @@
+"""Central diagnosis, database analysis, safe maintenance and progress over the real WebSocket."""
+import asyncio
+import json
+from uuid import uuid4
+
+from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.gewitterradar.build_info import BUILD_VERSION
+from custom_components.gewitterradar.const import DEFAULT_OPTIONS, DOMAIN
+from custom_components.gewitterradar.monitored_areas import diagnosis, operations
+from custom_components.gewitterradar.monitored_areas.config import CONF_MONITORED_AREAS_ENABLED
+from custom_components.gewitterradar.monitored_areas.diagnosis_catalog import CATALOG
+
+from .test_ma_capture import confirm_cutover
+
+NAME = "Geheimort"
+
+
+async def test_hub_isolates_broken_categories_and_says_what_is_missing():
+    hub = diagnosis.Hub()
+    calls = {"flaky": 0}
+
+    async def fine(_profile):
+        return diagnosis.result("ready", {"n": 1})
+
+    async def broken(_profile):
+        raise RuntimeError("secret text " + NAME)
+
+    async def slow(_profile):
+        await asyncio.sleep(5)
+
+    async def wrong(_profile):
+        return {"state": "great"}
+
+    async def flaky(_profile):
+        calls["flaky"] += 1
+        if calls["flaky"] > 1:
+            raise OSError
+        return diagnosis.result("ready", {"old": True})
+
+    hub.register("fine", "Fine", fine, compact=True)
+    hub.register("broken", "Broken", broken)
+    hub.register("slow", "Slow", slow, timeout=0.05)
+    hub.register("wrong", "Wrong", wrong)
+    hub.register("flaky", "Flaky", flaky)
+    first = await hub.bundle()
+    second = await hub.bundle()
+    done = second["completeness"]
+    assert (done["succeeded"], done["timed_out"]) == (["fine"], ["slow"])
+    assert done["failed"] == ["broken", "wrong", "flaky"] and not done["complete"]
+    assert second["categories"]["broken"]["state"] == "unknown" and NAME not in json.dumps(second)
+    assert second["categories"]["flaky"]["stale_data"] == {"old": True} and done["stale"] == ["flaky"]
+    assert first["overall_state"] == "unknown" and set(second["help"]) == {"category_failed", "category_timeout"}
+    compact = await hub.bundle("compact")
+    assert compact["completeness"]["expected"] == ["fine"] and compact["completeness"]["complete"]
+    assert not compact["completeness"]["covers_all_categories"]
+    chosen = await hub.bundle("full", ["fine"])
+    assert chosen["overall_state"] == "ready" and len(chosen["completeness"]["skipped"]) == 4
+    stopped = await hub.bundle(cancelled=lambda: True)
+    assert stopped["completeness"]["cancelled"] and not stopped["completeness"]["complete"]
+    for bad in ({"profile": "all"}, {"categories": ["nope"]}, {"categories": []}):
+        try:
+            await hub.bundle(**bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+
+
+def test_catalog_is_complete_in_both_languages():
+    kinds = {"read", "change", "maintenance", "external"}
+    for code, item in CATALOG.items():
+        assert item["title"]["de"] and item["title"]["en"] and item["verify"]["en"], code
+        assert all(step["kind"] in kinds and step["de"] and step["en"] for step in item["steps"]), code
+
+
+def test_progress_shows_a_percentage_only_for_counted_work():
+    registry = operations.Registry()
+    item = registry.start("backup_create", "u1", operation_id="a", cancellable=False)
+    token = registry.bind(item)
+    operations.report_progress(phase="copying")
+    assert item.as_dict()["percent"] is None
+    operations.report_progress(done=1, total=4)
+    assert item.as_dict()["percent"] == 25
+    operations.report_progress(phase="verifying")
+    assert item.as_dict()["percent"] is None
+    registry.release(token)
+    operations.report_progress(phase="ignored")
+    assert item.phase == "verifying" and not registry.cancel("u1", "a") and registry.get("u2", "a") is None
+    try:
+        registry.start("x", "u1", operation_id="a")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("same running id")
+    item.finish("succeeded")
+    for number in range(80):
+        registry.start("x", "u1", operation_id=str(number)).finish("succeeded")
+    assert len(registry.list("u1")) <= operations.KEEP + 1
+
+
+async def test_diagnosis_analysis_and_maintenance_over_the_websocket(
+    hass, hass_ws_client, hass_access_token, hass_read_only_access_token, tmp_path
+):
+    assert await async_setup_component(hass, "websocket_api", {})
+    assert await async_setup_component(hass, DOMAIN, {})
+    hass.config.config_dir = str(tmp_path)
+    entry = MockConfigEntry(domain=DOMAIN, title="GewitterRadar",
+                            options={**DEFAULT_OPTIONS, CONF_MONITORED_AREAS_ENABLED: True})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    runtime = entry.runtime_data.monitored_areas
+    admin = await hass_ws_client(hass, hass_access_token)
+    reader = await hass_ws_client(hass, hass_read_only_access_token)
+
+    async def send(client, op, payload=None, **extra):
+        await client.send_json_auto_id({"type": "gewitterradar/monitored_areas/" + op, "schema": 1,
+                                        "request": {"payload": payload or {}, **extra}})
+        return await client.receive_json()
+
+    await admin.send_json_auto_id({"type": "gewitterradar/settings/create", "schema": 1, "build": BUILD_VERSION,
+                                   "request": {"requestId": uuid4().hex, "name": "own"}})
+    profile = (await admin.receive_json())["result"]["profile"]["id"]
+    await confirm_cutover(runtime.database,
+                          hass.auth.async_validate_access_token(hass_access_token).user.id, profile)
+    place = {"name": NAME, "lat": 47.1234, "lon": 8.4321, "record_radius_m": 80000, "alarm_radius_m": 80000}
+    made = await send(admin, "import_commit", {"package": {"format": "gewitterradar-ma-export",
+                      "format_version": 1, "locations": [place]}, "take": [0]},
+                      profile_id=profile, request_id=str(uuid4()))
+    assert made["success"], made
+
+    catalog = (await send(reader, "diagnostics_catalog"))["result"]
+    assert "capture" in [c["id"] for c in catalog["categories"]] and catalog["catalog"]
+    for op, payload in (("diagnostics_bundle", {}), ("database_analysis", {}),
+                        ("maintenance_run", {"action": "checkpoint", "confirm": True}),
+                        ("maintenance_preview", {"action": "checkpoint"})):
+        assert (await send(reader, op, payload))["error"]["code"] == "forbidden", op
+
+    operation = str(uuid4())
+    for kind in ("compact", "full", "support"):
+        reply = await send(admin, "diagnostics_bundle", {"profile": kind},
+                           operation_id=operation if kind == "full" else str(uuid4()))
+        assert reply["success"], reply
+        bundle = reply["result"]
+        assert bundle["completeness"]["complete"], (bundle["completeness"], bundle["findings"])
+        text = json.dumps(bundle)
+        for secret in (NAME, "47.1234", "8.4321", profile, made["result"]["created"][0]["location_id"],
+                       hass.auth.async_validate_access_token(hass_access_token).user.id):
+            assert secret not in text, (kind, secret)
+    assert bundle["categories"]["support"]["state"] == "ready"
+    assert bundle["categories"]["database"]["data"]["analysis"]["measured"]["counts"]["locations"] == 1
+    watched = (await send(admin, "operation_get", {"operation_id": operation}))["result"]
+    assert watched["status"] == "succeeded" and watched["type"] == "diagnostics_bundle"
+    assert (await send(reader, "operation_get", {"operation_id": operation}))["result"]["status"] == "unknown"
+    assert (await send(reader, "operation_list"))["result"]["operations"] == []
+
+    analysis = (await send(admin, "database_analysis"))["result"]
+    assert analysis["estimated"]["forecast"] == {"available": False, "reason": "not_enough_data",
+                                                 "observed_days": 0}
+    plan = (await send(admin, "maintenance_preview", {"action": "checkpoint"}))["result"]
+    assert plan["requires_confirmation"] and not plan["deletes_data"]
+    refused = await send(admin, "maintenance_run", {"action": "checkpoint"})
+    assert refused["error"]["code"] == "confirmation_required"
+    assert (await send(admin, "maintenance_run", {"action": "vacuum"}))["error"]["code"] == "invalid_request"
+    done = await send(admin, "maintenance_run", {"action": "checkpoint", "confirm": True})
+    assert done["result"]["result"]["complete"], done
+    assert (await send(admin, "maintenance_run", {"action": "check_database"}))["result"]["result"]["ok"]
+    backup = str(uuid4())
+    assert (await send(admin, "backup_create", operation_id=backup, profile_id=profile))["success"]
+    seen = (await send(admin, "operation_get", {"operation_id": backup}))["result"]
+    assert seen["status"] == "succeeded" and seen["phase"] == "verifying", seen
+    checked = (await send(admin, "maintenance_run", {"action": "check_backups"}))["result"]["result"]
+    assert checked["verified"] >= 1 and checked["broken"] == [] and checked["unrecognised_files"] == 0, checked
+    listed = (await send(admin, "operation_list"))["result"]["operations"]
+    assert {"backup_create", "maintenance_run", "diagnostics_bundle"} <= {o["type"] for o in listed}
+    assert await hass.config_entries.async_unload(entry.entry_id)

@@ -17,4 +17,7 @@ async def async_get_config_entry_diagnostics(hass, entry) -> dict:
         except Exception as exc:  # a broken database is when this is needed
             report = {"error": type(exc).__name__}
     data["monitored_areas"] = {"report": report, "capture": runtime._diagnostics()}
+    hub = getattr(getattr(runtime, "api", None), "hub", None)
+    if hub is not None:  # the same categories as in the app; older keys stay unchanged
+        data["monitored_areas"]["diagnosis"] = await hub.bundle("full")
     return data

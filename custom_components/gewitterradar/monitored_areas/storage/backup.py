@@ -90,7 +90,14 @@ def create_backup(conn, db_path, *, free_bytes=None, origin="manual"):
             raise MigrationBlocked("backup_exists")
         target = sqlite3.connect(partial)
         try:
-            conn.backup(target)
+            from ..operations import report_progress
+
+            def copied(_status, remaining, total):
+                report_progress(done=total - remaining, total=total)
+
+            report_progress(phase="copying")
+            conn.backup(target, pages=4096, progress=copied, sleep=0)
+            report_progress(phase="verifying")
             target.execute("PRAGMA journal_mode=DELETE")
             check_integrity(target)
             counts = row_counts(target)

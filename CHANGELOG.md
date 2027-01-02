@@ -1243,6 +1243,14 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.84 DEV — 2027-01-02 (Master-Auftrag VII, Paket 1: Diagnose, Datenbankanalyse, Vorgänge) · HA 0.25.270
+
+Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+- Gemeinsamer Diagnosekern mit Kategorien, Zuständen, Fehlerisolierung, Profilen Compact/Full/Support und Vollständigkeitsnachweis; HA-Diagnosedownload nutzt ihn zusätzlich.
+- Maßnahmenkatalog (de/en), Datenbankanalyse, sichere Wartung (Prüfung, Sicherungsprüfung, WAL-Checkpoint), Vorgangsfortschritt.
+- Neue Admin-Befehle ohne sichtbare Oberfläche; Vertrag in `docs/GR_V414_MASTER_VII_CODEX_TECHNICAL_HANDOFF.md`.
+
 ## V4.14.83 DEV — 2027-01-02 (Master-Auftrag VI, Paket 3: Diagnose, Rechte) · HA 0.25.269
 
 Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.

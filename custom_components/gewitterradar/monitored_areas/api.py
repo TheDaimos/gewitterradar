@@ -12,7 +12,9 @@ import time
 from uuid import UUID, uuid4
 
 from .identity import Links, ProfileNotVerified
-from . import analysis, consumer, journal, maintenance, transfer
+from . import analysis, consumer, db_analysis, journal, maintenance, transfer
+from . import operations as progress
+from .diagnosis_catalog import CATALOG
 from .locations import _coord, _name
 from .migration import MigrationPreview, MigrationSourceError, _hash as _migration_hash
 from .finalization import Finalizer, FinalizationError
@@ -31,7 +33,19 @@ OPS = (
     "monitoring_update", "tracker_name_check", "blitzortung_inventory", "share_targets", "admin_places_list", "admin_grant", "journal_list", "journal_days", "journal_page", "analysis", "consumer_status", "export_manifest", "export_events", "import_preview", "import_commit", "import_events", "entities_get", "entities_set", "events_get", "events_set", *maintenance.OPS, "links_list", "links_share", "links_transfer", "links_remove",
     "links_remove_preview", "history_reset_preview", "history_reset_commit", "preferences_get", "preferences_update",
     "notification_settings_get", "notification_settings_set", "notification_test",
+    "diagnostics_catalog", "diagnostics_bundle", "database_analysis", "maintenance_preview", "maintenance_run",
+    "operation_get", "operation_list", "operation_cancel",
 )
+# Watching progress and reading the help changes nothing and also works during a restore.
+PASSIVE_OPS = ("diagnostics_catalog", "operation_get", "operation_list", "operation_cancel")
+SYSTEM_OPS = ("diagnostics_bundle", "database_analysis", "maintenance_preview", "maintenance_run")
+# Work that may take long: reported as an operation when the client names one (operation_id) ...
+TRACKED = ("analysis", "journal_days", "journal_page", "export_manifest", "export_events", "import_commit",
+           "import_events", "backup_create", "backup_check", "backup_restore", "diagnostics_report",
+           "diagnostics_bundle", "database_analysis", "maintenance_run")
+# ... and these even without, so that a second client sees them.
+ALWAYS_TRACKED = ("backup_create", "backup_restore", "maintenance_run", "diagnostics_bundle")
+CANCELLABLE = ("diagnostics_bundle",)  # only work that stops safely between steps
 MUTATIONS = {"migration_commit","location_create", "location_update", "monitoring_update",
              "location_archive", "location_restore",
              "links_share", "links_transfer", "links_remove", "history_reset_commit", "preferences_update", "admin_grant",
@@ -199,6 +213,8 @@ class Api:
         # Read-only views of Home Assistant. Only the notifier (opt-in) sends.
         self._flights = {}
         self._epoch = 0
+        self.operations = progress.Registry()
+        self.hub = None  # diagnosis categories, set by the runtime
         self.notifier = None
         self.push_limit = None  # configured sending limit, set by the runtime
         self.capture = None  # running capture, set by the runtime
@@ -344,21 +360,102 @@ class Api:
         return await asyncio.shield(flight)
 
     async def dispatch(self, *, actor_user_id, is_admin, op, request):
-        if op=="consumer_status":
+        operation_id=None
+        if isinstance(request,dict) and "operation_id" in request:
+            request=dict(request)  # not part of the request itself: a retry may use a new one
+            operation_id=_uuid(request.pop("operation_id"))
+        if op=="consumer_status" or op in PASSIVE_OPS:
             return await self._dispatch(actor_user_id=actor_user_id,is_admin=is_admin,op=op,request=request)
+        operation=None
+        # A call that will be refused for lack of rights is not work and leaves no trace.
+        system_wide=op in SYSTEM_OPS or op in maintenance.OPS
+        if (actor_user_id and op in TRACKED and (operation_id or op in ALWAYS_TRACKED)
+                and (is_admin is True or not system_wide)):
+            try:
+                operation=self.operations.start(op,actor_user_id,operation_id=operation_id,
+                                                cancellable=op in CANCELLABLE)
+            except ValueError as exc:
+                raise ApiError("operation_running") from exc
         # Anything else may change rights or data: later status requests read again.
         self._epoch+=1
+        token=None if operation is None else self.operations.bind(operation)
         try:
-            return await self._dispatch(actor_user_id=actor_user_id,is_admin=is_admin,op=op,request=request)
+            answer=await self._dispatch(actor_user_id=actor_user_id,is_admin=is_admin,op=op,request=request)
+            if operation is not None:
+                done=answer.get("completeness") if isinstance(answer,dict) else None
+                operation.finish("cancelled" if done and done["cancelled"] else
+                                 "partial" if done and not done["complete"] else "succeeded")
+            return answer
+        except asyncio.CancelledError:
+            if operation is not None:  # the connection went away; the work may still finish
+                operation.finish("unknown",error="connection_lost")
+            raise
+        except Exception as exc:
+            if operation is not None:
+                operation.finish("failed",error=_stable_code(exc))
+            raise
         finally:
+            if token is not None:
+                self.operations.release(token)
             self._epoch+=1
+
+    async def _system(self, op, request):
+        """Admin only; whole-system diagnosis, analysis and safe maintenance."""
+        database=self._repo._db
+        if op=="diagnostics_bundle":
+            if self.hub is None:
+                raise ApiError("unavailable")
+            data=_payload(request,{"profile","categories"})
+            operation=progress._current.get()
+            try:
+                return await self.hub.bundle(data.get("profile","full"),data.get("categories"),
+                    cancelled=lambda:operation is not None and operation.cancel_requested)
+            except (ValueError,TypeError) as exc:
+                raise ApiError("invalid_request") from exc
+        if self.maintenance is not None and self.maintenance.restoring:
+            raise ApiError("maintenance_running")
+        if op=="database_analysis":
+            _payload(request,set())
+            path=database.path
+            return await database.async_read(lambda c:db_analysis.analyze(c,path))
+        data=_payload(request,{"action","confirm"} if op=="maintenance_run" else {"action"})
+        try:
+            plan=db_analysis.preview(data.get("action"),database.path)
+        except ValueError as exc:
+            raise ApiError("invalid_request") from exc
+        if op=="maintenance_preview":
+            return plan
+        if plan["requires_confirmation"] and data.get("confirm") is not True:
+            raise ApiError("confirmation_required")
+        action=plan["action"]
+        if action=="checkpoint":
+            outcome=await database.async_execute(db_analysis.checkpoint,kind="write")
+        elif action=="check_database":
+            outcome=await database.async_read(db_analysis.check_database)
+        else:
+            outcome=await asyncio.to_thread(db_analysis.check_backups,database.path.parent/"backups")
+        return {"action":action,"result":outcome}
+
+    def _operations(self, actor, op, request):
+        if op=="operation_list":
+            _payload(request,set())
+            return {"operations":[o.as_dict() for o in self.operations.list(actor)]}
+        data=_payload(request,{"operation_id"})
+        operation_id=_uuid(data.get("operation_id"))
+        if op=="operation_cancel":
+            return {"accepted":self.operations.cancel(actor,operation_id)}
+        operation=self.operations.get(actor,operation_id)
+        if operation is None:  # never existed, expired or lost by a restart
+            return {"operation_id":operation_id,"status":"unknown"}
+        return operation.as_dict()
 
     async def _dispatch(self, *, actor_user_id, is_admin, op, request):
         if op not in BULK_OPS and _oversized(request, READ_LIMIT):
             raise ApiError("invalid_request")
         if not actor_user_id:
             raise ApiError("unauthorized")
-        if self.maintenance is not None and self.maintenance.restoring and op not in maintenance.OPS:
+        if (self.maintenance is not None and self.maintenance.restoring
+                and op not in maintenance.OPS and op not in PASSIVE_OPS and op not in SYSTEM_OPS):
             raise ApiError("maintenance_running")
         if op not in OPS or not isinstance(request,dict) or not set(request) <= {
             "profile_id", "payload", "request_id", "expected_revision"}:
@@ -373,6 +470,16 @@ class Api:
                 "saved_places_mode":mode,
                 "migration_preview":self._migration is not None,
                 "migration_finalize":self._finalizer is not None}}
+        if op.startswith("operation_"):
+            return self._operations(actor_user_id, op, request)
+        if op == "diagnostics_catalog":
+            _payload(request, set())
+            return {"schema": "gewitterradar.diagnostics.v1", "profiles": ["compact", "full", "support"],
+                    "categories": [] if self.hub is None else self.hub.categories, "catalog": CATALOG}
+        if op in SYSTEM_OPS:
+            if is_admin is not True:
+                raise ApiError("forbidden")
+            return await self._system(op, request)
         if op in maintenance.SYSTEM_READ_OPS and is_admin is True:
             return await self._maintain(op, request)
         profile=request.get("profile_id")

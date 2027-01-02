@@ -147,6 +147,13 @@ class MonitoredAreasRuntime:
             stop_writers=self._async_stop_capture, start_writers=self._async_resume_capture,
             diagnostics=self._diagnostics)
         maintenance = self.maintenance
+        from . import diagnosis_sources
+        from .sources import read_sources
+
+        self.api.hub = diagnosis_sources.build(
+            self, operations=self.api.operations,
+            update_states=lambda: self._hass.states.async_all("update"),
+            read_sources=lambda: read_sources(self._hass))
 
         async def due(_now=None):
             await maintenance.async_auto_backup()

@@ -74,6 +74,11 @@ class RightsTests(unittest.IsolatedAsyncioTestCase):
             ("backup_check", {"name": "x"}), ("backup_restore", {"name": "x", "confirm": "x"}),
             ("backup_auto_set", {"enabled": True}), ("backup_delete", {"name": "x", "confirm": "x"}),
             ("replaced_delete", {"name": "x", "confirm": "x"}), ("diagnostics_report", {}),
+            ("diagnostics_catalog", {}), ("diagnostics_bundle", {}), ("database_analysis", {}),
+            ("maintenance_preview", {"action": "checkpoint"}),
+            ("maintenance_run", {"action": "checkpoint", "confirm": True}),
+            ("operation_get", {"operation_id": uid()}), ("operation_list", {}),
+            ("operation_cancel", {"operation_id": uid()}),
         ]
         # A new operation must be added here before it ships.
         # location_create is open to everyone: it only adds an own location.
