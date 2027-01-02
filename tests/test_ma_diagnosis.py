@@ -166,10 +166,16 @@ async def test_diagnosis_analysis_and_maintenance_over_the_websocket(
     done = await send(admin, "maintenance_run", {"action": "checkpoint", "confirm": True})
     assert done["result"]["result"]["complete"], done
     assert (await send(admin, "maintenance_run", {"action": "check_database"}))["result"]["result"]["ok"]
+    async def backups_found():
+        reply = await send(admin, "diagnostics_bundle", {"categories": ["backup"]})
+        return reply["result"]["categories"]["backup"]["data"]["count"]
+
+    before = await backups_found()
     backup = str(uuid4())
     assert (await send(admin, "backup_create", operation_id=backup, profile_id=profile))["success"]
     seen = (await send(admin, "operation_get", {"operation_id": backup}))["result"]
     assert seen["status"] == "succeeded" and seen["phase"] == "verifying", seen
+    assert await backups_found() == before + 1  # a recheck of one area reads anew
     checked = (await send(admin, "maintenance_run", {"action": "check_backups"}))["result"]["result"]
     assert checked["verified"] >= 1 and checked["broken"] == [] and checked["unrecognised_files"] == 0, checked
     listed = (await send(admin, "operation_list"))["result"]["operations"]

@@ -47,6 +47,9 @@ class Hub:
         self._categories = {}
         self._last = {}  # category -> last successful result, for stale values
 
+    def begin(self):
+        """Called before each bundle; sources drop what they cached for the last one."""
+
     def register(self, category, title, collect, *, compact=False, timeout=TIMEOUT):
         self._categories[category] = (title, collect, compact, timeout)
 
@@ -81,6 +84,7 @@ class Hub:
         if categories is not None and (not isinstance(categories, (list, tuple)) or not categories
                                        or not set(categories) <= set(self._categories)):
             raise ValueError("categories")
+        self.begin()
         expected = [key for key, value in self._categories.items()
                     if (categories is None or key in categories) and (profile != "compact" or value[2])]
         started, begin = _now(), time.monotonic()

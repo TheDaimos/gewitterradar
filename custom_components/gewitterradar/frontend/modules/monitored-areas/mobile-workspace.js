@@ -1,4 +1,4 @@
-import {translate} from './i18n.js?v=41486r1';
+import {translate} from './i18n.js?v=41487r1';
 /** Smartphone presentation only. Existing controls, records and mutation ports stay authoritative. */
 export const MOBILE_WORKSPACE_STYLES=`
 .gr-ma-mobile-tabs,.gr-ma-more>summary{display:none}.gr-ma-more,.gr-ma-more-body{display:contents}.gr-ma-batch-count{display:none;font:650 12px system-ui;color:#d9e8f4}

@@ -58,7 +58,6 @@ def build(runtime, *, update_states=lambda: (), read_sources=lambda: None, opera
 
     @category("versions", "Versions", compact=True)
     async def versions(_profile):
-        shared.pop("last", None)  # a new bundle starts here
         state = runtime._diagnostics()
         value = await cached_report()
         offer = store_offer(update_states())
@@ -246,4 +245,5 @@ def build(runtime, *, update_states=lambda: (), read_sources=lambda: None, opera
             "reproduction": ["note_time_of_symptom", "run_full_diagnosis_twice", "compare_counters"],
             "category_ids": [c["id"] for c in hub.categories]})
 
+    hub.begin = shared.clear  # every bundle reads anew, also a recheck of one area
     return hub

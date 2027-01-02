@@ -1243,6 +1243,12 @@ The following gates belonged to the earlier 0.17.0 candidate phase and are retai
 - Das Fenster ist in allen 19 Sprachen übersetzt (bisher nur Deutsch/Englisch; Dialekte nutzen Deutsch). Übersetzungen maschinell, nicht muttersprachlich geprüft.
 - Stand: implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
 
+## V4.14.87 DEV — 2027-01-02 (Master-Auftrag VII, Korrektur) · HA 0.25.273
+
+Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
+
+- Nachprüfung einzelner Diagnosekategorien liest den Wartungsbericht neu (vorher konnte der alte Stand erneut erscheinen).
+
 ## V4.14.86 DEV — 2027-01-02 (Master-Auftrag VII, Paket 3: Download, Altfehler) · HA 0.25.272
 
 Implementiert und lokal getestet; nicht auf HA DEV geprüft oder abgenommen.
