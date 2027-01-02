@@ -10,6 +10,11 @@ const inventory=JSON.parse(read('frontend/assets.json')).find(a=>a.file===asset)
 assert.equal(inventory.sha256,createHash('sha256').update(bytes).digest('hex'));
 for(const name of readdirSync(new URL('../frontend/modules/monitored-areas/',import.meta.url)).filter(n=>n.endsWith('.js'))){
  const source=read('frontend/modules/monitored-areas/'+name);
+ // B+ helpers mount within the manager; they do not own an independent Close-X.
+ if(['bplus-navigation.js','bplus-location.js'].includes(name)){
+  assert.doesNotMatch(source,/gewitterradar-about-close-premium\.webp|getElementById\(['"]settings-close['"]\)/);
+  continue;
+ }
  assert.doesNotMatch(source,/gewitterradar-about-close-premium\.webp/);
  assert.doesNotMatch(source,/getElementById\(['"]settings-close['"]\)/,'stale host close icon: '+name);
  if(!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','notification-settings.js','activation-settings.js','journal.js','journal-export.js','analysis.js','analysis-export.js','zip.js','loading.js','transfer.js','column-profile.js','i18n.js','pdf-fonts.js','ha-entities.js','maintenance.js','premium-dialog.js','mobile-workspace.js'].includes(name))assert.ok(source.includes('gewitterradar-close-round-gold-hires.png'),name);

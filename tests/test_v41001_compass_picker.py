@@ -113,6 +113,10 @@ def test_v41001_compass_picker_contract():
             if js_path.name != module_name and module_name in js_path.read_text(encoding="utf-8")
         ]
         expected_references = {PICKER_DIR / "map-display.js"}
+        # B+ mandate: reuse the exact silver Back asset locally in MA only.
+        if (is_v411 and tuple(map(int, product.split("."))) >= (4, 14, 88)
+                and module_name == "compass-picker-chevron-left-silver.js"):
+            expected_references.add(FRONTEND / "modules" / "monitored-areas" / "bplus-navigation.js")
         if (is_v411 and tuple(map(int, product.split("."))) >= (4, 12, 10)
                 and module_name == "compass-picker-chevron-right-silver.js"):
             expected_references.add(FRONTEND / "modules" / "weather" / "legend-hub-view.js")

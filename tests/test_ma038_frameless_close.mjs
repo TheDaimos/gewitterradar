@@ -12,6 +12,8 @@ assert.doesNotMatch(css,/button\[class\*=|:has\(/,'use explicit close controls o
 for(const file of ['frontend/modules/ui/skeleton.js','frontend/modules/weather/consumer-client.js',
  ...readdirSync(new URL('../frontend/modules/monitored-areas/',import.meta.url)).filter(n=>n.endsWith('.js')&&!['location-port.js','tracker-filter.js','blitzortung-setup.js','world-atlas.js','profile-copy.js','notification-settings.js','activation-settings.js','journal.js','journal-export.js','analysis.js','analysis-export.js','zip.js','loading.js','transfer.js','column-profile.js','i18n.js','pdf-fonts.js','ha-entities.js','maintenance.js','premium-dialog.js','mobile-workspace.js'].includes(n)).map(n=>'frontend/modules/monitored-areas/'+n)]){
  const source=readFileSync(new URL('../'+file,import.meta.url),'utf8');
+ // These MA-local helpers have no independent Close-X; the manager owns it.
+ if(file.endsWith('/bplus-navigation.js')||file.endsWith('/bplus-location.js'))continue;
  assert.ok(source.includes(css)||source.includes(JSON.stringify(css)),file+' must retain the exact canonical close styles when mounted independently');
 }
 console.log('PASS MA-039 circular contour, no rectangular frame; close states, glyph focus feedback and explicit control scope');

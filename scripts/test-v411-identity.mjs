@@ -103,8 +103,13 @@ const expectedChannel=runtime.productVersion.startsWith('4.14.')
   ?'feature/v4.14-monitored-areas':'deploy/dev';
 assert.equal(dra.deployment.channel,expectedChannel);
 if(expectedChannel==='feature/v4.14-monitored-areas') {
-  assert.match(dra.deployment.purpose,/MA-020.*SQLite.*NOT FINAL/);
-  assert.match(dra.deployment.purpose,/no production installation/);
+  if(Number(runtime.productVersion.split('.')[2])>=88){
+    assert.match(dra.deployment.purpose,/Premium Compact B\+.*NOT FINAL/);
+    assert.match(dra.deployment.purpose,/no VM109 or production installation/);
+  }else{
+    assert.match(dra.deployment.purpose,/MA-020.*SQLite.*NOT FINAL/);
+    assert.match(dra.deployment.purpose,/no production installation/);
+  }
 } else {
   assert.match(dra.deployment.purpose,/WeatherRouter|OPERA|Visualisierung|Weather Engine|diagnostic|Project Hub|Legend Hub|Legenden|Seitenleiste|settings|Einstellungen|Synoptik|WPC|Fronten|Isobaren|Master Eye|locale catalog|Internationalisierung/i);
 }

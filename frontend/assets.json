@@ -566,5 +566,11 @@
     "sizeBytes": 166099,
     "protected": false,
     "referenced": true
+  },
+  {
+    "file": "assets/ma-map-target-original.webp",
+    "sha256": "0f6b6fee23f7a19d43cf6013449cc8af9970da4cc7f5225c70261ebb02f86ae9",
+    "protected": false,
+    "sizeBytes": 15982
   }
 ]

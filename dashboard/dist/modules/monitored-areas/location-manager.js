@@ -2,6 +2,7 @@ import {translate,localize} from './i18n.js?v=41488r1';
 import {MOBILE_WORKSPACE_STYLES,installMobileWorkspace,bindMobileViewport} from './mobile-workspace.js?v=41445r1';
 import {MA_PREMIUM_FRAME_STYLES,MA_METAL_CONTROLS_STYLES,mountLocationLayer} from './premium-dialog.js?v=41488r1';
 import {installBplusNavigation} from './bplus-navigation.js?v=41488r1';
+import {compactMonitoring,locationDisplayName,BPLUS_LIST_STYLES} from './bplus-location.js?v=41488r1';
 // MA-023: additive profile-aware place manager. No automatic migration or tracker mutation.
 const maPremiumClose = () => new URL("../../assets/gewitterradar-close-round-gold-hires.png", import.meta.url).href;
 export const planLocations=({enabled=false,mode='legacy',places=[],removed=[]}={})=>{
@@ -113,8 +114,8 @@ const COPY={
  de:{title:'Standortverwaltung',subtitle:'Monitored Areas · V4.14',db:'SQLite-Verwaltung aktiv',
   pending:'Migration ausstehend · Local To-do bleibt maßgeblich',
   legacy:'Local To-do · bisherige Standortverwaltung',off:'Monitored Areas deaktiviert · alte Orte bleiben unverändert',
-  filter:'Standorte filtern',sort:'Sortieren',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Zuletzt geändert',select:'Auswählen',selected:'ausgewählt',selectAll:'Sichtbare auswählen',clearSelection:'Auswahl aufheben',archiveSelected:'Ausgewählte archivieren',restoreSelected:'Ausgewählte wiederherstellen',batchConfirm:'ausgewählte Standorte bearbeiten? Nur bestätigte Änderungen werden gespeichert.',batchDone:'Standorte erfolgreich bearbeitet',batchPartial:'Sammelaktion gestoppt; übrige Standorte unverändert',refresh:'Aktualisieren',close:'Schließen',active:'Gespeicherte Orte',
-  archived:'Archivierte Orte',empty:'Keine passenden Standorte',details:'Details',back:'Zurück',
+  filter:'Standorte filtern',sort:'Sortieren',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Zuletzt geändert',select:'Auswählen',selected:'ausgewählt',selectAll:'Sichtbare auswählen',clearSelection:'Auswahl aufheben',archiveSelected:'Aus Profil entfernen',restoreSelected:'Ausgewählte wiederherstellen',batchConfirm:'ausgewählte Standorte bearbeiten? Nur bestätigte Änderungen werden gespeichert.',batchDone:'Standorte erfolgreich bearbeitet',batchPartial:'Sammelaktion gestoppt; übrige Standorte unverändert',refresh:'Aktualisieren',close:'Schließen',active:'Gespeicherte Orte',
+  archived:'Aus diesem Profil entfernt',empty:'Keine passenden Standorte',details:'Details',back:'Zurück',
   focus:'Auf Karte zeigen',rename:'Umbenennen',archive:'Archivieren',restore:'Wiederherstellen',
   profiles:'Profile & Freigaben',overview:'Sichtfenster',createNew:'Standort hinzufügen',overviewHint:'Standorte geografisch ansehen',
   coordinates:'Koordinaten',revision:'Revision',detailHint:'Einstellungen werden von Home Assistant bestätigt. Automatische Überwachung und Benachrichtigungen sind noch nicht aktiv.',
@@ -130,7 +131,7 @@ const COPY={
   modeBoth:'Blitze & Gewitter',modeStrikes:'Blitze',modeStorm:'Gewitter',linkedRadius:'Alarmradius gekoppelt',
   saveSettings:'Einstellungen speichern',invalidRadius:'Ungültiger Radius (0–100 km)',
   savedNotActive:'Von Home Assistant gespeichert. Überwachung und Benachrichtigungen sind noch nicht aktiv.',detailActive:'Aktiv',detailArchived:'Archiviert',detailCollapse:'Details ein-/ausklappen',detailMove:'Fenster verschieben',detailCopy:'Koordinaten kopieren',detailCopied:'Koordinaten kopiert',detailNoCopy:'Kopieren nicht verfügbar',detailGeo:'Geo · Information',detailGeoError:'Geo · Information nicht verfügbar – Wetterquelle und Karte prüfen.',detailMonitoring:'Überwachung',detailPaused:'Pausiert',detailRecording:'Aufzeichnung',detailRadius:'Aufzeichnungsradius',detailAlarmRadius:'Alarmradius',detailMode:'Erfassungsmodus',detailOn:'Ein',detailOff:'Aus',detailNoData:'Erweiterte Daten nicht verfügbar',
-  renamePrompt:'Neuen Namen eingeben',renameTitle:'Standort umbenennen',renameSave:'Speichern',renameCancel:'Abbrechen',renameHint:'Neuer Standortname (max. 120 Zeichen)',archiveConfirm:'Standort archivieren? Er bleibt wiederherstellbar.',
+  renamePrompt:'Neuen Namen eingeben',renameTitle:'Standort umbenennen',renameSave:'Speichern',renameCancel:'Abbrechen',renameHint:'Neuer Standortname (max. 120 Zeichen)',archiveConfirm:'Standort aus meinem Profil entfernen? Nur die Zuordnung in diesem Profil wird ausgeblendet und kann wiederhergestellt werden. Andere Profile und die Blitzhistorie bleiben erhalten.',
   error:'Aktion nicht abgeschlossen',busy:'Bitte warten …',migration:'SQLite-Übernahme prüfen',
   setupHint:'Aktiviere Monitored Areas unter Einstellungen → Geräte & Dienste → GewitterRadar → Konfigurieren. Deine Local-To-do-Liste bleibt bis zur gesonderten Bestätigung unverändert.',
   legacyHint:'Die alte Local-To-do-Liste bleibt maßgeblich. Eine Migration wird nicht automatisch gestartet.',
@@ -138,8 +139,8 @@ const COPY={
  en:{title:'Manage locations',subtitle:'Monitored Areas · V4.14',db:'SQLite management active',
   pending:'Migration pending · Local To-do remains authoritative',
   legacy:'Local To-do · existing place management',off:'Monitored Areas disabled · existing places untouched',
-  filter:'Filter locations',sort:'Sort',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Recently modified',select:'Select',selected:'selected',selectAll:'Select visible',clearSelection:'Clear selection',archiveSelected:'Archive selected',restoreSelected:'Restore selected',batchConfirm:'selected locations? Only acknowledged changes are saved.',batchDone:'locations updated successfully',batchPartial:'Batch stopped; remaining locations unchanged',refresh:'Refresh',close:'Close',active:'Saved places',
-  archived:'Archived places',empty:'No matching locations',details:'Details',back:'Back',
+  filter:'Filter locations',sort:'Sort',sortName:'Name A–Z',sortReverse:'Name Z–A',sortRecent:'Recently modified',select:'Select',selected:'selected',selectAll:'Select visible',clearSelection:'Clear selection',archiveSelected:'Remove from profile',restoreSelected:'Restore selected',batchConfirm:'selected locations? Only acknowledged changes are saved.',batchDone:'locations updated successfully',batchPartial:'Batch stopped; remaining locations unchanged',refresh:'Refresh',close:'Close',active:'Saved places',
+  archived:'Removed from this profile',empty:'No matching locations',details:'Details',back:'Back',
   focus:'Show on map',rename:'Rename',archive:'Archive',restore:'Restore',
   profiles:'Profiles & sharing',overview:'Overview',createNew:'New location',overviewHint:'View locations geographically',
   coordinates:'Coordinates',revision:'Revision',detailHint:'Settings are acknowledged by Home Assistant. Automatic monitoring and notifications are not yet active.',
@@ -155,7 +156,7 @@ const COPY={
   modeBoth:'Lightning & storms',modeStrikes:'Lightning',modeStorm:'Storms',linkedRadius:'Alert radius linked',
   saveSettings:'Save settings',invalidRadius:'Invalid radius (0–100 km)',
   savedNotActive:'Saved by Home Assistant. Monitoring and notifications are not yet active.',detailActive:'Active',detailArchived:'Archived',detailCollapse:'Expand/collapse details',detailMove:'Move window',detailCopy:'Copy coordinates',detailCopied:'Coordinates copied',detailNoCopy:'Copy unavailable',detailGeo:'Geo · Information',detailGeoError:'Geo · Information unavailable – check the weather source and map.',detailMonitoring:'Monitoring',detailPaused:'Paused',detailRecording:'Recording',detailRadius:'Recording radius',detailAlarmRadius:'Alert radius',detailMode:'Capture mode',detailOn:'On',detailOff:'Off',detailNoData:'Extended data unavailable',
-  renamePrompt:'Enter new name',renameTitle:'Rename location',renameSave:'Save',renameCancel:'Cancel',renameHint:'New location name (up to 120 characters)',archiveConfirm:'Archive location? It can be restored.',
+  renamePrompt:'Enter new name',renameTitle:'Rename location',renameSave:'Save',renameCancel:'Cancel',renameHint:'New location name (up to 120 characters)',archiveConfirm:'Remove this location from my profile? Only this profile link is hidden and can be restored. Other profiles and lightning history remain unchanged.',
   error:'Action not completed',busy:'Please wait …',migration:'Review SQLite migration',
   setupHint:'Enable Monitored Areas in Settings → Devices & services → GewitterRadar → Configure. Local To-do remains unchanged until separately confirmed.',
   legacyHint:'Local To-do remains authoritative. No migration starts automatically.',
@@ -352,12 +353,12 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
 `;
   const panel=document.createElement('section');panel.className='gr-ma-panel gr-ma-premium-frame';
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label',t.title);
-  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,activeLocation=null,mobileWorkspace=null,navigation=null,closed=false;
-  const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES+MA_METAL_CONTROLS_STYLES;style.textContent+=MONITOR_STYLES;
+  let detailWindow=null,disposeDetail=()=>{},cancelRename=null,cancelContext=null,activeLocation=null,mobileWorkspace=null,navigation=null,closed=false;
+  const tapTimers=new Set();style.textContent+=MOBILE_WORKSPACE_STYLES+MA_METAL_CONTROLS_STYLES;style.textContent+=MONITOR_STYLES+BPLUS_LIST_STYLES;
   const workspace=node('div','', 'gr-ma-workspace'),context=node('div','', 'gr-ma-context-panel');context.setAttribute('aria-label',say('Ausgewählter Standort','Selected location'));
   const returnFocus=owner.shadow.activeElement||document.activeElement;
   const close=()=>{
-    if(closed)return;closed=true;navigation?.dispose();releaseLayer?.();mobileWorkspace?.dispose();for(const timer of tapTimers)clearTimeout(timer);tapTimers.clear();
+    if(closed)return;closed=true;cancelContext?.();navigation?.dispose();releaseLayer?.();mobileWorkspace?.dispose();for(const timer of tapTimers)clearTimeout(timer);tapTimers.clear();
     owner.shadow.getElementById('gr-ma-geopoint-window')?.__dispose?.();
     owner.shadow.getElementById('gr-ma-location-overview')?.__dispose?.();
     owner.shadow.getElementById('gr-ma022-overlay')?.__dispose?.();
@@ -475,8 +476,10 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
   const notice=(message,error=false)=>{feedback.textContent=message;feedback.classList.toggle('gr-ma-error',error);};
   const render=()=>{
     if(!root.isConnected)return;
+    cancelContext?.();
     const scrollBefore=list.scrollTop;
     const plan=planLocations(state),term=filter.value;
+    const allRecords=[...plan.active,...plan.archived];
     const letters=locationLetters([...plan.active,...plan.archived],term);
     if(initial&&!letters.includes(initial))initial='';
     const alphabetFocus=alphabet.contains(owner.shadow.activeElement||document.activeElement)
@@ -536,23 +539,18 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
           check.addEventListener('change',()=>{if(check.checked)selected.add(place.uid);else selected.delete(place.uid);render();});
           const selection=node('label','', 'gr-ma-row-selection');selection.append(check);row.append(selection);
         }
-        const nameButton=button(place.name||place.summary||say('Standort','Location'),()=>showDetails(place));nameButton.title=nameButton.textContent;nameButton.setAttribute('aria-label',nameButton.textContent);nameButton.className='gr-ma-place-name';copy.append(nameButton);
-        const coordinates=node('div','', 'gr-ma-row-coordinates');coordinates.title=say('Breitengrad, Längengrad (Lat/Lon)','Latitude, longitude (Lat/Lon)');coordinates.append(node('small',place.latitude.toFixed(5)+'°, '+place.longitude.toFixed(5)+'°'));
-        const copyButton=button('',async()=>{const value=place.latitude.toFixed(6)+', '+place.longitude.toFixed(6);try{let copied=false;try{await navigator.clipboard.writeText(value);copied=true;}catch{}if(!copied){const input=document.createElement('textarea');input.value=value;input.style.cssText='position:fixed;left:-9999px';root.append(input);try{input.focus();input.select();input.setSelectionRange?.(0,value.length);if(!document.execCommand('copy'))throw Error();}finally{input.remove();copyButton.focus();}}notice(t.detailCopied);}catch{notice(t.detailNoCopy,true);}});
-        copyButton.className='gr-ma-row-copy';copyButton.setAttribute('aria-label',t.detailCopy);copyButton.title=t.detailCopy;const copyImage=document.createElement('img');copyImage.src=new URL('../../assets/gewitterradar-about-copy-scroll.webp',import.meta.url).href;copyImage.alt='';copyButton.append(copyImage);coordinates.append(copyButton);copy.append(coordinates);
+        const displayName=locationDisplayName(place,allRecords);
+        const nameButton=button(displayName,()=>showDetails(place));nameButton.title=displayName;nameButton.setAttribute('aria-label',displayName);nameButton.className='gr-ma-place-name';copy.append(nameButton);
+        const summary=compactMonitoring(statuses?.get(place.uid),place);
+        const shortStatus=node('span',say(summary.de,summary.en),'gr-ma-compact-status');shortStatus.dataset.kind=summary.kind;
+        shortStatus.title=monitoringChips(statuses?.get(place.uid)).map(([,de,en])=>say(de,en)).join(' · ')||shortStatus.textContent;copy.append(shortStatus);
         const actions=node('div','', 'gr-ma-actions');
-        const menu=document.createElement('details');menu.className='gr-ma-context';const trigger=node('summary','⋯');trigger.setAttribute('aria-label','Weitere Aktionen: '+(place.name||place.summary));menu.append(trigger);
-        const menuBody=node('div');menuBody.setAttribute('popover','auto');menu.append(menuBody);menu.addEventListener('toggle',()=>{if(!menu.isConnected)return;if(menu.open){menuBody.showPopover();const r=trigger.getBoundingClientRect();menuBody.style.cssText='position:fixed;inset:auto;margin:0;left:'+Math.max(8,Math.min(innerWidth-210,r.right-190))+'px;top:'+Math.min(innerHeight-115,r.bottom)+'px;width:190px';}else if(menuBody.matches(':popover-open'))menuBody.hidePopover();});
-        const add=(name,fn)=>{const action=button(name,()=>{menu.open=false;if(menuBody.matches(':popover-open'))menuBody.hidePopover();fn();});action.disabled=state.busy;menuBody.append(action);};
-        if(typeof focus==='function')add(t.focus,()=>{focus({latitude:place.latitude,longitude:place.longitude});close();});
-        if(plan.canRename&&!place.archived&&typeof rename==='function')add(t.rename,()=>void mutate('rename',place));
-        const eye=button('',()=>void mutate(place.archived?'restore':'archive',place));eye.className='gr-ma-status-eye';eye.dataset.archived=String(!!place.archived);eye.title=eye.getAttribute('aria-label')||((place.archived?t.restore:t.archive)+': '+(place.name||place.summary));eye.setAttribute('aria-label',eye.title);eye.disabled=state.busy||!(place.archived?restore:archive);
-        const eyeIcon=document.createElement('img');eyeIcon.src=new URL('../../assets/gr-eye-open-master-1254.png',import.meta.url).href;eyeIcon.alt='';eye.append(eyeIcon);if(place.archived)eye.append(node('span','', 'gr-ma-eye-strike'));
-        actions.append(menu,eye);
-        row.addEventListener('click',event=>{if(!event.target.closest('button,input,summary,details'))showDetails(place);});
+        const target=button('',()=>{if(state.busy||typeof focus!=='function')return;focus({latitude:place.latitude,longitude:place.longitude});close();});target.className='gr-ma-row-focus';target.title=t.focus;target.setAttribute('aria-label',t.focus+': '+displayName);target.disabled=state.busy||typeof focus!=='function';
+        const targetImage=document.createElement('img');targetImage.src=new URL('../../assets/ma-map-target-original.webp',import.meta.url).href;targetImage.alt='';targetImage.draggable=false;target.append(targetImage);
+        const menu=button('',()=>openRowActions(place,menu,displayName));menu.className='gr-ma-row-menu';menu.append(node('span','⋯'));menu.setAttribute('aria-label',say('Aktionen für ','Actions for ')+displayName);menu.setAttribute('aria-haspopup','dialog');menu.disabled=state.busy;
+        actions.append(target,menu);
+        row.addEventListener('click',event=>{if(!event.target.closest('button,input,label,summary,details'))showDetails(place);});
         row.append(copy,actions);
-        const chips=place.archived?[]:monitoringChips(statuses?.get(place.uid));
-        if(chips.length){const strip=node('div','', 'gr-ma-row-status');for(const [kind,de,en] of chips){const chip=node('span',say(de,en));chip.dataset.kind=kind;strip.append(chip);}row.append(strip);}
         content.append(row);
       }
       section.append(content);list.append(section);
@@ -563,6 +561,27 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     list.scrollTop=scrollBefore;
     if(!feedback.textContent)notice(!state.enabled?t.setupHint:plan.canRename?t.dbHint:t.legacyHint);
     navigation?.refresh();
+  };
+  const openRowActions=(place,trigger,displayName)=>{
+    cancelContext?.();
+    if(state.busy||!root.isConnected)return;
+    const overlay=node('div','', 'gr-ma-bplus-actions-overlay'),sheet=node('section','', 'gr-ma-bplus-actions');
+    sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',say('Standortaktionen','Location actions')+': '+displayName);
+    sheet.tabIndex=-1;
+    sheet.append(node('strong',displayName));overlay.append(sheet);
+    const lifetime=new AbortController();let release=()=>{},done=false;
+    const finish=()=>{if(done)return;done=true;lifetime.abort();release();overlay.remove();trigger.setAttribute('aria-expanded','false');cancelContext=null;if(trigger.isConnected)trigger.focus({preventScroll:true});};
+    cancelContext=finish;trigger.setAttribute('aria-expanded','true');
+    const add=(id,label,enabled,run)=>{const b=button(label,()=>{finish();if(root.isConnected&&!state.busy)run();});b.dataset.action=id;b.disabled=!enabled;sheet.append(b);};
+    add('rename',t.rename,state.mode==='db_active'&&!place.archived&&typeof rename==='function',()=>void mutate('rename',place));
+    add('monitoring',say('Überwachung','Monitoring'),state.mode==='db_active'&&!place.archived,()=>showDetails(place,undefined,'monitoring'));
+    add('remove',say('Aus meinem Profil entfernen','Remove from my profile'),state.mode==='db_active'&&!place.archived&&typeof archive==='function',()=>void mutate('archive',place));
+    overlay.addEventListener('click',event=>{if(event.target===overlay)finish();},{signal:lifetime.signal});
+    bindPremiumModalKeys(overlay,finish);
+    const position=()=>{const r=trigger.getBoundingClientRect();sheet.style.left=Math.max(10,Math.min(innerWidth-sheet.offsetWidth-10,r.right-sheet.offsetWidth))+'px';sheet.style.top=Math.max(10,Math.min(innerHeight-sheet.offsetHeight-10,r.bottom+5))+'px';};
+    release=mountLocationLayer(owner,overlay,{anchor:trigger});position();
+    globalThis.addEventListener('resize',position,{signal:lifetime.signal});globalThis.visualViewport?.addEventListener('resize',position,{signal:lifetime.signal});
+    (sheet.querySelector('button:not(:disabled)')||sheet).focus({preventScroll:true});
   };
   const openOverview=async()=>{
     if(state.busy||!root.isConnected||typeof verifyContext!=='function'||!verifyContext())return;
@@ -600,7 +619,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
     catch{if(root.isConnected)notice(t.error,true);}
     finally{if(root.isConnected){root.hidden=false;createButton.focus({preventScroll:true});}}
   };
-  const showDetails=(place,onBack)=>{
+  const showDetails=(place,onBack,initialTopic)=>{
     if(detailWindow){disposeDetail();detailWindow.remove();detailWindow=null;}
     activeLocation=place.uid;for(const row of list.querySelectorAll('[data-location-id]'))row.dataset.active=String(row.dataset.locationId===activeLocation);
     const data=detailLocation(place);const heroStatusText=data.archived?(t===COPY.de?'Inaktiv':'Inactive'):t.detailActive;
@@ -1058,6 +1077,7 @@ export function openLocationManager(owner,{enabled=false,mode='legacy',places=[]
       if(topicWindow)topicWindow.querySelector('.gr-ma-nav-back')?.click();
       else{closeDetails();}
     }});
+    if(initialTopic)void openTheme(initialTopic);
 
   };
   const consume=next=>{if(!root.isConnected)return;
